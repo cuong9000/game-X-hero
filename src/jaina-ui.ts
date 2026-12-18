@@ -1,5 +1,6 @@
 import type {Defense} from './defense.js';
 import {level20Skill,maxLevel,skills} from './jaina.js';
+import {isMelee} from './range.js';
 import {spellArt} from './spell-art.js';
 import './jaina-ui.css';
 import './combat-wheel.css';
@@ -8,11 +9,24 @@ export function jainaUI(game:Defense,callbacks:{cast:(index:number)=>void;pause:
   const status=document.createElement('section');
   status.id='jaina-progress';
   status.setAttribute('aria-label','Cấp và kinh nghiệm Jaina');
-  status.innerHTML='<div><b>JAINA</b><span id="jaina-level"></span></div><div id="jaina-xp" role="progressbar" aria-label="Kinh nghiệm"><i></i></div><button id="jaina-open" aria-haspopup="dialog">Kỹ năng · K</button>';
-  document.getElementById('hud')!.append(status);
+  status.innerHTML=`<strong>Jaina <small>· Đại pháp sư</small></strong>
+    <div id="jaina-xp" role="progressbar" aria-label="Kinh nghiệm"><i></i><span id="jaina-level"></span></div>
+    <div class="jaina-combat">
+      <div><i class="tool-art"></i><div>Công<b data-stat="attack"></b></div></div>
+      <div><i>${spellArt(6)}</i><div>Khiên<b data-stat="shield"></b></div></div>
+    </div>
+    <div class="jaina-attributes">
+      <div>Sức mạnh <b data-stat="str"></b></div>
+      <div>Nhanh nhẹn <b data-stat="agi"></b></div>
+      <div>Trí tuệ <b data-stat="int"></b></div>
+    </div>
+    <button id="jaina-open" aria-haspopup="dialog">Kỹ năng · K</button>`;
+  document.getElementById('party')!.append(status);
+  const stat=(name:string)=>status.querySelector('[data-stat="'+name+'"]')!;
+  const fields={attack:stat('attack'),shield:stat('shield'),str:stat('str'),agi:stat('agi'),int:stat('int')};
   const hotbar=document.getElementById('jaina-actions')!;
-  const keys=['Q','E','F','T'];
-  function action(key:string,label:string,index:number,parent=hotbar){
+  const keys=['Q','W','E','R'];
+  function action(key:string,label:string,index:number){
     const button=document.createElement('button');
     button.type='button';button.dataset.skill=String(index);
     button.setAttribute('aria-label',label+' · '+key);
@@ -20,11 +34,11 @@ export function jainaUI(game:Defense,callbacks:{cast:(index:number)=>void;pause:
     button.className='spell';
     button.innerHTML='<kbd>'+key+'</kbd><b>'+spellArt(index)+'</b><span></span>';
     button.onclick=()=>{callbacks.cast(index);update();};
-    parent.append(button);return button;
+    hotbar.append(button);return button;
   }
   const actions=keys.map((key,i)=>action(key,skills[i]!.label,i));
-  const shield=action('N','Khiên mana',6);
-  const rain=action('G',level20Skill.label,5,status);
+  const shield=action('S','Khiên mana',6);
+  const rain=action('D',level20Skill.label,5);
   const health=document.createElement('span'),mana=document.createElement('span');
   document.querySelector('#hero .hp')!.append(health);
   document.querySelector('#hero .mp')!.append(mana);
@@ -35,8 +49,8 @@ export function jainaUI(game:Defense,callbacks:{cast:(index:number)=>void;pause:
     <div class="jaina-points"></div><button id="jaina-close" aria-label="Đóng kỹ năng">×</button></header>
     <div id="jaina-stats"></div><div id="jaina-skills"></div>
     <footer>
-      <div><i>${spellArt(6)}</i><div><b>N · Khiên mana</b><p>Bật hoặc tắt khiên. Mỗi MP chặn 2 sát thương. Tốn 25 MP để bật, hồi 10 giây.</p></div></div>
-      <div><i>${spellArt(5)}</i><div><b>G · Mưa băng</b><p>Tự mở ở cấp 20. Gọi 20 vụ nổ băng gây choáng. Tốn 500 MP, hồi 120 giây.</p></div></div>
+      <div><i>${spellArt(6)}</i><div><b>S · Khiên mana</b><p>Bật hoặc tắt khiên. Mỗi MP chặn 2 sát thương. Tốn 25 MP để bật, hồi 10 giây.</p></div></div>
+      <div><i>${spellArt(5)}</i><div><b>D · Mưa băng</b><p>Tự mở ở cấp 20. Gọi 20 vụ nổ băng gây choáng. Tốn 500 MP, hồi 120 giây.</p></div></div>
     </footer>`;
   document.body.append(panel);
   const rows=skills.map((skill,i)=>{
@@ -75,6 +89,11 @@ export function jainaUI(game:Defense,callbacks:{cast:(index:number)=>void;pause:
   }
   function update(){
     const p=game.jaina;
+    write(fields.attack,String(p.attack));
+    write(fields.shield,game.magic.shield?'Bật':'Tắt');
+    write(fields.str,String(Number(p.str.toFixed(1))));
+    write(fields.agi,String(p.agi));
+    write(fields.int,String(Number(p.int.toFixed(1))));
     const capped=p.level>=maxLevel;
     write(health,Math.ceil(game.hero.hp)+' / '+p.maxHp);
     write(mana,Math.floor(game.hero.mp)+' / '+p.maxMp);
@@ -104,7 +123,7 @@ export function jainaUI(game:Defense,callbacks:{cast:(index:number)=>void;pause:
     rain.title='Mưa băng · 500 MP · hồi 120s';
     spellState(rain,magic.rainCooldown,level20Skill.cooldown,game.hero.mp<level20Skill.cost?'MP':'');
     if(!panel.open)return;
-    write(panel.querySelector('#jaina-stats')!,'Cấp '+p.level+' / 30  ·  STR '+Number(p.str.toFixed(1))+'  ·  AGI '+p.agi+'  ·  INT '+Number(p.int.toFixed(1))+'  ·  Công '+p.attack+'  ·  HP '+Math.ceil(game.hero.hp)+' / '+p.maxHp+'  ·  MP '+Math.floor(game.hero.mp)+' / '+p.maxMp);
+    write(panel.querySelector('#jaina-stats')!,'Cấp '+p.level+' / 30  ·  STR '+Number(p.str.toFixed(1))+'  ·  AGI '+p.agi+'  ·  INT '+Number(p.int.toFixed(1))+'  ·  Công '+p.attack+'  ·  HP '+Math.ceil(game.hero.hp)+' / '+p.maxHp+'  ·  MP '+Math.floor(game.hero.mp)+' / '+p.maxMp+'\n'+(isMelee(game.weapon)?'Cận chiến':'Đánh xa')+' · '+game.weapon.type+'  ·  Tầm đánh '+game.weapon.attack+'  ·  Tự nhận mục tiêu '+game.weapon.acquire);
     write(panel.querySelector('.jaina-points')!,p.points+' điểm còn lại');
     rows.forEach((row,i)=>{
       const skill=skills[i]!,rank=p.ranks[i]??0,required=p.requirement(i),max=rank>=skill.maxRank;

@@ -20,7 +20,7 @@ async function measure(page,mobile){
   const layout=await page.evaluate(()=>{
     const buttons=[...document.querySelectorAll('#combat-wheel button')].map(button=>{
       const {left,top,width,height}=button.getBoundingClientRect(),x=left+width/2,y=top+height/2;
-      return {key:button.querySelector('kbd')?.textContent||button.id,id:button.dataset.skill,
+      return {key:button.id||button.querySelector('kbd')?.textContent,id:button.dataset.skill,
         x,y,r:width/2,height,hit:document.elementFromPoint(x,y)?.closest('button')===button};
     });
     const obstacles=['#map','#stick','#tools','#wallet','#jaina-progress'].map(selector=>({
@@ -29,11 +29,11 @@ async function measure(page,mobile){
     return {buttons,obstacles,width:innerWidth,height:innerHeight};
   });
   const {buttons,obstacles,width,height}=layout;
-  assert.equal(buttons.length,6);
+  assert.equal(buttons.length,7);
   const fire=buttons.find(b=>b.key==='fire');
   assert(fire);
   const skills=buttons.filter(b=>b!==fire);
-  assert.deepEqual(skills.map(b=>b.id+b.key).sort(),['0Q','1E','2F','3T','6N']);
+  assert.deepEqual(skills.map(b=>b.id+b.key).sort(),['0Q','1W','2E','3R','5D','6S']);
   let minGap=Infinity;
   for(const [i,a] of buttons.entries()){
     const {key,x,y,r}=a;
@@ -119,7 +119,7 @@ for(const [mode,width,height,states] of views){
     await p.goto(process.env.XHERO_URL||'http://127.0.0.1:4194/',{waitUntil:'networkidle'});
     await p.waitForSelector('#loading',{state:'hidden'});
     assert.equal(await p.locator('#combat-wheel #fire').count(),1);
-    assert.equal(await p.locator('#combat-wheel #jaina-actions button').count(),5);
+    assert.equal(await p.locator('#combat-wheel #jaina-actions button').count(),6);
     assert(await p.locator('[data-skill="5"]').isHidden());
     await p.evaluate(()=>{
       const g=window.fixtureGame;
@@ -131,8 +131,8 @@ for(const [mode,width,height,states] of views){
       window.shots=0;
       g.shoot=(...args)=>{if(g.slot===0)window.shots++;return shoot(...args);};
     });
-    await p.waitForSelector('#jaina-progress [data-skill="5"]:enabled');
-    assert.equal(await p.locator('#jaina-actions button:enabled').count(),5);
+    await p.waitForSelector('#jaina-actions [data-skill="5"]:enabled');
+    assert.equal(await p.locator('#jaina-actions button:enabled').count(),6);
     const layout=await measure(p,mobile);
     const left=Math.max(0,Math.floor(Math.min(...layout.buttons.map(b=>b.x-b.r)))-14);
     const top=Math.max(0,Math.floor(Math.min(...layout.buttons.map(b=>b.y-b.r)))-14);

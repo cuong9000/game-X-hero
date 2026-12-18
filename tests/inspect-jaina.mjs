@@ -60,7 +60,7 @@ for(const mode of ['desktop','mobile']){
     }
     await learn(1);
     assert(await p.locator('[data-learn="0"]').isDisabled());await close();
-    await cast('n',6);await cast('e',1);
+    await cast('s',6);await cast('w',1);
     await p.waitForSelector('#hud[data-phase=fight]');
     await p.waitForTimeout(390);
     await shot('summon');

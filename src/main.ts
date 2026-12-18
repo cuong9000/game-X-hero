@@ -27,7 +27,7 @@ function boot(){
     pause(value||document.hidden||portrait.matches);
   }});
   const ui=hud(select);
-  const spellKeys:Record<string,number>={KeyQ:0,KeyE:1,KeyF:2,KeyT:3,KeyG:5,KeyN:6};
+  const spellKeys:Record<string,number>={KeyQ:0,KeyW:1,KeyE:2,KeyR:3,KeyS:6,KeyD:5};
   const point:T.Vector3=new T.Vector3(),dir=new T.Vector3();
   const life=new AbortController(),{signal}=life;
   const look={id:-1,x:0,y:0},stick={id:-1,x:0,y:0};
@@ -168,6 +168,15 @@ function boot(){
       e.preventDefault();pause(!paused);return;
     }
     if(paused||portrait.matches)return;
+    if(e.code==='KeyA'){
+      e.preventDefault();
+      if(!e.repeat&&!game.ended){
+        if(game.slot!==0)select(0);
+        keys.add(e.code);
+        use('auto');
+      }
+      return;
+    }
     if(e.code in spellKeys){
       e.preventDefault();if(!e.repeat)cast(spellKeys[e.code]!);return;
     }
@@ -176,11 +185,16 @@ function boot(){
       e.preventDefault();if(!e.repeat)game.start();
     }
     if(/^Digit[1-6]$/.test(e.code))select(Number(e.code.at(-1))-1);
-    if(e.code==='KeyR'){game.hero.yaw=0;pitch=restPitch;}
+    if(e.code==='Home'){game.hero.yaw=0;pitch=restPitch;}
     if(e.code.startsWith('Arrow'))e.preventDefault();
     keys.add(e.code);
   },{signal});
-  window.addEventListener('keyup',e=>keys.delete(e.code),{signal});
+  window.addEventListener('keyup',e=>{
+    if(keys.delete(e.code)&&e.code==='KeyA'&&held==='auto'&&firePointer===-1){
+      held=null;
+      if(game.fire>0)once=null;
+    }
+  },{signal});
   window.addEventListener('wheel',e=>{
     if(!paused&&e.deltaY)select((game.slot+Math.sign(e.deltaY)+tools.length)%tools.length);
   },{signal,passive:true});
@@ -227,7 +241,8 @@ function boot(){
     if(e.pointerId===firePointer||(manual&&firePointer===-1)){
       // A quick tap can precede the next tick. Never queue an auto shot through a cooldown.
       if(e.type!=='pointerup'||(once==='auto'&&game.fire>0))once=null;
-      held=null;firePointer=-1;
+      if(!keys.has('KeyA')||held!=='auto')held=null;
+      firePointer=-1;
     }
   }
   fire.onlostpointercapture=release;
@@ -245,8 +260,8 @@ function boot(){
   el('stick').onpointermove=joystick;
   const key=(code:string)=>Number(keys.has(code));
   function tick(){
-    turn((key('ArrowRight')-key('ArrowLeft'))*.049,(key('ArrowDown')-key('ArrowUp'))*.027);
-    const x=stick.x+key('KeyD')-key('KeyA'),z=stick.y+key('KeyS')-key('KeyW');
+    turn((key('KeyL')-key('KeyJ'))*.049,(key('KeyM')-key('KeyI'))*.027);
+    const x=stick.x+key('ArrowRight')-key('ArrowLeft'),z=stick.y+key('ArrowDown')-key('ArrowUp');
     if((x||z)&&game.phase==='ready')game.start();
     const c=Math.cos(game.hero.yaw),s=Math.sin(game.hero.yaw);
     shoot();

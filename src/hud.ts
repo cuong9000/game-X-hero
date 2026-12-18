@@ -74,7 +74,8 @@ export function hud(select:(index:number)=>void){
   });
   const ice=buttons[1]!.querySelector('em')!;
   const fire=el('fire');
-  fire.innerHTML='<b aria-hidden="true"></b><span></span>';
+  fire.innerHTML='<b aria-hidden="true"></b><kbd>A</kbd><span></span>';
+  fire.setAttribute('aria-keyshortcuts','A');
   const weapon=fire.querySelector('b')!;
   const caption=fire.querySelector('span')!;
   let equipped=-1;

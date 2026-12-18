@@ -57,7 +57,7 @@ for(const mode of ['desktop','mobile']){
     });
     recorder.start();
   });
-  for(const [state,key,id,ms] of [['drain','f',2,260],['surge','t',3,320],['rain','g',5,670]]){
+  for(const [state,key,id,ms] of [['drain','e',2,260],['surge','r',3,320],['rain','d',5,670]]){
     if(state==='rain')await p.evaluate(()=>{const g=window.fixtureGame;g.hero.mp=g.jaina.maxMp;});
     await cast(key,id);await p.waitForTimeout(ms);
     const metrics=await p.evaluate(()=>{

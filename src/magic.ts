@@ -1,3 +1,4 @@
+import {nearestInReach,weapons} from './range.js';
 import {bound,dist,type Defense,type Enemy,type Place} from './defense.js';
 import {level20Skill,skills} from './jaina.js';
 
@@ -153,8 +154,7 @@ export class Magic {
       const d=Math.hypot(x-s.x,z-s.z);
       if(d>.05){const step=Math.min(1,7*dt/d);s.x+=(x-s.x)*step;s.z+=(z-s.z)*step;}
       s.reload=decay(s.reload,dt);
-      let victim:Enemy|undefined;
-      for(const e of enemies)if(e.hp>0&&dist(s,e)<18&&(!victim||e.z>victim.z))victim=e;
+      const victim=nearestInReach(s,weapons.hwat,enemies);
       if(!victim)continue;
       s.yaw=Math.atan2(s.x-victim.x,s.z-victim.z);
       if(!s.reload){

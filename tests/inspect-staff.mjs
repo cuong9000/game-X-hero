@@ -24,7 +24,7 @@ async function setup(page){
   const staff=page.locator('#fire:not(.equipped)[aria-label^="Đánh thường"] b');
   await staff.waitFor();
   assert.match(await staff.evaluate(b=>getComputedStyle(b).backgroundImage),/defense-tools\.png/);
-  assert.equal(await page.locator('#jaina-actions button').count(),5);
+  assert.equal(await page.locator('#jaina-actions button').count(),6);
   return page.evaluate(()=>{
     const g=window.fixtureGame;
     while(g.jaina.level<20)g.jaina.gain(g.jaina.nextXp);
@@ -98,7 +98,7 @@ async function exercise(page,mode,viewport,consoleErrors,pageErrors){
   const cdp=mobile?await page.context().newCDPSession(page):null;
   const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
   if(mobile)await touch('touchStart',button);
-  else{await page.mouse.move(button.x,button.y);await page.mouse.down();}
+  else await page.keyboard.down('a');
   await page.waitForSelector('#fire[data-auto="true"]');
   await page.waitForFunction(()=>window.shots.length>=2);
   await target(near);
@@ -111,7 +111,7 @@ async function exercise(page,mode,viewport,consoleErrors,pageErrors){
   await target(next);
   await page.waitForFunction(id=>window.shots.some(s=>s.id===id&&s.damage>0),next);
   if(mobile)await touch('touchEnd');
-  else await page.mouse.up();
+  else await page.keyboard.up('a');
   await target(center);
   const released=await page.evaluate(inspect);
   assert(!released.auto);assert.deepEqual(released.camera,camera);
@@ -173,6 +173,12 @@ async function exercise(page,mode,viewport,consoleErrors,pageErrors){
     window.fixtureGame.rest=.3;
     return window.shots.length;
   });
+  await page.waitForFunction(()=>window.fixtureGame.enemies.length>0);
+  await page.evaluate(n=>{
+    const g=window.fixtureGame;
+    if(g.nearestEnemy()||window.shots.length!==n)throw Error('Shot beyond attack range');
+    g.hero.z=-25;
+  },last);
   await page.waitForFunction(n=>window.shots.length>n,last);
   const first=await page.evaluate(n=>window.shots[n],last);
   assert(first.id&&first.damage>0,'staff fired while there was no target');

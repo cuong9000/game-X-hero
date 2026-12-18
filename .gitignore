@@ -15,3 +15,11 @@ preview.png
 verification.json
 .tools-gh/
 gh-portable.zip
+!artifacts/staff-1797578925282/
+artifacts/staff-1797578925282/*
+!artifacts/staff-1797578925282/desktop-wheel.png
+!artifacts/staff-1797578925282/mobile-auto.png
+!artifacts/staff-1797578925282/desktop-stacked.png
+!artifacts/jaina-1797578937949/
+artifacts/jaina-1797578937949/*
+!artifacts/jaina-1797578937949/desktop-book.png

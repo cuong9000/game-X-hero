@@ -7,7 +7,7 @@
   width:4.08em;
   height:3.87em;
 }
-#combat-wheel button,#jaina-progress .spell{
+#combat-wheel button{
   position:absolute;
   border-radius:50%;
   width:1em;
@@ -21,6 +21,9 @@
   touch-action:none;
   transition:scale .1s,filter .1s;
 }
+#jaina-actions [data-skill="5"]{right:.61em;bottom:.60em;box-shadow:0 0 .12em #ffcf63,0 0 0 .02em #ffdb89}
+#fire kbd{font-size:max(12px,.25em);top:6%;left:5%}
+#fire.equipped kbd{display:none}
 #combat-wheel button{transform:translate(50%,50%);transform-origin:100% 100%}
 #combat-wheel #fire{right:1.9em;bottom:1.69em;width:1.64em;height:1.64em;padding:.082em}
 #jaina-actions [data-skill="0"]{right:3.19em;bottom:.60em}
@@ -28,13 +31,8 @@
 #jaina-actions [data-skill="2"]{right:2.99em;bottom:2.98em}
 #jaina-actions [data-skill="3"]{right:1.75em;bottom:3.37em}
 #jaina-actions [data-skill="6"]{right:.61em;bottom:2.78em}
-#jaina-progress .spell{
-  font-size:clamp(44px,4vw,64px);
-  position:relative;
-  grid-column:2;
-  grid-row:3;
-}
-#combat-wheel b,#jaina-progress .spell b{
+
+#combat-wheel b{
   display:block;
   width:100%;height:100%;
   border-radius:50%;
@@ -42,8 +40,8 @@
   background-color:#071327;
   box-shadow:0 0 0 .038em #07080f,inset 0 0 .1em #030509;
 }
-#combat-wheel svg,#jaina-progress .spell svg{display:block}
-#combat-wheel button>*,#jaina-progress .spell>*{pointer-events:none}
+#combat-wheel svg{display:block}
+#combat-wheel button>*{pointer-events:none}
 #combat-wheel #fire b{box-shadow:0 0 0 .046em #0d0e12,0 .014em .07em .01em #040b1d}
 #fire .tool-art{background-size:306% 204%}
 #fire.equipped b{filter:brightness(.58)}
@@ -71,7 +69,7 @@
   background:conic-gradient(from -24deg,#d6ffff,#19f8ff 54deg,#00acda 135deg,transparent 136deg 327deg,#adffff 328deg);
   mask:radial-gradient(closest-side,transparent 89%,black 92% 98%,transparent);
 }
-.spell kbd{
+.spell kbd,:where(#fire) kbd{
   position:absolute;z-index:1;left:-.1em;top:0;
   font:bold max(11px,.218em)/1 Arial,sans-serif;
   width:1.46em;height:1.46em;display:grid;place-items:center;
@@ -101,19 +99,19 @@
 #jaina-actions .spell.active{box-shadow:0 0 .12em .032em #20f9ff}
 .spell.active::before{background:#91ffff}
 .spell.active span:not(:empty){color:#a2fcff;border-color:#3ed2e7}
-#combat-wheel button:focus-visible,#jaina-progress .spell:focus-visible{outline:2px solid #9cf6ff;outline-offset:4px}
+#combat-wheel button:focus-visible{outline:2px solid #9cf6ff;outline-offset:4px}
 @media(hover:hover){
-  #combat-wheel button:enabled:hover,#jaina-progress .spell:enabled:hover{filter:brightness(1.22)}
+  #combat-wheel button:enabled:hover{filter:brightness(1.22)}
 }
-#combat-wheel button:enabled:active,#jaina-progress .spell:enabled:active{scale:.92;filter:brightness(1.42)}
+#combat-wheel button:enabled:active{scale:.92;filter:brightness(1.42)}
 @media(pointer:coarse){
   #combat-wheel{font-size:clamp(44px,min(6.4vw,12.8vh),82px)}
-  #combat-wheel .spell kbd{display:none}
+  #combat-wheel button kbd{display:none}
 }
 @media(max-width:740px){
   #tools{left:clamp(38%,calc(100% - max(2vw,env(safe-area-inset-right)) - 180px - 21vw),50%)}
 }
 @media(prefers-reduced-motion:reduce){
-  #combat-wheel button,#jaina-progress .spell{transition:none}
+  #combat-wheel button{transition:none}
   #fire[data-auto="true"]::after{animation:none}
 }

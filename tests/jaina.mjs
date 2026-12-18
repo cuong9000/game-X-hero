@@ -10,6 +10,7 @@ const server = await createServer({
 try {
   const {Defense} = await server.ssrLoadModule('/src/defense.ts');
   const {SIMULATION_HZ:hz} = await server.ssrLoadModule('/src/core/clock.ts');
+  const {isMelee,edgeDistance,inReach} = await server.ssrLoadModule('/src/range.ts');
   const {skills} = await server.ssrLoadModule('/src/jaina.ts');
   const {activeEffects} = await server.ssrLoadModule('/src/status-effects.ts');
   let count=0;
@@ -38,6 +39,42 @@ try {
   function learn(p,i,rank=1){
     for(let r=0;r<rank;r++)assert.ok(p.learn(i),skills[i].name+' rank '+(r+1));
   }
+
+  test('edge range accepts contact and exact boundaries, blocks shots beyond range',()=>{
+    const {g,e,h,p}=duel();
+    near(edgeDistance(h,h,32,31),0);
+    for(const reach of [90,100,128,225,250,300,400,450,500,600]){
+      g.weapon.attack=reach;
+      e.z=h.z-(reach+32+31)/50;
+      near(g.attackDistance(e),reach);
+      assert.equal(g.nearestEnemy(),e);
+      e.z-=.001;
+      assert.equal(g.nearestEnemy(),undefined);
+      g.shoot(e,e);
+      assert.equal(g.fire,0);assert.equal(e.hp,5000);
+    }
+    e.z=-(600+63)/50;
+    g.shoot(e,e);
+    assert.equal(e.hp,5000-p.attack);
+  });
+
+  test('acquisition restricts automatic fire only and does not extend weapon range',()=>{
+    const {g,e,p}=duel();
+    g.weapon.acquire=300;
+    near(g.attackDistance(e),337);
+    assert.equal(g.nearestEnemy(),undefined);
+    g.shoot(e,e);
+    assert.equal(e.hp,5000-p.attack);
+    g.weapon.acquire=500;g.weapon.attack=300;
+    assert(!inReach(g.attackDistance(e),g.weapon,true));
+    assert.equal(g.nearestEnemy(),undefined);
+  });
+
+  test('weapon type controls melee classification even at the same 250 range',()=>{
+    const {g}=duel();
+    for(const type of ['normal','missile','instant','artillery'])
+      assert.equal(isMelee({...g.weapon,attack:250,type}),type==='normal');
+  });
 
   test('staff tracks the closest living enemy from the hero, including behind the camera',()=>{
     const {g,e,h}=duel();

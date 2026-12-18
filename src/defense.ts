@@ -1,6 +1,7 @@
 import {GameClock,SIMULATION_HZ} from './core/clock.js';
 import {SeededRng} from './core/seeded.js';
 import {Jaina} from './jaina.js';
+import {edgeDistance,inReach,nearestInReach,orcWeapon,weapons,type Weapon} from './range.js';
 import {Magic} from './magic.js';
 
 export type Place={x:number;z:number};
@@ -114,15 +115,10 @@ export class Defense {
       this.cue('kill',e,slot,reward);
     }else this.cue('strike',e,slot,amount);
   }
-  nearestEnemy(){
-    let nearest:Enemy|undefined,best=Infinity;
-    for(const enemy of this.enemies){
-      if(enemy.hp<=0)continue;
-      const dx=this.hero.x-enemy.x,dz=this.hero.z-enemy.z;
-      const distance2=dx*dx+dz*dz;
-      if(distance2<best){best=distance2;nearest=enemy;}
-    }
-    return nearest;
+  weapon:Weapon={...weapons.Hjai};
+  nearestEnemy(){return nearestInReach(this.hero,this.weapon,this.enemies);}
+  attackDistance(enemy:Enemy){
+    return edgeDistance(this.hero,enemy,this.weapon.radius,orcWeapon(enemy).radius);
   }
   shoot(target:Enemy|undefined,point:Place){
     if(this.ended||this.phase==='break'||this.slot>1)return;
@@ -139,6 +135,10 @@ export class Defense {
       }
       this.slot=0;
     }else{
+      if(target&&(!target.hp||!inReach(this.attackDistance(target),this.weapon,false))){
+        this.notify('Ngoài tầm đánh · '+this.weapon.attack);
+        return;
+      }
       this.fire=.245;
       this.cue('bolt',target??point);
       if(target)this.damage(target,this.jaina.attack,0);
@@ -168,8 +168,7 @@ export class Defense {
     const d=Math.hypot(ally.x-x,ally.z-z);
     ally.moving=d>.35;
     if(ally.moving){ally.x+=(x-ally.x)*dt*4/d;ally.z+=(z-ally.z)*dt*4/d;}
-    let target:Enemy|undefined;
-    for(const e of this.enemies)if(e.hp>0&&dist(ally,e)<22&&(!target||e.z>target.z))target=e;
+    const target=nearestInReach(ally,weapons.hrif,this.enemies);
     this.allyFire-=dt;
     if(!target)return;
     ally.yaw=Math.atan2(ally.x-target.x,ally.z-target.z);
@@ -218,9 +217,18 @@ export class Defense {
       const rate=this.magic.rate(e);
       e.wait-=dt*rate;e.frozen=Math.max(0,e.frozen-dt);
       if(e.hp<=0||e.frozen>0)continue;
-      let victim:Place & {hp:number}=a.hp>0&&dist(e,a)<dist(e,h)?a:h;
-      for(const s of this.magic.summons)if(s.hp>0&&dist(e,s)<dist(e,victim))victim=s;
-      if(e.melee<1.55&&dist(e,victim)<1.55){
+      const weapon=orcWeapon(e);
+      let victim:Place & {hp:number}=h;
+      let gap=edgeDistance(e,h,weapon.radius,this.weapon.radius);
+      if(a.hp>0){
+        const d=edgeDistance(e,a,weapon.radius,weapons.hrif.radius);
+        if(d<gap){gap=d;victim=a;}
+      }
+      for(const s of this.magic.summons)if(s.hp>0){
+        const d=edgeDistance(e,s,weapon.radius,weapons.hwat.radius);
+        if(d<gap){gap=d;victim=s;}
+      }
+      if(e.melee<1.55&&inReach(gap,weapon,true)){
         e.melee+=dt;
         if(e.wait<=0){
           const raw=e.heavy?18:8,damage=victim===h?this.magic.absorb(raw):raw;

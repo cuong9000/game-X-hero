@@ -1,9 +1,47 @@
-#hero .bars span{position:absolute;inset:0;display:grid;place-items:center;color:white;font:bold clamp(9px,.84vw,17px) Arial;text-shadow:0 1px 2px #0b0710,0 0 4px #150f17}
-#jaina-progress{position:absolute;left:max(1.15vw,env(safe-area-inset-left));top:calc(2vh + 10.5 * var(--u));width:calc(20 * var(--u));min-width:155px;font-size:clamp(11px,.95vw,16px);color:#ffedbf}
-#jaina-progress>div:first-child{display:flex;gap:6px;align-items:center;justify-content:space-between;white-space:nowrap}
-#jaina-progress b{color:#f4dbff;letter-spacing:.1em}
-#jaina-xp{height:8px;background:#120c1d;border:1px solid #a190a6;box-shadow:0 1px 3px #000;margin:4px 0 6px;transform:skew(-12deg)}
-#jaina-xp i{display:block;height:100%;background:linear-gradient(0deg,#7046c9,#dbafff);box-shadow:0 0 6px #bc70ff}
+#party{
+  --card-ink:#0d0b10;--gold:#e9c56c;
+  font-size:clamp(8.5px,min(1.3vw,2.25vh),19px);
+  width:21.7em;
+}
+#party #hero{
+  position:absolute;top:.42em;left:.42em;font-size:inherit;
+  width:5.8em;display:block;
+}
+#hero .face{
+  width:100%;height:5.8em;transform:none;border-radius:50% 50% 8% 8%;
+  padding:.18em;background:linear-gradient(120deg,#61401c,#ffe481 35%,#785124 60%,#ffe295);
+}
+#hero .face:before{border-radius:inherit}
+#hero .face:after{display:none}
+#hero .bars{margin:0;gap:0}
+#hero .bars>div{width:100%;height:1.15em;padding:.08em;border-radius:0;background:#241c1a;border:1px solid #84602d}
+#hero .bars>div:before{inset:0}
+#hero .bars i{border-radius:0;box-shadow:none}
+#hero .hp i{background:linear-gradient(#168341,#0c321f)}
+#hero .mp i{background:linear-gradient(#2668c3,#11274e)}
+#hero .bars span{position:absolute;inset:0;display:grid;place-items:center;color:white;font:bold .88em/1 Arial;text-shadow:0 1px 2px #0b0710,0 0 4px #150f17}
+#party #ally{position:absolute;font-size:.42em;top:calc(100% + 1.1em);left:.5em;margin:0}
+#jaina-progress{
+  display:grid;grid-template-columns:.95fr 1.35fr;
+  padding:.38em .53em .5em 6.65em;
+  background:linear-gradient(105deg,#271b1c 0%,#151119 29%,#050508 31%,var(--card-ink));
+  border:1px solid #c29c5f;border-radius:.8em;
+  box-shadow:0 0 0 2px #25191b,0 .18em .5em #130c10bc,inset 0 0 0 .15em #453736;
+  line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums;
+}
+#jaina-progress>strong,#jaina-xp{grid-column:1/-1;text-align:center;color:#fff9e9}
+#jaina-progress>strong{font-size:1.08em;padding-bottom:.12em}
+#jaina-progress>strong small{font-weight:600;color:#e1d6c8;font-size:.84em}
+#jaina-xp{position:relative;display:grid;place-items:center;height:1.38em;border-radius:.3em;background:#170a1f;border:1px solid #ad8042;overflow:hidden}
+#jaina-level{position:relative;font-size:.86em}
+#jaina-xp i{position:absolute;left:0;height:100%;background:linear-gradient(#d871ff,#731a96 60%,#471960)}
+.jaina-combat,.jaina-attributes{display:grid;align-items:center;padding-top:.35em;min-height:5.65em;font-size:.91em}
+.jaina-combat>div,.jaina-attributes>div{display:flex;align-items:center;gap:.38em}
+.jaina-combat i{display:block;width:2.12em;height:2.12em;background-position:0 0;border:1px solid #b69969;border-radius:.19em;overflow:hidden}
+.jaina-combat b{display:block}
+.jaina-attributes>div{justify-content:space-between;white-space:nowrap}
+#jaina-progress b{color:#fffcf3}
+#jaina-progress #jaina-open{position:absolute;right:0;top:calc(100% + .42em);font-size:max(10px,.83em);min-height:29px;padding:.35em .65em}
 #jaina-open{font-size:inherit;background:linear-gradient(#32293ce6,#151220ee);border:1px solid #99829e;padding:5px 10px;border-radius:3px;min-height:30px;text-shadow:0 1px 2px #000}
 #jaina-open.available{border-color:#ffdd94;color:#ffde94;box-shadow:0 0 10px #ffd17e58,inset 0 0 12px #eda44444}
 #jaina-panel i:not(.face){display:block;aspect-ratio:1;border-radius:5%;overflow:hidden;border:1px solid #130e18}
@@ -37,7 +75,6 @@
 #jaina-panel footer b{color:#eac380}
 #jaina-panel button:focus-visible,#jaina-open:focus-visible{outline:2px solid #9cf6ff;outline-offset:3px}
 @media(pointer:coarse),(max-width:850px){
- #jaina-progress{top:calc(2vh + 12.1 * var(--u));min-width:152px;font-size:10px}
  #info{bottom:auto;top:22vh}
  #jaina-open{padding:4px 7px}
  #jaina-panel{padding:0 16px 12px;font-size:12px}
@@ -50,5 +87,4 @@
  .jaina-description p{margin:2px 0}
  .jaina-requirement{font-size:11px}
  #jaina-panel i:not(.face){flex-basis:40px}
- #hero .bars span{font-size:8px}
 }
