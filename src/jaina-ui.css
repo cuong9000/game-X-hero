@@ -1,0 +1,54 @@
+#hero .bars span{position:absolute;inset:0;display:grid;place-items:center;color:white;font:bold clamp(9px,.84vw,17px) Arial;text-shadow:0 1px 2px #0b0710,0 0 4px #150f17}
+#jaina-progress{position:absolute;left:max(1.15vw,env(safe-area-inset-left));top:calc(2vh + 10.5 * var(--u));width:calc(20 * var(--u));min-width:155px;font-size:clamp(11px,.95vw,16px);color:#ffedbf}
+#jaina-progress>div:first-child{display:flex;gap:6px;align-items:center;justify-content:space-between;white-space:nowrap}
+#jaina-progress b{color:#f4dbff;letter-spacing:.1em}
+#jaina-xp{height:8px;background:#120c1d;border:1px solid #a190a6;box-shadow:0 1px 3px #000;margin:4px 0 6px;transform:skew(-12deg)}
+#jaina-xp i{display:block;height:100%;background:linear-gradient(0deg,#7046c9,#dbafff);box-shadow:0 0 6px #bc70ff}
+#jaina-open{font-size:inherit;background:linear-gradient(#32293ce6,#151220ee);border:1px solid #99829e;padding:5px 10px;border-radius:3px;min-height:30px;text-shadow:0 1px 2px #000}
+#jaina-open.available{border-color:#ffdd94;color:#ffde94;box-shadow:0 0 10px #ffd17e58,inset 0 0 12px #eda44444}
+#jaina-panel i:not(.face){display:block;aspect-ratio:1;border-radius:5%;overflow:hidden;border:1px solid #130e18}
+#jaina-panel svg{display:block}
+#jaina-open:hover{filter:brightness(1.25)}
+#jaina-panel{width:min(754px,94vw);max-height:94dvh;margin:auto;border:1px solid #c4a069;border-radius:5px;color:#fff0d6;background:radial-gradient(ellipse at 8% 0%,#38344d 0%,transparent 57%),linear-gradient(140deg,#191c30,#101421);box-shadow:0 12px 75px #000a,inset 0 0 0 3px #0e101b;padding:0 22px 14px;font:400 13px/1.4 "Segoe UI",Arial,sans-serif;overflow:auto;touch-action:pan-y;scrollbar-color:#8a7698 #191825}
+#jaina-panel::backdrop{background:#080711a8}
+#jaina-panel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:14px;background:linear-gradient(115deg,#38344d,#18192d);border-bottom:1px solid #a287604d;padding:12px 0}
+#jaina-panel .face{font-size:10px;flex-shrink:0}
+#jaina-panel header small{font-size:10px;letter-spacing:.16em;color:#c2b1e8;font-weight:700}
+#jaina-panel h2{font-size:25px;margin:0}
+#jaina-close{width:38px;height:38px;font-size:25px;line-height:1;border:1px solid #8e7a73;border-radius:4px}
+#jaina-stats{font-size:13px;color:#d9d7eb;padding:10px 0;white-space:pre-wrap}
+.jaina-points{font-weight:700;color:#ffd78e;margin-left:auto;font-size:14px}
+#jaina-skills article{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #aaa0b139}
+#jaina-panel i:not(.face){flex:0 0 52px;box-shadow:0 0 0 1px #a69c8c,0 3px 7px #08070c88}
+.jaina-description{flex:1;min-width:0}
+.jaina-description strong{font-size:16px;color:#fff0cd}
+.jaina-original{font-size:12px;color:#b3cde0;margin-left:10px}
+.jaina-description p{margin:3px 0;color:#eee9f3}
+.jaina-requirement{font-size:12px;color:#a4dcf3}
+.jaina-learn{display:flex;flex-direction:column;align-items:center;gap:5px;width:94px;flex-shrink:0}
+.jaina-learn>b{font-size:13px;color:#a8e8ff}
+.jaina-learn button{border:1px solid #f5c57f;border-radius:3px;background:linear-gradient(#924d22,#5c301c);font-weight:700;min-width:94px;min-height:34px;padding:5px}
+.jaina-learn button:disabled{color:#a6a1b0;cursor:default;background:#22232d;border-color:#58576b}
+.jaina-learn button:enabled:hover{filter:brightness(1.35)}
+#jaina-panel footer{display:flex;gap:20px;border-top:1px solid #a2876080;margin-top:4px;padding-top:12px;color:#ddd6eb}
+#jaina-panel footer>div{display:flex;flex:1;align-items:center;gap:11px}
+#jaina-panel footer i:not(.face){flex-basis:36px}
+#jaina-panel footer p{margin:2px 0;font-size:12px}
+#jaina-panel footer b{color:#eac380}
+#jaina-panel button:focus-visible,#jaina-open:focus-visible{outline:2px solid #9cf6ff;outline-offset:3px}
+@media(pointer:coarse),(max-width:850px){
+ #jaina-progress{top:calc(2vh + 12.1 * var(--u));min-width:152px;font-size:10px}
+ #info{bottom:auto;top:22vh}
+ #jaina-open{padding:4px 7px}
+ #jaina-panel{padding:0 16px 12px;font-size:12px}
+ #jaina-panel header{padding:7px 0}
+ #jaina-panel .face{font-size:7px}
+ #jaina-panel h2{font-size:18px}
+ #jaina-panel article{padding:7px 0}
+ #jaina-stats{font-size:11px;padding:7px 0}
+ .jaina-description strong{font-size:14px}
+ .jaina-description p{margin:2px 0}
+ .jaina-requirement{font-size:11px}
+ #jaina-panel i:not(.face){flex-basis:40px}
+ #hero .bars span{font-size:8px}
+}

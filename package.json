@@ -1,0 +1,19 @@
+{
+  "name": "x-hero-thu-thanh-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4194",
+    "test": "node tests/jaina.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4195"
+  },
+  "dependencies": {"three": "0.177.0"},
+  "devDependencies": {
+    "@types/three": "0.177.0",
+    "typescript": "5.8.3",
+    "vite": "6.3.5"
+  }
+}

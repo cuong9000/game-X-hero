@@ -1,0 +1,17 @@
+node_modules/
+dist/
+artifacts/*
+!artifacts/jaina-data-notes.md
+!artifacts/staff-1797576675888/
+artifacts/staff-1797576675888/*
+!artifacts/staff-1797576675888/desktop-wheel.png
+!artifacts/staff-1797576675888/mobile-auto.png
+!artifacts/staff-1797576675888/desktop-stacked.png
+!artifacts/jaina-1797576724245/
+artifacts/jaina-1797576724245/*
+!artifacts/jaina-1797576724245/desktop-book.png
+*.log
+preview.png
+verification.json
+.tools-gh/
+gh-portable.zip
