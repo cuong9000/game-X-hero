@@ -113,6 +113,7 @@ export function hud(select:(index:number)=>void){
     });
     text(ice,game.ice>0?String(Math.ceil(game.ice)):h.mp<30?'MP':'');
     const ready=game.phase==='ready';
+    el('campaign-link').hidden=!ready||building;
     const action=mobile.matches?'Chạm':'Nhấp';
     text(el('start'),ready?(building?'':'Giữ cổng  ·  '+action+' để bắt đầu'):game.phase==='break'?'Đợt '+(game.wave+1)+' sau '+Math.ceil(game.rest)+'s  ·  Gọi ngay':'');
     if(equipped!==slot){

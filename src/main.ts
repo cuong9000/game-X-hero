@@ -331,7 +331,14 @@ function boot(){
     actors.dispose();hall.dispose();renderer.dispose();
   },{signal});
 }
-try{boot();}catch(error){
+try{
+  if(new URLSearchParams(location.search).has('campaign')){
+    import('./campaign-main.js').then(m=>m.bootCampaign()).catch(error=>{
+      el('loading').textContent='Không mở được chiến dịch. Hãy kiểm tra WebGL 2 và tải lại.';
+      console.error(error);
+    });
+  }else boot();
+}catch(error){
   el('loading').textContent='Không mở được cảnh 3D. Hãy bật WebGL 2 và tải lại trang.';
   console.error(error);
 }

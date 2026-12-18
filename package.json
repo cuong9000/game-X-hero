@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4194",
-    "test": "node tests/jaina.mjs",
+    "test": "node tests/jaina.mjs && node tests/gear.mjs && node tests/hero-power.mjs && node tests/campaign.mjs && node tests/battle.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4195"

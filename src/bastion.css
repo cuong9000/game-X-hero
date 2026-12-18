@@ -65,6 +65,8 @@ button{background:none;border:0;padding:0}
 #start,#info{left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:.2em;padding:.38em 1.4em;background:linear-gradient(90deg,transparent,#140d14d9 17%,#140d14d9 83%,transparent);font-size:max(12px,calc(1.02 * var(--u)));text-shadow:0 1px 2px #000}
 #start{top:12.1vh;color:#fff3c6}
 #start:hover{color:white}
+#campaign-link{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:max(19vh,calc(15vh + 35px));border:1px solid #ca9a58;box-shadow:0 3px 10px #0009,inset 0 0 0 2px #170f0c;background:linear-gradient(#345560,#11202a);color:#ffdf91;white-space:nowrap;padding:.55em 1.45em;border-radius:.25em}
+#campaign-link:hover{color:white;border-color:white}
 #info{bottom:17.4vh;color:#fff3c6}
 #info:empty,#start:empty{display:none}
 #numbers span{position:absolute;animation:rise .8s forwards;color:#fff8cd;font-size:max(14px,calc(1.2 * var(--u)));-webkit-text-stroke:.03em #26162d}

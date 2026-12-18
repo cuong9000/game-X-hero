@@ -1,0 +1,192 @@
+.gr-panel {
+  --gr-gold:#ffe197;
+  --gr-pale:#f8f2e3;
+  --gr-mint:#8defed;
+  --gr-rim:#886a3f;
+  container:inventory / inline-size;
+  width:100%;
+  min-width:0;
+  color:var(--gr-pale);
+  font:600 14px/1.35 "Segoe UI",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  text-align:left;
+  text-transform:none;
+  letter-spacing:normal;
+  overflow-wrap:anywhere;
+  touch-action:pan-y;
+}
+.gr-panel * {box-sizing:border-box;min-width:0}
+.gr-panel p {margin:0;font:inherit;color:inherit}
+.gr-panel small {font:500 12px/1.3 "Segoe UI",Arial,sans-serif;color:#cbd8dc}
+.gr-panel button[data-gr] {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:44px;
+  margin:0;
+  padding:6px 10px;
+  border:1px solid var(--gr-rim);
+  border-radius:3px;
+  background:linear-gradient(175deg,#303a47,#151d29 65%,#10151d);
+  box-shadow:inset 0 1px #ffffff21,inset 0 -2px #07080c9c;
+  color:var(--gr-pale);
+  font:700 14px/1.22 "Segoe UI",Arial,sans-serif;
+  text-shadow:0 1px 2px #06070b;
+  text-transform:none;
+  letter-spacing:normal;
+  white-space:normal;
+  cursor:pointer;
+  touch-action:pan-y;
+  transition:filter .12s,border-color .12s;
+}
+.gr-panel button[data-gr][aria-pressed=true] {
+  border-color:var(--gr-mint);
+  background:linear-gradient(#215363,#123040);
+  box-shadow:inset 0 1px 0 #d9fcff77,inset 0 -2px 0 #52c7bd88,0 0 6px #2da8a133;
+  color:#dbffff;
+}
+.gr-panel button[data-gr]:disabled {cursor:default;color:#bbc3c8;background:#252931;border-color:#51565b}
+.gr-panel :is(button,summary):focus-visible {outline:2px solid #fff49c;outline-offset:2px;z-index:1}
+@media (hover:hover) {
+  .gr-panel button[data-gr]:enabled:hover {filter:brightness(1.25);border-color:var(--gr-gold)}
+}
+.gr-panel button[data-gr]:enabled:active {filter:brightness(.85)}
+.gr-wallet {
+  display:flex;
+  align-items:center;
+  gap:6px 14px;
+  flex-wrap:wrap;
+  color:var(--gr-gold);
+  padding:2px 0 8px;
+}
+.gr-wallet strong,.gr-title strong {
+  font:700 18px/1.25 Georgia,"Times New Roman",serif;
+  color:var(--gr-gold);
+}
+.gr-wallet strong {margin-right:auto}
+.gr-wallet span {display:flex;align-items:center;gap:5px}
+.gr-wallet span+span {color:#d5e8b2}
+.gr-wallet span::before {
+  content:"";
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  border:1px solid #ffe4a4;
+  background:radial-gradient(circle at 37% 35%,#fff9c6,#e79c24 55%,#99540c);
+  box-shadow:0 1px 2px #030509;
+}
+.gr-wallet span+span::before {
+  border-radius:3px;
+  background:repeating-linear-gradient(135deg,#8b5834 0 3px,#d6a169 3px 5px);
+  border-color:#c69359;
+}
+.gr-icon {
+  flex:none;
+  display:block;
+  width:38px;
+  aspect-ratio:1;
+  padding:3px;
+  background:radial-gradient(ellipse at 44% 36%,var(--gr-enamel),#091527 85%);
+  border:1px solid #ad8c56;
+  border-radius:4px;
+  box-shadow:inset 0 1px #ffffff6b,inset 0 0 5px #040811,0 1px 2px #010308;
+}
+.gr-icon svg {display:block;width:100%;height:auto;filter:drop-shadow(0 1px 1px #070710)}
+.gr-slots {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:5px;
+  margin-bottom:9px;
+}
+.gr-slots>div,.gr-panel .gr-slots button {
+  position:relative;
+  display:grid;
+  place-items:center;
+  height:60px;
+  padding:2px;
+  border:1px solid #675741;
+  border-radius:3px;
+  background:linear-gradient(150deg,#111c2c,#060c13);
+  box-shadow:inset 0 2px 6px #020407;
+  color:#84909e;
+}
+.gr-slots .gr-icon {width:48px;max-width:100%;border:0}
+.gr-slots b,.gr-slots span {
+  position:absolute;
+  right:2px;
+  bottom:1px;
+  padding:0 3px;
+  font-size:13px;
+  color:white;
+  background:#070d1add;
+  border-radius:2px;
+}
+.gr-slots span {inset:0;display:grid;place-items:center;color:var(--gr-mint)}
+.gr-detail {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 14px;
+  min-height:142px;
+  padding:10px 12px;
+  border-block:1px solid var(--gr-rim);
+  background:
+    radial-gradient(ellipse at 10% 0%,#3160744d,transparent 70%),
+    linear-gradient(135deg,#142331,#0a101b);
+  box-shadow:inset 0 1px #f8e4ae22,inset 0 -2px #0006;
+}
+.gr-title {display:flex;align-items:center;gap:9px}
+.gr-title small,.gr-title strong {display:block}
+.gr-title .gr-icon {width:44px}
+.gr-panel .gr-info p {margin:.45em 0;color:#f6f3e7;font-size:14px;font-weight:500}
+.gr-meta,.gr-info details {font-size:13px;color:var(--gr-mint)}
+.gr-info details {color:#bdcbd4}
+.gr-info summary {cursor:pointer;width:fit-content;touch-action:pan-y;padding:5px 0}
+.gr-info details div {font-weight:400}
+.gr-actions {flex:none;display:grid;gap:6px;text-align:center;min-width:124px}
+.gr-actions>b,.gr-grid button small {color:var(--gr-gold)}
+.gr-actions small {color:#ffc592}
+.gr-actions button.gr-primary:enabled {
+  color:#281907;
+  background:linear-gradient(170deg,#fff1b6,#d8a34e 75%,#b2752a);
+  text-shadow:0 1px #fff7;
+  border-color:#f9cf7f;
+}
+.gr-feedback {min-height:22px;padding-block:3px;color:var(--gr-mint);font-size:13px}
+.gr-tabs {display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4px}
+.gr-panel .gr-tabs button {padding:5px 3px}
+.gr-grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+  margin:8px 0;
+}
+.gr-grid>p {grid-column:1/-1;text-align:center;font-weight:500;padding:12px}
+.gr-panel .gr-grid button {justify-content:flex-start;text-align:left;padding:6px;gap:7px}
+.gr-grid button small {display:block;margin-top:3px;font-weight:600}
+.gr-panel .gr-note {font-size:12px;font-weight:500;line-height:1.4;color:#c2cbd1}
+@container inventory (max-width:710px) {
+  .gr-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container inventory (max-width:540px) {
+  .gr-detail {display:block;padding:9px}
+  .gr-actions {display:flex;align-items:center;flex-wrap:wrap;margin-top:4px}
+  .gr-actions button,.gr-actions>b {flex:1 0 90px}
+  .gr-actions small {flex-basis:100%}
+  .gr-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gr-panel .gr-grid button,.gr-panel .gr-tabs button {font-size:13px}
+  .gr-icon {width:32px}
+  .gr-wallet {gap:4px 9px}
+  .gr-wallet strong {font-size:16px}
+}
+@container inventory (max-width:360px) {
+  .gr-slots {gap:3px}
+  .gr-slots>div,.gr-panel .gr-slots button {height:48px}
+  .gr-panel .gr-grid button {gap:4px;padding:4px}
+  .gr-wallet strong {flex-basis:100%}
+}
+@container inventory (max-width:280px) {
+  .gr-slots {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gr-grid {grid-template-columns:minmax(0,1fr)}
+}
