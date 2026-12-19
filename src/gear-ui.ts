@@ -1,5 +1,6 @@
 import {castle,goblin,items,type GearHost,type GearChange,type GearItem} from './gear.js';
 import './gear.css';
+import {desktopHint} from './campaign-skill-icon.js';
 export type {GearHost} from './gear.js';
 
 // Original two-colour engravings on enamel. The same emblem identifies the slot,
@@ -40,7 +41,7 @@ const icons:Record<string,[string,string,string?]>={
   rspd:[jade,'M4 16L16 2L28 16L16 30Z M8 16L16 6L24 16L16 26Z','M12 10L21 16L12 22L15 16Z']
 };
 
-function emblem(code:string){
+export function emblem(code:string){
   const [color,body,gem]=icons[code]!;
   return `<i class="gr-icon" style="--gr-enamel:${color}" aria-hidden="true">
     <svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="${body}" fill="#ffdc86" stroke="#522e11" stroke-width=".6"/>
@@ -106,7 +107,7 @@ export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChang
       <div class="gr-slots">${gear.slots.map((entry,i)=>entry?
         `<button type="button" data-gr="slot-${i}" aria-pressed="${entry===selected}" aria-label="Ô ${i+1} · ${items[entry.code]!.label}">
           ${emblem(entry.code)}${entry.charges===null?'':`<b>${entry.charges}</b>`}${entry.cooldown?`<span>${Math.ceil(entry.cooldown)}s</span>`:''}</button>`:
-        `<div aria-label="Ô trống ${i+1}">${i+1}</div>`).join('')}</div>
+        `<div aria-label="Ô trống ${i+1}">${desktopHint(String(i+1))}</div>`).join('')}</div>
       <div class="gr-detail" role="region" aria-label="Chi tiết vật phẩm" tabindex="-1">${detail}</div>
       <div class="gr-feedback" role="status"></div>
       <div class="gr-tabs">${(Object.keys(tabs) as Tab[]).map(key=>

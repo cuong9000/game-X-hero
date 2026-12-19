@@ -261,20 +261,49 @@ function tower(g:Forge,code:string){
   }
 }
 
-/** The hall already has a gate at z=6. Keep the friendly keep's silhouette
- * below the camera rail at z=5, including its two crenellated watch towers. */
+/** The four corner turrets surround the original keep footprint. */
 function keep(g:Forge){
-  g.loft(steel,[[0,1.55,.56],[.123,1.45,.51],[.653,1.36,.412]],8);
-  g.loft(gold,[[.633,1.43,.452],[.721,1.43,.452]],8);
-  for(const s of sides){
-    g.loft(iron,[[0,.43,.43,0,s*1.05],[.84,.333,.333,0,s*1.05],[.965,.431,.431,0,s*1.05]],8);
-    for(let i=0;i<6;i++){
-      const x=s*1.05+.322*Math.sin(i*tau/6),z=.322*Math.cos(i*tau/6);
-      g.rod(steel,[x,.909,z],[x,1.117,z],.116,.119,5);
+  g.loft(steel,[[0,1.15,1.05],[1.3,1.05,.94],[1.46,1.2,1.05]],8);
+  g.loft(gold,[[1.46,1.21,1.06],[1.58,1.21,1.06]],8);
+  g.loft(blue,[[1.58,1.26,1.11],[2.67,.36,.34]],8);
+  g.loft(brass,[[1.56,1.3,1.14],[1.64,1.3,1.14]],8);
+  g.loft(gold,[[2.57,.48,.43],[2.7,.4,.37]],8);
+  for(let i=0;i<8;i++){
+    const a=i*tau/8,dx=Math.sin(a),dz=Math.cos(a);
+    g.rod(0x4275bb,[1.27*dx,1.61,1.12*dz],[.36*dx,2.68,.34*dz],.045,.027,5);
+    g.gem(ink,[dx,1.04,dz*.95],.12,.29,.12);
+    g.gem(light,[dx*1.08,1.04,dz*1.03],.069,.205,.069);
+  }
+  g.gem(cyan,[0,2.89,0],.27,.55,.27);
+  for(const s of sides)for(const t of sides){
+    const x=s*1.46,z=t*1.13;
+    g.rod(steel,[x,0,z],[x,1.57,z],.53,.44,8);
+    g.rod(iron,[x,0,z],[x,.25,z],.61,.57,8);
+    g.rod(brass,[x,.24,z],[x,.31,z],.56,.56,8);
+    g.rod(silver,[x,1.33,z],[x,1.51,z],.47,.56,8);
+    for(let i=0;i<8;i++){
+      const a=i*tau/8,dx=Math.sin(a),dz=Math.cos(a);
+      if(i%2===0){
+        g.gem(ink,[x+dx*.47,.97,z+dz*.47],.12,.32,.12);
+        g.gem(light,[x+dx*.53,.97,z+dz*.53],.075,.234,.075);
+      }else g.rod(iron,[x+dx*.514,.31,z+dz*.514],[x+dx*.456,1.36,z+dz*.456],.054,.044,5);
     }
-    g.gem(cyan,[s*1.05,.922,0],.167,.342,.167);
-    g.gem(blue,[0,.469,s*.449],.485,.509,.108,4);
-    g.gem(gold,[0,.47,s*.547],.237,.312,.048,4);
+    g.rod(gold,[x,1.53,z],[x,1.7,z],.58,.58,8);
+    g.rod(blue,[x,1.7,z],[x,2.77,z],.62,.04,8);
+    g.gem(gold,[x,2.8,z],.08,.21,.08);
+  }
+  for(const s of sides){
+    // Arched gate and portcullis on the northern and southern walls.
+    g.loft(iron,[[0,.62,.21,s*.96],[.89,.62,.21,s*.96],[1.29,.14,.21,s*.96]],8);
+    for(let i=-2;i<=2;i++){
+      const x=i*.143;
+      g.rod(brass,[x,0,s*1.17],[x,1.07-.68*Math.abs(x),s*1.17],.022,.024,5);
+    }
+    for(const d of sides){
+      g.rod(silver,[d*.46,0,s*1.14],[d*.46,.86,s*1.14],.1,.094,6);
+      g.rod(gold,[d*.46,.86,s*1.14],[0,1.24,s*1.14],.094,.075,6);
+    }
+    g.gem(cyan,[0,1.24,s*1.19],.128,.17,.098);
   }
 }
 

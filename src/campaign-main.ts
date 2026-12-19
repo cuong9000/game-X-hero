@@ -1,22 +1,33 @@
 import * as T from 'three';
 import {campaignArt} from './campaign-art.js';
 import {campaignFx} from './campaign-fx.js';
+import {campaignLight} from './campaign-light.js';
 import {enemyHud} from './enemy-hud.js';
 import {campaignUI} from './campaign-ui.js';
 import {CampaignAttack} from './campaign-attack.js';
 import {Battle} from './battle.js';
-import {createHall} from './hall.js';
+import {createField} from './world-art.js';
+import {rune,roads,distance} from './world.js';
 import {STEP_MS} from './core/clock.js';
+import {selectPair} from './hero-select.js';
 
-export function bootCampaign(){
+export async function bootCampaign(){
   const $=(id:string)=>document.getElementById(id)!;
   const canvas=$('viewport') as HTMLCanvasElement;
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.06,80);
-  const hall=createHall(scene),art=campaignArt(scene),battle=new Battle();
-  const fx=campaignFx(scene);
+  document.body.classList.add('campaign');
+  document.title='X-HERO · Chọn tướng';
+  $('hud').hidden=true;
+  const {pair,difficulty}=await selectPair(renderer);
+  $('hud').hidden=false;
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.06,900);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  const hall=createField(scene),art=campaignArt(scene),battle=new Battle(pair,difficulty);
+  const fxRoot=new T.Group(),fx=campaignFx(fxRoot);
+  const light=campaignLight(renderer,scene,camera,fxRoot);
   const lighting=new Map<string,[number,number,number]>([
-    ['lane',[0xe99578,0x707d83,0xffd1a2]],
+    ['lane',[0x101d31,0x9fbdcc,0xffdfb5]],
     ['survival',[0x2b5279,0x547ea3,0x77c9ff]],
     ['final',[0xc84824,0x9f5444,0xff8554]],
     ['special',[0x7164a0,0x625791,0xd6aeff]],
@@ -28,19 +39,50 @@ export function bootCampaign(){
   const keys=new Set<string>(),stick={id:-1,x:0,z:0},look={id:-1,x:0,y:0,firing:false};
   const attack=new CampaignAttack();
   const signalController=new AbortController(),{signal}=signalController;
-  let firePointer=-1,acc=0,last=performance.now(),pitch=.14,time=0;
+  const startZoom=4.35,startPitch=.14;
+  let zoom=startZoom,desiredZoom=startZoom,overview=false,savedYaw=0;
+  const fingers=new Map<number,{x:number,z:number}>();
+  let pinch=0;
+  function changeZoom(factor:number){
+    desiredZoom=T.MathUtils.clamp(desiredZoom*factor,2.65,92);
+  }
+  const mist=scene.fog;
+  const markers=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),new T.MeshBasicMaterial({depthTest:false}),1024);
+  markers.frustumCulled=false;markers.renderOrder=20;scene.add(markers);
+  const markMatrix=new T.Matrix4(),markColor=new T.Color();
+  function mark(p:{x:number,z:number},size:number,tint:number){
+    if(markers.count>=markers.instanceMatrix.count)return;
+    markers.setMatrixAt(markers.count,markMatrix.makeScale(size,1,size).setPosition(p.x,3,p.z));
+    markers.setColorAt(markers.count++,markColor.setHex(tint));
+  }
+  canvas.addEventListener('wheel',e=>{
+    if(ui.paused||overview)return;
+    e.preventDefault();
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+    changeZoom(Math.exp(T.MathUtils.clamp(pixels*.002,-.65,.65)));
+  },{passive:false,signal});
+  let firePointer=-1,acc=0,last=performance.now(),pitch=startPitch,time=0;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let selected:Battle['units'][number]|undefined;
   let drag=0;
-  document.body.classList.add('campaign');
   document.title='X-HERO · Chiến dịch Hero kép';
   function clear(){
     selected=undefined;
+    fingers.clear();pinch=0;
     keys.clear();firePointer=stick.id=look.id=-1;stick.x=stick.z=0;
     look.firing=false;attack.clearHolds();
     $('cp-stick').firstElementChild?.removeAttribute('style');
     ui.attackState(attack.attacking,attack.auto?1:0);
   }
   const ui=campaignUI(battle,clear);
+  const toggleOverview=()=>{
+    clear();
+    overview=!overview;
+    $('world-view').setAttribute('aria-pressed',String(overview));
+    if(overview){savedYaw=battle.player.yaw;battle.player.yaw=0;}
+    else battle.player.yaw=savedYaw;
+  };
+  $('world-view').onclick=toggleOverview;
   const enemies=enemyHud($('cp'));
   function resize(){
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
@@ -52,14 +94,16 @@ export function bootCampaign(){
   window.addEventListener('blur',clear,{signal});
   document.addEventListener('visibilitychange',()=>{clear();last=performance.now();},{signal});
   window.addEventListener('keydown',e=>{
+    if(e.target instanceof HTMLInputElement&&e.code!=='Escape')return;
     if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
     const code=e.code.replace(/^Key/,'');
     if(ui.paused&&code==='Tab')return;
     if(code.startsWith('Arrow')||code==='Tab'||code==='Escape'||code==='Home')e.preventDefault();
     ui.keydown(code);
     if(ui.paused)return;
+    if(code==='V')toggleOverview();
     if(code==='A'){attack.press('key',e.timeStamp);return;}
-    if(code==='Home'){battle.player.yaw=0;pitch=.14;}
+    if(code==='Home'){if(overview)toggleOverview();battle.player.yaw=0;pitch=startPitch;zoom=desiredZoom=startZoom;}
     keys.add(code);
   },{signal});
   window.addEventListener('keyup',e=>{
@@ -73,8 +117,21 @@ export function bootCampaign(){
     attack.press('button',e.timeStamp);
   };
   fire.oncontextmenu=e=>e.preventDefault();
+  function separation(){
+    const [a,b]=fingers.values();
+    return a&&b?Math.max(12,distance(a,b)):0;
+  }
   canvas.onpointerdown=e=>{
-    if(ui.paused||look.id!==-1)return;
+    if(ui.paused||overview)return;
+    if(e.pointerType==='touch'&&fingers.size<2&&(look.id===-1||fingers.has(look.id))){
+      fingers.set(e.pointerId,{x:e.clientX,z:e.clientY});
+      if(fingers.size===2){
+        canvas.setPointerCapture(e.pointerId);
+        pinch=separation();selected=undefined;look.firing=false;drag=Infinity;
+        return;
+      }
+    }
+    if(look.id!==-1)return;
     canvas.setPointerCapture(e.pointerId);
     look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;
     drag=0;
@@ -83,7 +140,16 @@ export function bootCampaign(){
   };
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointermove=e=>{
-    if(e.pointerId!==look.id)return;
+    const touch=fingers.get(e.pointerId);
+    if(touch){
+      touch.x=e.clientX;touch.z=e.clientY;
+      if(pinch){
+        const next=separation();
+        if(!overview)changeZoom(pinch/next);
+        pinch=next;return;
+      }
+    }
+    if(e.pointerId!==look.id||overview)return;
     drag+=Math.hypot(e.clientX-look.x,e.clientY-look.y);
     if(drag>8)selected=undefined;
     battle.player.yaw-=(e.clientX-look.x)*.006;
@@ -101,12 +167,18 @@ export function bootCampaign(){
   stickEl.onpointermove=stickMove;
   for(const name of ['pointerup','pointercancel','lostpointercapture'] as const){
     window.addEventListener(name,e=>{
+      if(fingers.delete(e.pointerId)&&pinch){
+        pinch=0;
+        if(look.id===e.pointerId)look.id=fingers.keys().next().value??-1;
+        const remaining=fingers.get(look.id);
+        if(remaining){look.x=remaining.x;look.y=remaining.z;}
+      }
       if(firePointer===e.pointerId){
         attack.release('button',e.timeStamp,name!=='pointerup');
         firePointer=-1;
       }
       if(look.id===e.pointerId){
-        if(name==='pointerup'&&selected&&!ui.paused)battle.strike(selected);
+        if(name==='pointerup'&&e.button===0&&drag<=8&&!ui.paused)battle.selectTarget(selected);
         look.id=-1;look.firing=false;selected=undefined;
       }
       if(stick.id===e.pointerId){stick.id=-1;stick.x=stick.z=0;stickEl.firstElementChild?.removeAttribute('style');}
@@ -120,30 +192,63 @@ export function bootCampaign(){
       const colors=lighting.get(chamber);
       if(colors){
         if(scene.background instanceof T.Color)scene.background.setHex(colors[0]);
-        scene.fog?.color.setHex(colors[1]);
+        mist?.color.setHex(colors[1]);
         keysLight[0]?.color.setHex(colors[2]);
       }
     }
     const {x,z,yaw}=h,cos=Math.cos(yaw),sin=Math.sin(yaw);
-    const sx=sin*4.35+cos*.45,sz=cos*4.35-sin*.45;
-    const ratio=Math.min(1,sx>0?(4.65-x)/sx:(-4.65-x)/sx,sz>0?(5.7-z)/sz:(-34-z)/sz);
-    camera.position.set(x+sx*ratio,1.62+ratio*1.17,z+sz*ratio);
-    camera.rotation.set(-pitch,yaw,0,'YXZ');camera.updateMatrixWorld();
-    h.visible=ratio>.34&&battle.hero.alive;
+    // Original shoulder camera at rest. Dolly along the viewing direction
+    // without changing field of view or forcing an overhead angle.
+    const delta=zoom-startZoom;
+    const arm=startZoom+delta*Math.cos(pitch);
+    const height=2.79+delta*(delta<0?.42:Math.max(.09,Math.sin(pitch)));
+    camera.position.set(x+sin*arm+cos*.45,height,z+cos*arm-sin*.45);
+    camera.rotation.set(-pitch,yaw,0,'YXZ');
+    if(overview){
+      const {left,right,top,bottom}=battle.bounds;
+      camera.position.set((left+right)/2,Math.max((bottom-top)*1.34,(right-left)/camera.aspect*1.08),(top+bottom)/2);
+      camera.rotation.set(-Math.PI/2,0,0);
+    }
+    scene.fog=overview?null:mist;
+    camera.updateMatrixWorld();
+    hall.update(camera,h,overview);
+    h.visible=battle.hero.alive;
     const units=battle.visible();
+    markers.visible=overview;
+    if(overview){
+      markers.count=0;
+      const size=g.side?.26:1.7;
+      mark(h,size*2.25,0xffdb3c);
+      for(const u of units)mark(u,u.structure?size*1.6:size,u.ally?0x26ffd3:u.structure?0xff7849:0xe31b35);
+      markers.instanceMatrix.needsUpdate=true;
+      if(markers.instanceColor)markers.instanceColor.needsUpdate=true;
+    }
     if(units.length>48){
       const d=(u:typeof units[number])=>Math.hypot(u.x-h.x,u.z-h.z);
       units.sort((a,b)=>d(a)-d(b));units.length=48;
     }
-    enemies.update(battle,units,camera,time);
+    enemies.update(battle,overview?[]:units,camera,time);
     const renderUnits:{x:number,z:number,hp:number,code:string,yaw:number,hurt:number,attack:number,moving:boolean}[]=units;
-    if(g.rune&&g.room==='lane')renderUnits.push({code:'I00A',x:-2.7,z:-4,hp:1,yaw:time,hurt:0,attack:0,moving:false});
-    hall.update(time);
-    art.render({hero:{...h,yaw:battle.facing},active:battle.hero.id,room:g.room,portal:g.portal,units:renderUnits,time});
+    const prop=(code:string,p:{x:number;z:number})=>renderUnits.push({code,...p,hp:1,yaw:0,hurt:0,attack:0,moving:false});
+    if(g.rune&&g.room==='lane')prop('I00A',rune);
+    if(!g.side&&g.stage==='lane')roads.forEach((r,i)=>{
+      if(!g.lanes[i]!.gates&&(overview||distance(h,r.base)<zoom+136)){
+        prop('unpl',r.base);r.towers.forEach(t=>prop('uzg1',t));
+      }
+    });
+    const champion=battle.hero;
+    const spinning=!reducedMotion.matches&&battle.areas.some(p=>p.skill?.code==='AOww'&&p.caster===champion.id);
+    art.render({hero:{...h,yaw:battle.facing+(spinning?time*12:0),veiled:champion.veiled,empowered:!!champion.form},
+      active:champion.model,room:g.room,portal:g.portal,gate:battle.portal,units:renderUnits,time,camera:camera.position});
     fx.update(battle,art.muzzle,time);
+    battle.casts.length=0;
+    battle.summonCasts.length=0;
     if(battle.effects.length)ui.audio.play(battle.effects[0]!.spell?'counter':'hit');
     battle.effects.length=0;
-    ui.update();renderer.render(scene,camera);
+    ui.update();
+    light.begin(overview||reducedMotion.matches);
+    renderer.render(scene,camera);
+    light.end();
     canvas.dataset.draws=String(renderer.info.render.calls);
     canvas.dataset.triangles=String(renderer.info.render.triangles);
     $('loading').hidden=true;
@@ -152,6 +257,7 @@ export function bootCampaign(){
     const elapsed=Math.max(0,Math.min(250,now-last));last=now;
     if(ui.paused||document.hidden)return;
     time+=elapsed/1000;acc+=elapsed;
+    zoom=reducedMotion.matches?desiredZoom:T.MathUtils.damp(zoom,desiredZoom,14,elapsed/1000);
     const progress=attack.update(now);
     const held=attack.attacking||look.firing;
     ui.attackState(held,progress);
@@ -164,6 +270,7 @@ export function bootCampaign(){
   window.addEventListener('pagehide',e=>{
     clear();if(e.persisted)return;
     renderer.setAnimationLoop(null);signalController.abort();ui.audio.dispose();
-    fx.dispose();hall.dispose();art.dispose();renderer.dispose();
+    markers.dispose();markers.material.dispose();markers.geometry.dispose();
+    light.dispose();fx.dispose();hall.dispose();art.dispose();renderer.dispose();
   },{signal});
 }

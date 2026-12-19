@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdirSync, writeFileSync} from 'node:fs';
-const {chromium}=createRequire(import.meta.url)('playwright');
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.XHERO_CHROMIUM_PATH?'playwright-core':'playwright');
 const url=process.env.XHERO_URL||'http://127.0.0.1:4194/';
 const runId='campaign-'+Date.now(),dir='artifacts/'+runId;
 const json=(name,value)=>writeFileSync(name,JSON.stringify(value,null,2));
@@ -22,10 +23,16 @@ try {
     page.setDefaultTimeout(10000);
     await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
       const response=await route.fetch(),text=await response.text();
-      assert(text.includes('new Battle()'));
-      await route.fulfill({response,body:text.replace('new Battle()','(window.testBattle = new Battle())')});
+      assert(text.includes('new Battle(pair, difficulty)'));
+      await route.fulfill({response,body:text.replace('new Battle(pair, difficulty)','(window.testBattle = new Battle(pair, difficulty))')});
     });
     const click=selector=>touch?page.tap(selector):page.click(selector);
+    const choosePair=async()=>{
+      await click('[data-difficulty="normal"]');
+      for(const id of ['Hpal','Hamg'])await click('#draft-field [data-id="'+id+'"]');
+      await click('#draft-action button');
+      await page.waitForFunction(()=>window.testBattle&&document.querySelector('#cp[data-hero]'));
+    };
     const capture=async (state,condition)=>{
       await page.waitForFunction(condition);
       const screenshotPath=dir+'/'+mode+'-'+state+'.png';
@@ -46,7 +53,10 @@ try {
       await page.waitForSelector('#campaign-link');
       if(!touch)await page.screenshot({path:dir+'/entry.png'});
       await click('#campaign-link');
+      await choosePair();
       await capture('paladin',()=>window.testBattle?.hero.id==='Hpal'&&testBattle.game.time>3);
+      assert.equal(await page.locator('#cp-controls kbd').count(),touch?0:7);
+      assert.equal(await page.locator('#field-bag kbd').count(),touch?0:3);
       assert.match(await page.locator('#cp-wallet').innerText(),/5\.000/);
       await click('#cp-learn');
       await capture('stats',()=>document.querySelector('.cp-weapon-stats')?.textContent.includes('Cận chiến (Normal)'));
@@ -66,7 +76,13 @@ try {
       if(touch)await click('#cp-swap');else await page.keyboard.press('Tab');
       await capture('archmage',()=>document.querySelector('#cp').dataset.hero==='Hamg');
       // Advance only the simulated clock in this intercepted dev page. No test controls in the build.
-      await page.evaluate(()=>{const b=testBattle;while(b.game.time<362)b.step(0,0,false);});
+      await page.evaluate(()=>{
+        const b=testBattle;
+        while(b.game.time<350)b.step(0,0,false);
+        for(let i=0;i<350&&b.gap(b.target())>450;i++)b.step(-1,.23,false);
+        // Face the incoming western column in the shoulder view.
+        b.player.yaw=Math.atan2(b.player.x-b.target().x,b.player.z-b.target().z);
+      });
       const attacked=()=>{
         const target=testBattle.target();
         const bar=document.querySelector('.cp-hp.focused:not([hidden]) i');
@@ -94,14 +110,17 @@ try {
       await click('#cp-close');
       await click('#cp-spells button:first-child');
       await capture('spell',()=>testBattle.areas.length===1&&testBattle.hero.spent>0&&document.querySelector('.cp-pop.magic'));
-      await click('#cp-tabs [data-tab="3"]');
+      await click('#cp-tabs [data-tab="5"]');
+      await click('#cp-panel [data-tab="3"]');
       await click('[data-act="side4"]');
       await capture('arena',()=>testBattle.game.side?.id===4&&testBattle.units.some(u=>u.zone==='special'));
+      assert.equal(await page.textContent('#field-stage'),'Ảnh của ta');
       await page.evaluate(()=>testBattle.game.castle(true));
       await capture('lost',()=>document.querySelector('#cp-panel.cp-end[open]'));
       // Visual test of the actual rendering after the gate. These are explicitly
       // isolated fixtures, independent of the end-to-end combat logic tests.
       await page.reload({waitUntil:'networkidle'});
+      await choosePair();
       await page.evaluate(()=>{
         const g=testBattle.game;
         g.advance(20);g.structure('unpl');g.advance(3);g.cross();
@@ -120,6 +139,7 @@ try {
       await capture('gate',()=>testBattle.game.stage==='survival2'&&document.querySelector('#cp-panel.cp-end[open]'));
       // Isolated dev-page fixture. The map's actual Archmage has equal ranges.
       await page.reload({waitUntil:'networkidle'});
+      await choosePair();
       await page.evaluate(()=>{
         const b=testBattle;
         b.game.advance(35);b.step(0,0,false);
@@ -129,11 +149,30 @@ try {
         u.row={...u.row,spd:0};
         u.x=0;u.z=-(400+u.row.collision+b.weapon.radius)/50;
       });
-      await capture('approach',()=>document.querySelector('#cp-range[data-state="approach"]')?.textContent.includes('400'));
+      await capture('approach',()=>document.querySelector('#cp-target:not([hidden]) strong')?.textContent==='Ghoul'&&
+        testBattle.gap(testBattle.displayTarget())>testBattle.weapon.attack);
+      assert.equal(await page.locator('#cp-range').count(),0);
+      assert.equal(await page.locator('#cp-target-effects button').count(),0);
+      await page.evaluate(()=>Object.assign(testBattle.displayTarget(),{stun:7,chill:9,faerieFire:10}));
+      const effect=page.locator('#cp-target-effects [data-effect=stun]');
+      if(touch)await effect.tap();else await effect.hover();
+      await page.waitForSelector('#cp-effect-tip:visible');
+      assert.match(await page.innerText('#cp-effect-tip'),/Choáng[\s\S]*Không thể di chuyển[\s\S]*Còn \d+ giây/);
+      await page.screenshot({path:dir+'/'+mode+'-target-effects.png'});
+      if(!touch){
+        await page.mouse.move(8,height-10);
+        await page.waitForSelector('#cp-effect-tip',{state:'hidden'});
+      }
+      await page.evaluate(()=>Object.assign(testBattle.displayTarget(),{stun:0,chill:0,faerieFire:0}));
+      await page.waitForSelector('#cp-target-effects button',{state:'detached'});
+      assert(await page.locator('#cp-effect-tip').isHidden());
       await click('#cp-swap');
       await page.evaluate(()=>{testBattle.weapon.acquire=300;});
       await page.keyboard.down('a');
-      await capture('manual',()=>document.querySelector('#cp-range[data-state="manual"]')?.textContent.includes('400'));
+      await capture('manual',()=>{
+        const b=testBattle,u=b.displayTarget();
+        return u&&b.hero.id==='Hamg'&&b.gap(u)>b.weapon.acquire&&b.gap(u)<=b.weapon.attack;
+      });
       await page.keyboard.up('a');
       assert(await page.evaluate(()=>testBattle.target().hp===testBattle.target().max&&testBattle.player.z===0));
       const bar=await page.locator('.cp-hp.focused:visible').boundingBox();
@@ -141,10 +180,15 @@ try {
       if(touch)await page.touchscreen.tap(x,y);
       else await page.mouse.click(x,y+20);
       await capture('direct',()=>testBattle.target().hp<testBattle.target().max&&document.querySelector('.cp-pop'));
+      await page.waitForSelector('.cp-hp.selected:visible');
+      await click('#cp-unselect');
+      await page.waitForSelector('#cp-unselect',{state:'hidden'});
       // Hold while no target is in range, then let a fresh wave arrive after release.
       await page.reload({waitUntil:'networkidle'});
+      await choosePair();
       const fire=page.locator('#cp-fire');
       await fire.waitFor();
+      assert.match(await fire.getAttribute('aria-label'),/giữ 2 giây/);
       const box=await fire.boundingBox();
       const cdp=touch?await page.context().newCDPSession(page):null;
       const press=()=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
@@ -157,7 +201,8 @@ try {
       await release();
       await page.waitForFunction(off);
       await press();
-      await capture('holding',()=>document.querySelector('#cp-fire[data-hold="2s"]'));
+      await page.waitForSelector('#cp-fire[data-hold="2s"]');
+      await capture('holding',()=>document.querySelector('#cp-fire[data-hold="1s"]'));
       await page.waitForSelector('#cp-fire[aria-pressed="true"]');
       await release();
       await click('#cp-learn');
@@ -181,6 +226,7 @@ try {
       await page.waitForFunction(([,time,cool])=>testBattle.game.time>time+10*cool,stopped);
       assert.equal(await page.evaluate(()=>testBattle.target().hp),stopped[0]);
       await capture('stopped',off);
+      assert.match(await fire.getAttribute('aria-label'),/giữ 2 giây/);
     }catch(error){await page.screenshot({path:dir+'/'+mode+'-error.png'});throw error;}
     finally{await page.close();}
   }

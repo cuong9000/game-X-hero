@@ -1,7 +1,9 @@
 import {Gear,type GearHost} from './gear.js';
 import {threshold,xpFor} from './combat-rules.js';
-import {Dual,names} from './dual.js';
+import {Dual,names,type Id,type Pair} from './dual.js';
+import {spells} from './hero-catalog.js';
 import {source} from './campaign-source.js';
+import {holdToAutoSeconds} from './campaign-attack.js';
 
 export type Stage='lane'|'open'|'survival'|'wait'|'final'|'boss'|'survival2'|'lost';
 export type Special=1|2|3|4|5|6|7|8;
@@ -19,19 +21,21 @@ export function stamp(ticks:number){
 }
 type Formation={code:string,count:number,lane:number,wave:number};
 type Encounter={id:Special,intro:number,left:number|null,foes:string[],won:boolean,returnIn:number};
+export type Summon={code:string,left:number,owner?:Id,x?:number,z?:number,bonus?:number,damage?:number,rate?:number,
+  unitId?:string,parent?:Summon};
 const finalForces=['u003','uswb','u004','o002','z000','odkt','e002','n00H','nssn','h005','zmar','nbel'];
 const laneState=(index:number)=>({active:index===0,alive:true,gates:index===0,towers:0,level:1,race:0});
 
 // Time in tenths of a second. Only CampaignBattle supplies combat events.
 export class Campaign implements GearHost {
   readonly gear=new Gear();
-  readonly dual=new Dual(this.gear);
+  readonly dual:Dual;
   readonly lanes=source.centers.map((_,i)=>laneState(i));
   readonly cold=[true,true];
   readonly used=new Set<Special>();
   readonly log:string[]=[];
   readonly troops:Formation[]=[];
-  readonly summons:{code:string,left:number}[]=[];
+  readonly summons:Summon[]=[];
   readonly queued:Special[]=[];
   stage:Stage='lane';
   lane=0;
@@ -64,10 +68,11 @@ export class Campaign implements GearHost {
   rescued=false;
   message='';
   positionVersion=0;
-  constructor(){
+  constructor(pair?:Pair){
+    this.dual=new Dual(this.gear,pair);
     this.gear.gold=startingGold;
     this.gear.lumber=0; // farm counter, not an imported native wallet
-    this.record('Giữ A hoặc nút vũ khí 3 giây để tự đánh');
+    this.record(`Giữ nút vũ khí ${holdToAutoSeconds} giây để tự đánh`);
   }
   get ended(){return this.stage==='survival2'||this.stage==='lost';}
   get field(){return this.stage==='lane'||this.stage==='open'||this.stage==='survival';}
@@ -124,7 +129,7 @@ export class Campaign implements GearHost {
   }
   level(){
     if(this.locked||!this.dual.levelEvent(this.dual.active.level+1))return false;
-    this.record('Hai tướng đạt cấp '+this.dual.active.level+(this.dual.active.level===20?' · A010 và A02Y':''));
+    this.record('Hai tướng đạt cấp '+this.dual.active.level+(this.dual.active.level===20?' · Đã mở kỹ năng cuối':''));
     return true;
   }
   itemEffect=(code:string)=>{
@@ -188,7 +193,7 @@ export class Campaign implements GearHost {
       l.race=(l.race+1)%4;
     });
   }
-  structure(code:'uzg1'|'unpl'|'ndt2',index=0){
+  structure(code:'uzg1'|'unpl'|'ndt2',index=0,road=this.lane){
     if(this.side||this.locked)return;
     if(code==='ndt2'){
       if(this.stage!=='survival'||!this.cold[index])return;
@@ -199,16 +204,16 @@ export class Campaign implements GearHost {
       }
       return;
     }
-    if(this.stage!=='lane'||this.time<200||!this.here.gates)return;
-    const l=this.here;
+    if(this.stage!=='lane'||this.time<200||!this.lanes[road]?.gates)return;
+    const l=this.lanes[road]!;
     if(code==='uzg1'&&l.towers<3){
       l.towers++;l.level=Math.max(l.level,l.towers+1);
-      this.spawn('nrvd',1,this.lane);
+      this.spawn('nrvd',1,road);
       this.record('Tháp hồn '+l.towers+'/3 · Death Revenant xuất hiện');
     }
     if(code==='unpl'&&l.alive){
       l.active=false;l.alive=false;
-      this.spawn('nmgd',1,this.lane);
+      this.spawn('nmgd',1,road);
       this.gear.dropLoot('flag');
       this.record('Necropolis sụp đổ · Magnataurus xuất hiện');
       this.gateCheck=30;
@@ -237,6 +242,11 @@ export class Campaign implements GearHost {
   }
   death(){
     if(this.locked)return;
+    const h=this.dual.active;
+    if(h.id==='Otch'&&h.ultimate&&!h.cooldowns.get('AOre')){
+      h.wounds=0;h.cooldowns.set('AOre',spells.AOre.ranks[0].Cool);
+      this.record(spells.AOre.name);return;
+    }
     if(this.gear.consumeAnkh()){this.dual.active.wounds=0;this.record('Ankh · Hồi sinh tại chỗ');return;}
     this.dual.death(this.dual.active);
     if(this.side)this.finishSide();
@@ -321,7 +331,7 @@ export class Campaign implements GearHost {
   }
   private restore(){
     const h=this.dual.active;
-    h.wounds=h.spent=h.shield=h.frenzy=0;h.cooldowns.clear();
+    h.wounds=h.spent=0;h.clearBuffs();h.cooldowns.clear();
     this.armor=this.invulnerable=this.antiMagic=0;
   }
   private finishSide(){

@@ -13,22 +13,48 @@ Mở http://127.0.0.1:4194. Khi đã có package-lock.json, dùng npm.cmd ci đ�
 
 ## Chiến dịch Hero kép
 
-Chọn **Chiến dịch · Hero kép** trên màn hình đầu hoặc mở [bản Normal một người](http://127.0.0.1:4194/?campaign). Jaina 12 đợt vẫn ở trang chính. Hai chế độ tách riêng và không chia sẻ tiến độ. Tải lại trang sẽ bắt đầu lượt mới.
+Chọn **Chiến dịch · Hero kép** trên màn hình đầu hoặc mở [chiến dịch một người](http://127.0.0.1:4194/?campaign). Jaina 12 đợt vẫn ở trang chính. Hai chế độ tách riêng và không chia sẻ tiến độ. Tải lại trang sẽ bắt đầu lượt mới.
+
+**Chọn độ khó** trước khi chọn tướng. Dễ giảm 20% máu quái và Boss, Thường giữ máu gốc, Khó tăng 25%. Bạn có thể bấm tên độ khó trên sân chọn tướng để đổi lại trước khi vào trận. Máu của công trình, tướng và quân triệu hồi giữ nguyên.
+
+**Chọn hai tướng** trên sân 3D hoặc mở **Danh sách** để xem chân dung. Xem kỹ năng của từng tướng trước khi chọn. Chạm tướng đầu tiên để chọn tướng ra trận, tướng thứ hai để chọn dự bị. Chạm lại để bỏ chọn. Nếu đã chọn đủ hai tướng, chọn tướng mới sẽ thay dự bị. Dùng nút ⇄ để đảo thứ tự rồi bấm **Vào trận**. Đồng hồ chỉ chạy sau khi xác nhận.
+
+Bản trích xuất v1.0 ghi nhận 30 tướng, trong đó 27 tướng xuất hiện trên sân chọn thường, gồm cả Rifleman. Storm, Earth và Fire là các dạng nguyên tố của Partition. Tên tướng và kỹ năng giữ tiếng Anh. Hai Archmage được phân biệt bằng tên riêng Jaina và Antonidas. Mỗi tướng có chỉ số và vũ khí theo dữ liệu map, cộng 30 vào từng thuộc tính khởi điểm theo luật chiến dịch. Điểm học, hồi chiêu và mana của hai tướng được theo dõi riêng. Chế độ Jaina 12 đợt giữ nguyên.
+
+Trong màn chọn, nhấn **K** hoặc chạm **Kỹ năng** để xem hình lớn của tướng cùng các chiêu trong chiến dịch. Chân dung ở danh sách, hai ô đội hình và góc trái trong trận dùng cùng ảnh theo mã tướng. [Tra bộ kỹ năng và cấp học của 27 tướng](docs/hero-skills.md)
 
 Mỗi lượt chiến dịch bắt đầu với **5.000 vàng**. Thanh đỏ trên đầu quân địch thể hiện máu còn lại. Mục tiêu hiện tại có viền vàng và hiện số máu ở phía trên màn hình. Lượng máu địch mất hiện bằng số màu vàng cho đòn đánh thường và màu xanh lam cho phép.
 
 | Thao tác | Phím hoặc nút |
 | --- | --- |
-| Đi và nhìn | Phím mũi tên hoặc cần trái, kéo để xoay, Home để nhìn về cửa |
-| Tự tiếp cận và đánh địch gần nhất | Giữ A, nút vũ khí hoặc chuột trái trên khoảng trống |
-| Bật tự đánh liên tục | Giữ A hoặc nút vũ khí đủ 3 giây rồi thả khi hiện TỰ ĐÁNH |
+| Đi và nhìn | Phím mũi tên hoặc cần trái, kéo để xoay. Cuộn chuột hoặc chụm và tách hai ngón trên sân để thu phóng. Home trở về góc nhìn sau vai ban đầu |
+| Xem toàn cảnh hoặc trở về tướng | V hoặc nút ⛶ trên mini map |
+| Áp sát và đánh địch đã chọn hoặc địch gần nhất | Giữ A, nút vũ khí hoặc chuột trái trên khoảng trống |
+| Bật tự đánh liên tục | Giữ A hoặc nút vũ khí đủ 2 giây rồi thả khi hiện TỰ ĐÁNH |
 | Tắt tự đánh | Bấm A hoặc nút vũ khí một lần |
-| Đánh một mục tiêu chỉ định | Nhấp hoặc chạm vào quân địch hay thanh máu trên đầu |
-| Đổi Paladin và Archmage | Tab hoặc biểu tượng hai mũi tên cạnh thanh máu |
-| Kỹ năng | Q W E R S D, xem tướng bằng K |
+| Chọn mục tiêu và đánh một lần nếu đủ tầm | Nhấp hoặc chạm vào quân địch hay thanh máu trên đầu |
+| Bỏ chọn mục tiêu | Bấm × cạnh thanh máu mục tiêu hoặc chạm vào điểm trống trên sân |
+| Đổi giữa hai tướng đã chọn | Tab hoặc chạm chân dung tướng dự bị dưới mini map ở góc trên trái |
+| Dùng kỹ năng | Q W E R S D |
+| Xem tướng và nâng kỹ năng | K hoặc dấu cộng đỏ cạnh các chiêu |
 | Bản đồ và nhiệm vụ | M và J |
 | Túi đồ và thử thách | B và C |
+| Dùng nhanh vật phẩm trong sáu ô túi | Phím 1 đến 6, bàn phím số hoặc chạm ô tương ứng |
 | Tạm dừng hoặc đóng bảng | P hoặc Esc |
+
+Mũi tên vàng đánh dấu quái đã chọn. Thanh máu ở giữa mép trên theo dõi quái này ngay cả khi có địch khác đến gần hơn. Chạm vào kỹ năng để dùng lên mục tiêu. Nếu mục tiêu ở ngoài tầm của chiêu đơn mục tiêu, tướng giữ mana và chờ lệnh mới. Khi quái chết, tướng trở lại tự tìm mục tiêu. Trên điện thoại, các nút cảm ứng vẫn hoạt động và nhãn phím tắt được ẩn.
+
+Số trên dấu cộng đỏ và chân dung dự bị là điểm kỹ năng chưa dùng của từng tướng. Hai thanh dưới chân dung dự bị cho biết máu và mana còn lại. Biểu tượng trên khung thông tin tướng cho biết hiệu ứng đang có và thời gian còn lại.
+
+Đổi tên trong **Tạm dừng** (P). Tên được lưu trên trình duyệt và hiện bên cạnh chân dung dự bị. **Hạ gục** đếm số quái đã hạ trong trận, không tính công trình. Số phím 1–6 nằm trên nền ô đồ trống. Khi có vật phẩm, phím tương ứng vẫn dùng được.
+
+Tên màn hoặc thử thách hiện dưới mini map. Bên phải màn hình, chạm vào đồng hồ đếm ngược để xem nhiệm vụ hoặc thanh máu thành để mở bản đồ. Máu mục tiêu hiện ở giữa mép trên màn hình. Rê chuột hoặc chạm vào biểu tượng dưới thanh máu để xem tác dụng và thời gian còn lại của hiệu ứng. Thanh máu trên nhà chính chuyển cam khi còn tối đa 30%. Hai nút góc phải mở Trang bị và Tạm dừng. Các bảng còn lại vẫn mở được từ các thẻ trong trình đơn hoặc bằng phím tắt.
+
+Mini map hiển thị khu vực hiện tại. Tam giác vàng là tướng, xanh ngọc là quân ta, đỏ là địch và hình vuông là công trình. Chạm điểm trống để đưa nhóm quân triệu hồi đến giữ vị trí hoặc chạm địch để tập trung tấn công. **Theo** cho nhóm đi cùng tướng, **Giữ** dừng tại chỗ và **Tự đánh** cho phép chủ động truy đuổi. Bẫy và trụ cố định không nhận lệnh di chuyển. Quân địch chọn mục tiêu hợp lệ gần nhất trong tầm phát hiện trên cùng đường.
+
+Quân triệu hồi tự dùng kỹ năng riêng ngay cả khi tướng đang tắt tự đánh. Mỗi quân có mana và thời gian hồi chiêu riêng. **Giữ** cho phép tung chiêu tại chỗ. **Theo** và lệnh di chuyển ưu tiên đưa quân tới vị trí đã chọn. Gấu từ bậc triệu hồi 3 có Blink, Furbolg từ Amulet of the Wild có Blink và War Stomp. Owl Scout có thể dùng Inner Fire, Abolish Magic và Faerie Fire. Phân thân không tự sao chép phép chủ động của tướng.
+
+Dùng `python scripts/extract-summons.py <đường-dẫn-ZIP-v1.0>` để tạo lại bảng bậc triệu hồi và kỹ năng trong `src/summon-source.ts`. Bản 3D tự quyết định thời điểm dùng chiêu. Ví dụ, Spirit of Vengeance cần xác địch trong tầm và Burrow dùng khi bọ còn dưới 25% máu.
 
 ### Tầm đánh trong chiến dịch
 
@@ -37,9 +63,9 @@ Mỗi lượt chiến dịch bắt đầu với **5.000 vàng**. Thanh đỏ tr�
 | Paladin | Normal · Cận chiến | 100 | 500 | 32 |
 | Archmage | Missile · Đánh xa | 600 | 600 | 32 |
 
-Khoảng cách trên bảng mục tiêu tính từ mép va chạm của tướng tới mép của địch. Giữ A hoặc nút vũ khí để tiếp cận địch trong tầm tự nhận. Ví dụ, khi cách địch 400 đơn vị, Paladin tiến thêm 300 rồi vung búa. Thả trước 3 giây để dừng. Khi bật tự đánh, tướng chờ địch mới trong tầm và vẫn ưu tiên hướng đi từ phím hoặc cần trái. Chế độ này được giữ khi đổi tướng hoặc đóng bảng tạm dừng.
+Game tính khoảng cách từ mép va chạm của tướng tới mép của địch. Giữ A hoặc nút vũ khí để tiếp cận địch trong tầm tự nhận. Ví dụ, khi cách địch 400 đơn vị, Paladin tiến thêm 300 rồi vung búa. Thả trước 2 giây để dừng. Khi bật tự đánh, tướng chờ địch mới trong tầm và vẫn ưu tiên hướng đi từ phím hoặc cần trái. Chế độ này được giữ khi đổi tướng hoặc đóng bảng tạm dừng.
 
-Nếu tầm tự nhận nhỏ hơn tầm đánh, bảng mục tiêu hiện **Thủ công** ở khoảng cách cần chỉ định địch. Đòn chỉ định vẫn cần đủ tầm đánh và hồi xong đòn trước. Nhấn K để xem vũ khí và hai chỉ số của tướng đang chơi. Tầm kỹ năng tính riêng.
+Nếu tầm tự nhận nhỏ hơn tầm đánh, bạn có thể chỉ định địch ngoài tầm tự nhận. Đòn chỉ định vẫn cần đủ tầm đánh và hồi xong đòn trước. Nhấn K để xem vũ khí và hai chỉ số của tướng đang chơi. Tầm kỹ năng tính riêng.
 
 Các mốc phổ biến gồm 90–128 cho cận chiến, 225–300 cho tầm ngắn và 400–500 cho tầm trung. Loại vũ khí quyết định cách đánh. Normal ở tầm 250 vẫn là cận chiến. Missile, Instant và Artillery là đánh xa. Castle giữ tầm phòng thủ 800 theo dữ liệu bản đồ vì trường tự nhận của công trình này để trống.
 
@@ -53,9 +79,17 @@ Cả hai tướng dùng chung sáu ô đồ. Tướng chính nhận XP, tướng
 
 Các bảng trong `src/campaign-source.ts` lấy từ ZIP audit v0.3 của X Hero Siege 3.33. Chạy `python scripts/extract-campaign.py <đường-dẫn-ZIP>` để tạo lại bảng. Tên, mã và chỉ số cụ thể lấy từ map. Công thức TFT, hệ số chỉ số Hero, XP, thời gian hồi sinh và mốc quân đường dùng các lựa chọn đã chốt cho bản 3D.
 
-Các khu dùng chung kiến trúc đại sảnh với ánh sáng và đội hình riêng. Bản đồ chiến thuật dùng tâm vùng của map gốc. Di chuyển quy đổi 50 đơn vị mỗi mét. Tối đa 48 mô hình quân và công trình gần nhất được vẽ cùng lúc, mọi đơn vị vẫn được tính trong trận.
+Bản đồ chiến dịch dùng lưới nền W3E 97 × 225 và các tọa độ trong war3map.j của bản 3.33. Tạo lại dữ liệu bằng `python scripts/extract-world.py <đường-dẫn-ZIP-audit-v0.3>`. Thành nằm ở tâm 8 đường. Các vị trí của 8 Necropolis, 24 tháp hồn, 2 tháp băng và Magtheridon dùng cùng tỉ lệ 50 đơn vị mỗi mét. Mặt đất chơi được làm phẳng, đường lát đá và cây được dựng riêng. Khi đi giữa các đường, người chơi và quân lính cùng di chuyển trong một không gian. Mở M để chọn đường hoặc mở thêm hướng tấn công. Các công trình trên đường chưa mở chỉ dùng để hiển thị. Khu vực boss và các thử thách vẫn theo tiến độ và điều kiện vào trận. Chế độ toàn cảnh dùng dấu màu để theo dõi cả các đơn vị ngoài giới hạn 48 mô hình động gần nhất.
 
-Nhấn K để học phép. Mỗi tướng có điểm riêng từ cấp 1. Phép có mốc nâng bậc riêng dùng mốc trong ZIP. Các phép thiếu khoảng cách nâng bậc dùng quy tắc 2 cấp của Jaina. A00H, A00Y và A003 đang chờ dữ liệu W3A hoặc BHtb. Chưa kiểm chứng đầy đủ cơ chế ghép hào quang, hiệu ứng ngọc, trần tốc độ đánh, tồn kho, giá gỗ, hành vi AI và lệnh phép của bản Warcraft gốc. Mô hình và hiệu ứng dùng cho bản 3D được dựng riêng.
+Nhấn **K** để học phép. Q W E R S theo đúng thứ tự năm kỹ năng của từng tướng. Nội tại tự có hiệu lực khi học. Cấp 20 mở D và các nội tại bổ sung theo dữ liệu lệnh của map. Rifleman tự nâng cấp vũ khí. Các phép thiếu khoảng cách nâng bậc dùng quy tắc 2 cấp của Jaina.
+
+Để tạo lại `src/hero-catalog.ts`, chạy `python scripts/extract-hero-skills.py <đường-dẫn-ZIP-v1.0>`. Đối chiếu với Excel bằng `python scripts/verify-hero-skills.py <đường-dẫn-XLSX-v1.0>`. Bản trích xuất mô tả dữ liệu tĩnh. Bản 3D tự chọn mục tiêu trong tầm và mô phỏng các hiệu ứng gốc. Một số đơn vị triệu hồi dùng chỉ số thay thế khi thiếu bảng đơn vị. Partition tạo ba đồng minh nguyên tố cùng chiến đấu với Blademaster. Chưa kiểm chứng đầy đủ cơ chế ghép hào quang, hiệu ứng ngọc, trần tốc độ đánh và AI.
+
+### Hình ảnh tướng
+
+Thư mục `public/siege/heroes` chứa 17 ảnh từ Warcraft III Hero Reference đối chiếu với Hero Atlas, 9 ảnh từ `hero thiếu.rar` và ảnh Ranger riêng do người dùng cung cấp. `src/hero-icon.ts` đặt khung hình theo mã tướng. Các ảnh so sánh dùng phía Reforged, các ảnh nhiều góc dùng góc trước. Một số tướng dùng mẫu chung theo lớp. Paladin dùng Uther, Knight dùng Arthas, Ranger dùng Sylvanas và hai Archmage dùng hai ảnh khác nhau.
+
+Mô hình 3D cách điệu dùng chung giữa sân chọn và trận đấu. Hình dáng, trang bị và thú cưỡi nằm trong `src/roster-model.ts`, `src/hero-regalia.ts` và `src/hero-mount.ts`. Có thể chạy `node tests/inspect-hero-reference.mjs` khi máy chủ dev đang chạy và có Playwright cùng Chromium.
 
 Chạy `npm test` để kiểm tra logic và `npm run build` để kiểm tra TypeScript và đóng gói. Các trạng thái dựng riêng để kiểm thử chỉ có trong thư mục `tests`, không có lệnh vượt màn trong game.
 

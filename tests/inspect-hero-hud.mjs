@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.XHERO_CHROMIUM_PATH?'playwright-core':'playwright');
+const dir='artifacts/hero-hud-'+Date.now();
+mkdirSync(dir,{recursive:true});console.log(dir);
+const browser=await chromium.launch({executablePath:process.env.XHERO_CHROMIUM_PATH,args:['--enable-unsafe-swiftshader']});
+try{
+  const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,body:(await response.text()).replace('new Battle(pair, difficulty)','(window.b = new Battle(pair, difficulty))')});
+  });
+  await page.goto(process.argv[2]??'http://127.0.0.1:4194/?campaign');
+  await page.waitForSelector('#draft-difficulty:modal');
+  for(const [width,height] of [[1366,768],[360,720],[568,320],[844,390]]){
+    await page.setViewportSize({width,height});
+    await page.screenshot({path:dir+'/difficulty-'+width+'.png'});
+    assert(await page.locator('#draft-difficulty').evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1));
+  }
+  await page.tap('[data-difficulty="easy"]');
+  assert.match(await page.innerText('#draft-mode'),/Dễ/);
+  await page.tap('#draft-mode');
+  await page.tap('[data-difficulty="hard"]');
+  await page.tap('#draft-details');
+  assert.doesNotMatch(await page.innerText('#draft-book'),/\b[QWERSD] · /);
+  await page.tap('#draft-book button');
+  await page.waitForFunction(()=>document.querySelector('#draft-field button')&&document.querySelector('#loading').hidden);
+  for(const id of ['Obla','Hamg'])await page.tap('#draft-field [data-id="'+id+'"]');
+  await page.tap('#draft-action button');
+  await page.waitForSelector('#cp-reserve .hero-icon');
+  assert.equal(await page.textContent('#field-stage'),'Necropolis');
+  assert.equal(await page.locator('#cp-top,#cp-summary').count(),0);
+  assert.match(await page.textContent('#cp-lane'),/^Lính · \d+:\d\d$/);
+  assert.match(await page.textContent('#cp-wave'),/^Đợt 1 · Tây · \d+:\d\d$/);
+  await page.tap('#cp-goal');
+  await page.waitForSelector('.cp-route');
+  await page.tap('#cp-close');
+  assert.deepEqual(await page.locator('#cp-tabs button').evaluateAll(nodes=>nodes.map(n=>n.dataset.tab)),['2','5']);
+  assert.equal(await page.locator('#cp kbd').count(),0);
+  assert.equal(await page.evaluate(()=>b.difficulty),'hard');
+  await page.tap('#cp-tabs [data-tab="5"]');
+  assert.doesNotMatch(await page.innerText('#cp-body'),/\b(Tab|Home|Esc|Q W E|Giữ A)\b/);
+  await page.fill('#cp-player-name','');
+  await page.locator('#cp-player-name').pressSequentially('Jacky');
+  await page.tap('#cp-close');
+  assert.equal(await page.textContent('#cp-player'),'Jacky');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('xhero.campaign.playerName')),'Jacky');
+  await page.tap('#cp-tabs [data-tab="2"]');
+  await page.waitForSelector('.gr-panel');
+  assert((await page.locator('.gr-slots>div').allTextContents()).every(v=>!v));
+  await page.tap('#cp-close');
+  assert.equal(await page.textContent('#cp-learn b'),'1');
+  assert.equal(await page.textContent('#cp-swap b'),'1');
+  await page.tap('#cp-learn');
+  await page.tap('[data-act=learn0]');
+  await page.tap('#cp-close');
+  await page.waitForSelector('#cp-learn b',{state:'hidden'});
+  await page.tap('#cp-spells [data-skill=AOwk]');
+  await page.waitForSelector('[data-buff=AOwk]');
+  await page.waitForTimeout(750);
+  await page.screenshot({path:dir+'/wind.png'});
+  await page.evaluate(()=>{
+    const g=b.game,h=g.dual.reserve;
+    g.dual.levelEvent(20);b.hero.increase(500);
+    g.armor=360;g.antiMagic=220;g.invulnerable=140;
+    const p=b.powerFor(h);
+    h.wounds=p.hp*.5;h.spent=p.mana*.75;
+    g.summons.push({code:'hwat',left:600});
+  });
+  await page.waitForSelector('#field-radar section:visible');
+  await page.waitForSelector('[data-buff=pams]');
+  const ratio=key=>page.locator('.reserve-'+key).evaluate(n=>parseFloat(n.style.getPropertyValue('--progress')));
+  assert(Math.abs(await ratio('life')-50)<5);
+  assert(Math.abs(await ratio('mana')-25)<5);
+  const issues=[];
+  for(const [width,height] of [[844,390],[667,375],[568,320],[390,844],[360,720],[1366,768]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await page.screenshot({path:dir+'/'+width+'.png'});
+    const problems=await page.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect();
+      const controls=['#field-radar','#field-radar section','#cp-swap','#cp-kills','#cp-goal','#cp-castle',
+        '#cp-tabs','#cp-stick','#cp-wallet','.cp-profile','#cp-buffs','#cp-learn','#cp-fire',
+        ...Array.from({length:6},(_,i)=>'#cp-spells button:nth-child('+(i+1)+')')];
+      const problems=[];
+      if(box('#cp-goal').left<innerWidth/2||box('#cp-goal').top<box('#cp-tabs').bottom)problems.push('countdown placement');
+      for(const [i,s] of controls.entries()){
+        const a=box(s);
+        if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight)problems.push('outside '+s);
+        for(const t of controls.slice(i+1)){
+          const c=box(t);
+          if(a.left<c.right&&a.right>c.left&&a.top<c.bottom&&a.bottom>c.top)problems.push(s+' overlaps '+t);
+        }
+      }
+      if(box('#field-radar').left>innerWidth*.04||box('#field-radar').top>innerHeight*.04||
+        box('#cp-swap').top<box('#field-radar').bottom||box('#cp-buffs').bottom>box('.cp-profile').top)problems.push('placement');
+      for(const el of document.querySelectorAll('#cp-hero .cp-meter span,.cp-values,#cp-kills,#cp-goal,#field-stage,#cp-castle .wall span')){
+        if(el.scrollWidth>el.clientWidth+1)problems.push('overflow '+el.textContent.trim()+' by '+(el.scrollWidth-el.clientWidth));
+      }
+      return problems;
+    });
+    console.log(width,problems);issues.push(...problems);
+  }
+  await page.evaluate(()=>{
+    b.player.x=b.castle.x;b.player.z=b.castle.z+16;b.player.yaw=0;
+    b.castle.hp=b.castle.max*.25;
+  });
+  await page.waitForSelector('.cp-castle-hp.critical:visible',{timeout:6000});
+  await page.waitForSelector('#cp-castle .critical');
+  await page.screenshot({path:dir+'/castle.png'});
+  await page.evaluate(()=>{b.player.x=b.player.z=0;b.player.yaw=0;});
+  await page.tap('#cp-swap');
+  await page.waitForSelector('#cp[data-hero=Hamg]');
+  assert.equal(await page.locator('[data-buff=AOwk]').count(),0);
+  await page.evaluate(()=>{
+    const g=b.game;
+    g.antiMagic=g.armor=g.invulnerable=0;
+    g.summons.length=0;
+    g.advance(35);b.step(0,0,false);b.castle.cd=999;
+    b.hero.increase(500);b.hero.spent=0;b.hero.learn(2);
+    const [near,far]=b.visible().filter(u=>!u.ally&&!u.structure);
+    b.units=b.units.filter(u=>u===b.castle||u===near||u===far);
+    Object.assign(near,{x:-3,z:-4,stun:12});
+    Object.assign(far,{x:5,z:-14,stun:12,hp:1});
+    window.far=far;
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('.cp-hp:not([hidden])').length===2);
+  const mark=await page.locator('.cp-hp:not([hidden])').evaluateAll(bars=>
+    bars.map(n=>n.getBoundingClientRect()).sort((a,b)=>b.x-a.x)[0].toJSON());
+  await page.touchscreen.tap(mark.x+mark.width/2,mark.y+3);
+  await page.waitForSelector('#cp-unselect:visible');
+  assert(await page.evaluate(()=>b.displayTarget()===far&&b.target()!==far&&far.max===563));
+  await page.screenshot({path:dir+'/selected.png'});
+  await page.tap('#cp-spells [data-skill=A003]');
+  await page.waitForFunction(()=>document.querySelector('#cp-total-kills').textContent==='1');
+  assert(await page.evaluate(()=>far.hp<=0&&!b.selectedTarget&&b.target().hp===b.target().max));
+  assert.equal(await page.locator('#cp-skill-kills').count(),0);
+  assert.equal(await page.locator('#cp-buffs .cp-buff').count(),0);
+  assert.equal(await page.locator('#cp-target-effects [data-effect=stun]').count(),1);
+  await page.click('#cp-kills');
+  assert.match(await page.textContent('#cp-body'),/Jacky · 1 quái đã hạ/);
+  await page.click('#cp-close');
+  await page.click('#cp-learn');
+  assert.equal(await page.locator('.cp-kill-credit').count(),0);
+  await page.click('#cp-close');
+  await page.evaluate(()=>{
+    const g=b.game;
+    g.structure('unpl');g.advance(3);g.cross();
+  });
+  await page.waitForFunction(()=>document.querySelector('#field-stage').textContent==='Survival 1');
+  await page.evaluate(()=>{
+    const g=b.game;
+    g.structure('ndt2',0);g.structure('ndt2',1);
+  });
+  await page.waitForFunction(()=>document.querySelector('#field-stage').textContent==='Đợt cuối');
+  assert.match(await page.textContent('#cp-phase'),/^Đợt cuối · \d+:\d\d$/);
+  await page.evaluate(()=>{
+    const g=b.game;
+    g.advance(152);g.cross();g.advance(8);
+  });
+  await page.waitForFunction(()=>document.querySelector('.enemy-hp span').textContent.includes('Ankh'),null,{timeout:6000});
+  assert.equal(await page.textContent('#field-stage'),'Boss 1');
+  for(const [width,height] of [[1366,768],[844,390],[568,320],[360,720],[320,720]]){
+    await page.setViewportSize({width,height});
+    await page.screenshot({path:dir+'/boss-'+width+'.png'});
+    const fits=await page.evaluate(()=>{
+      const target=document.querySelector('#cp-target').getBoundingClientRect();
+      const tabs=document.querySelector('#cp-tabs').getBoundingClientRect();
+      const hp=document.querySelector('.enemy-hp span');
+      const right=document.querySelector('#cp-right').getBoundingClientRect();
+      const map=document.querySelector('#field-radar').getBoundingClientRect();
+      return Math.abs(target.left+target.width/2-innerWidth/2)<1&&target.top<10&&
+        (target.bottom<=Math.min(tabs.top,map.top)||(target.left>map.right&&target.right<right.left))&&
+        hp.scrollHeight<=hp.clientHeight+1&&hp.scrollWidth<=hp.clientWidth+1;
+    });
+    if(!fits)issues.push('Boss stats at '+width);
+  }
+  await page.tap('#cp-target-effects [data-effect=ankh]');
+  assert.match(await page.innerText('#cp-effect-tip'),/3 lượt hồi sinh/);
+  await page.screenshot({path:dir+'/ankh-tip.png'});
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(issues,[]);
+}finally{await browser.close();}

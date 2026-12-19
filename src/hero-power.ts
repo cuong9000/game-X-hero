@@ -1,4 +1,4 @@
-import {source} from './campaign-source.js';
+import {heroRows} from './hero-skills.js';
 import type {Champion} from './dual.js';
 import type {Gear} from './gear.js';
 
@@ -29,17 +29,29 @@ const bonuses:Readonly<Record<string,Bonuses>>={
 /** Current maxima and passive bonuses. The caller rolls weapon dice separately.
  * HeroSetup, books and arena rewards have already changed Champion.stats. */
 export function heroPower(hero:Champion,gear:Gear):HeroPower{
-  const row=source.units[hero.id];
+  const row=heroRows[hero.id];
   const levels=hero.level-1;
   let str=hero.stats.STR+levels*row.STRplus;
   let agi=hero.stats.AGI+levels*row.AGIplus;
   let int=hero.stats.INT+levels*row.INTplus;
-  // PO: use zero for absent manaN (both heroes) and def (Hamg).
+  // PO: use zero for absent manaN and def.
   // Neither mana0 nor realM is the base maximum mana field.
   const base:typeof row & {manaN?:number;def?:number}=row;
   let armor=base.def??0;
   let hp:number=row.HP,speed:number=row.spd,regen:number=row.regenHP;
   let damage=0,rate=0,leech=0,evasion=0;
+  const variant=hero.variant,form=hero.form;
+  if(variant){
+    hp=variant.HP;speed=variant.spd;regen=variant.regenHP;
+    armor=variant.def;damage+=variant.dmgplus1;
+  }
+  if(form){
+    const skill=hero.ability(form.code)!;
+    if(form.code==='AHav'){
+      hp+=skill.DataB??0;armor+=skill.DataA??0;damage+=skill.DataC??0;
+    }else if(form.code==='AEme')hp+=skill.DataE??0;
+    else if(form.code==='A02W'){damage+=str;rate+=.5;}
+  }
   // Count a raw item code once, even in multiple slots. Distinct codes add
   // their listed contributions. Native stacking and speed caps are unverified.
   for(let i=0;i<gear.slots.length;i++){
@@ -55,7 +67,7 @@ export function heroPower(hero:Champion,gear:Gear):HeroPower{
   // PO supplies HP per STR and primary damage. No AGI attack-speed coefficient.
   return {
     hp:hp+25*str,mana:(base.manaN??0)+10*int,armor:armor+5+0.1*agi,
-    damage:damage+(row.Primary==='STR'?str:int),speed,cool:row.cool1/(1+rate),
+    damage:damage+(row.Primary==='STR'?str:row.Primary==='AGI'?agi:int),speed,cool:(variant?.cool1??row.cool1)/(1+rate),
     regen,manaRegen:row.regenMana+0.1*int,str,agi,int,leech,evasion
   };
 }

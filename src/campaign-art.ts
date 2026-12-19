@@ -1,11 +1,15 @@
 import * as T from 'three';
 import {createActors} from './actors.js';
 import {champion,demon,monument} from './campaign-mesh.js';
+import {rosterActor} from './roster-model.js';
+import {summonModels} from './summon-model.js';
+import {names} from './dual.js';
 
-type Pose={x:number;z:number;yaw:number;attack:number;hurt:number;moving:boolean;hp:number};
-type Unit=Pose&{code:string;ally?:boolean};
+type Pose={x:number;z:number;yaw:number;attack:number;hurt:number;moving:boolean;hp:number;veiled?:boolean;empowered?:boolean};
+type Unit=Pose&{code:string;ally?:boolean;morph?:number};
 type Frame={
-  hero:Pose&{visible?:boolean};active:string;room:string;units:readonly Unit[];portal:boolean;time:number;
+  camera:T.Vector3;
+  hero:Pose&{visible?:boolean};active:string;room:string;units:readonly Unit[];portal:boolean;gate:{x:number;z:number};time:number;
 };
 
 const monsters=new Set(['Nmag','H001','H003','E000','E001']);
@@ -13,8 +17,9 @@ const buildings=new Set(['uzg1','unpl','ndt2','hcas','I00A']);
 const large=new Set(['uabo','ufro','otau','okod','echm','emtg','hkni','nmyr','nchr','odkt','ncnk','nrvi','ntkc','nogl']);
 const tints=[0xe5f7ff,0xffbd89,0xdba5ff,0x8adeec,0xebdfb5,0xb9e7bc,0xf7a0a8];
 function kindOf(code:string){
+  if(code.startsWith('pet:'))return code;
   if(code==='hwat'||code==='hwt2'||code==='hwt3')return 'hwat';
-  if(code==='hfoo'||monsters.has(code)||buildings.has(code))return code;
+  if(code==='hfoo'||monsters.has(code)||buildings.has(code)||Object.hasOwn(names,code))return code;
   return large.has(code)?'heavy':'orc';
 }
 
@@ -67,6 +72,7 @@ function doorway(){
  * the caller. The pool grows to the peak concurrent count of each silhouette. */
 export function campaignArt(scene:T.Scene){
   const root=new T.Group(),actors=createActors(),portal=doorway();
+  const summons=summonModels();
   root.name='Campaign';
   root.add(portal.root);
   scene.add(root);
@@ -129,6 +135,7 @@ export function campaignArt(scene:T.Scene){
     const material=new T.MeshPhongMaterial({vertexColors:true,shininess:26,specular:0x524769});
     materials.push(material);
     const node=new T.Mesh(geometry(kind,()=>monument(kind)),material);
+    node.castShadow=node.receiveShadow=true;
     node.name=kind;
     root.add(node);
     const rune=kind==='I00A',water=kind==='hwat';
@@ -146,31 +153,68 @@ export function campaignArt(scene:T.Scene){
       const hit=T.MathUtils.clamp(p.hurt,0,1);
       material.emissive.setRGB(.68*hit+.16*strike,.1*hit+(rune?.21+.08*bob:0),water?.12:.04*strike);
     }
-    return {node,pose};
+    return {node,pose,material};
+  }
+  const rosterActors:ReturnType<typeof rosterActor>[]=[];
+  function makeHero(id:string){
+    if(id.startsWith('pet:')){
+      const actor=summons.make(id),muzzle=new T.Object3D();
+      muzzle.position.set(0,.85,.75);
+      actor.node.add(muzzle);actor.node.scale.setScalar(1.45);
+      root.add(actor.node);
+      return {...actor,muzzle};
+    }
+    const actor=rosterActor(id);
+    rosterActors.push(actor);
+    root.add(actor.node);
+    return actor;
   }
   function makeUnit(kind:string){
+    if(kind.startsWith('pet:'))return summons.make(kind);
+    if(Object.hasOwn(names,kind))return makeHero(kind);
     return kind==='hwat'||buildings.has(kind)?prop(kind):fighter(kind);
   }
   type Pool={used:number;previous:number;models:ReturnType<typeof makeUnit>[]};
   const pools=new Map<string,Pool>();
-  const paladin=fighter('Hpal'),mage=fighter('Hamg');
-  let current=paladin;
-  function render({hero,active,room,units,portal:open,time}:Frame){
-    current.node.visible=false;
-    current=active==='Hamg'?mage:paladin;
+  const heroes=new Map<string,ReturnType<typeof makeHero>>();
+  let current:ReturnType<typeof makeHero> | undefined;
+  function render({hero,active,room,units,portal:open,gate,time,camera}:Frame){
+    if(current)current.node.visible=false;
+    current=heroes.get(active);
+    if(!current){
+      current=makeHero(active);
+      current.node.traverse(o=>{if(o instanceof T.SkinnedMesh)o.castShadow=true;});
+      heroes.set(active,current);
+    }
     current.pose(hero,time,active);
     if(hero.visible===false)current.node.visible=false;
+    portal.root.position.set(gate.x,1.9,gate.z);
     portal.update(open,time,room);
     for(const pool of pools.values()){pool.previous=pool.used;pool.used=0;}
     for(const unit of units){
       if(unit.hp<=0)continue;
-      const kind=kindOf(unit.code);
+      const kind=unit.morph?'pet:sheep':kindOf(unit.code);
       let pool=pools.get(kind);
       if(!pool){pool={models:[],used:0,previous:0};pools.set(kind,pool);}
       const i=pool.used++;
-      const model=pool.models[i]??(pool.models[i]=makeUnit(kind));
+      let model=pool.models[i];
+      if(!model){
+        model=makeUnit(kind);pool.models[i]=model;
+        model.node.traverse(o=>{if(o instanceof T.SkinnedMesh)o.castShadow=true;});
+      }
       if(!model.node.parent)root.add(model.node);
       model.pose(unit,time,unit.code,unit.ally);
+      if('material' in model&&buildings.has(kind)){
+        const dx=camera.x-hero.x,dz=camera.z-hero.z;
+        const t=T.MathUtils.clamp(((unit.x-hero.x)*dx+(unit.z-hero.z)*dz)/Math.max(.01,dx*dx+dz*dz),0,1);
+        const radius=kind==='hcas'?2.45:kind==='unpl'?1.45:1;
+        const blocked=dx*dx+dz*dz>.1&&camera.y<100&&1+(camera.y-1)*t<3.85&&
+          Math.hypot(unit.x-hero.x-t*dx,unit.z-hero.z-t*dz)<radius;
+        if(model.material.transparent!==blocked){
+          model.material.transparent=blocked;model.material.depthWrite=!blocked;
+          model.material.opacity=blocked?.1:1;model.material.needsUpdate=true;
+        }
+      }
     }
     // Hidden skeletons still incur matrix updates in the scene graph.
     for(const {models,used,previous} of pools.values())
@@ -178,6 +222,8 @@ export function campaignArt(scene:T.Scene){
   }
   function dispose(){
     root.removeFromParent();
+    for(const actor of rosterActors)actor.dispose();
+    summons.dispose();
     actors.dispose();
     portal.dispose();
     for(const g of geometries.values())g.dispose();
@@ -185,7 +231,8 @@ export function campaignArt(scene:T.Scene){
     geometries.clear();
     materials.length=0;
     pools.clear();
+    heroes.clear();
     root.clear();
   }
-  return {render,dispose,get muzzle(){return current.muzzle;}};
+  return {render,dispose,get muzzle(){return current!.muzzle;}};
 }

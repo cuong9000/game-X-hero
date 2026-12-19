@@ -1,5 +1,6 @@
 type Control='key'|'button';
-export const holdToAutoMs=3000;
+export const holdToAutoMs=2000;
+export const holdToAutoSeconds=holdToAutoMs/1000;
 
 // Measure a continuous press with input timestamps, independently of render FPS.
 export class CampaignAttack {

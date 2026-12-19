@@ -41,7 +41,7 @@ export const items:Readonly<Record<string,ItemDefinition>> = {
   modt:item('Mặt nạ tử thần','Mask of Death','AIva',15000,null,null,[1,10,60],'wear',
     'Hồi máu bằng 50% sát thương đòn đánh gây ra.'),
   wild:item('Bùa hoang dã','Amulet of the Wild','AIuw',5000,3,20,[1,120,60],'use',
-    'Triệu hồi một chiến binh Furbolg (nfra) trong 180 giây.'),
+    'Triệu hồi Furbolg (nfra) trong 180 giây. Tự dùng Blink và War Stomp.'),
   oli2:item('Ngọc sét','Orb of Lightning','AIll',5000,null,null,[1,10,60],'wear',
     '+100 sát thương. Xác suất kích hoạt Thanh tẩy 35%. Thời gian làm chậm chờ xác minh.'),
   ofir:item('Ngọc lửa','Orb of Fire','AIfb',5000,null,null,[1,10,60],'wear',

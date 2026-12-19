@@ -1,0 +1,14 @@
+.cp-castle-hp{
+  position:absolute;top:0;left:0;height:clamp(7px,1.15vh,12px);pointer-events:none;
+  background:#09171e;border:1px solid #ffe5a1;border-radius:2px;
+  box-shadow:0 0 0 1px #291707,0 2px 4px #000b;
+}
+.cp-castle-hp i{
+  display:block;height:100%;transform-origin:left;
+  background:linear-gradient(#c6ffef,#32dfaf 45%,#0a7c72);
+}
+.cp-castle-hp.critical i{background:linear-gradient(#ffe09b,#ff853b 45%,#c5411f)}
+.cp-castle-hp::after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#09171e88 calc(25% - 1px) 25%);
+}

@@ -4,20 +4,86 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},optimize
 const step=(b,s,attack=false,z=0)=>{for(let i=0;i<Math.round(30*s);i++)b.step(0,z,attack);};
 try{
   const {Battle}=await server.ssrLoadModule('/src/battle.ts');
+  for(const [mode,hp] of [['easy',360],['normal',450],['hard',563]]){
+    const match=new Battle(['Hamg','Hpal'],mode);
+    match.game.advance(35);match.step(0,0,false);
+    const [near,far]=match.units.filter(u=>u.code==='ugho');
+    assert.equal(near.max,hp);
+    assert.equal(match.castle.max,10000);
+    assert.equal(match.units.find(u=>u.code==='unpl').max,new Battle().units.find(u=>u.code==='unpl').max);
+    match.game.summons.push({code:'hwat',left:600});match.step(0,0,false);
+    const water=match.units.find(u=>u.code==='hwat');
+    assert.equal(water.hp,water.row.HP);
+    match.units=match.units.filter(u=>u.structure||u===near||u===far);
+    match.castle.cd=999;
+    Object.assign(near,{x:1,z:-2,hp:5000,max:5000,stun:40});
+    Object.assign(far,{x:3,z:-6,hp:5000,max:5000,stun:40});
+    match.selectTarget(far);
+    assert.equal(match.displayTarget(),far);
+    assert(far.hp<far.max&&near.hp===near.max);
+    step(match,3,true);
+    assert.equal(match.displayTarget(),far);
+    assert.equal(near.hp,near.max);
+    match.game.dual.levelEvent(20);match.hero.increase(500);match.hero.learn(2);
+    far.z=-60;
+    match.cast(2);
+    assert.equal(match.hero.spent,0);
+    assert.equal(near.hp,near.max);
+    match.hero.learn(1);match.cast(1);
+    assert(match.game.summons.some(s=>s.code==='hwat'));
+    far.z=-6;
+    const before=far.hp;
+    match.cast(2);
+    assert(far.hp<before&&near.hp===near.max);
+    assert.equal(match.casts.at(-1).to.x,far.x);
+    match.selectTarget();
+    assert.equal(match.displayTarget(),near);
+    match.selectTarget(far);
+    far.hp=0;
+    assert.equal(match.displayTarget(),near);
+    assert.equal(match.selectedTarget,undefined);
+  }
+  console.log('PASS difficulty scales monsters only, selected target persists for attacks and spells and clears on death');
+  const {roads,castle,boss,ice,distance}=await server.ssrLoadModule('/src/world.ts');
+  const field=new Battle();
+  assert.equal(roads.length,8);
+  assert.deepEqual(castle,{x:0,z:5});
+  assert.equal(boss.x,-.07);
+  assert.equal(ice.length,2);
+  assert.equal(new Set(roads.flatMap(r=>r.towers.map(t=>JSON.stringify(t)))).size,24);
+  for(let i=1;i<8;i++)field.game.way(true);
+  step(field,35);
+  assert.equal(field.visible().filter(u=>u.code==='unpl').length,8);
+  assert.equal(field.visible().filter(u=>u.code==='uzg1').length,24);
+  const columns=roads.map((r,i)=>{
+    const u=field.visible().find(u=>u.zone==='lane'+i&&!u.structure);
+    assert(distance(u,r.spawn)<6);
+    return {u,start:distance(u,castle)};
+  });
+  step(field,.4);
+  assert(columns.every(({u,start})=>distance(u,castle)<start));
+  const farTower=field.units.find(u=>u.zone==='lane0'&&u.code==='uzg1');
+  field.hit(farTower,1e10,'Hero');
+  assert.equal(field.game.lanes[0].towers,1);
+  assert.equal(field.game.lanes[7].towers,0);
+  const free=new Battle();
+  for(let i=0;i<200;i++)free.step(1,0,false);
+  assert(free.player.x>45&&free.game.positionVersion===0);
+  console.log('PASS original placements, eight simultaneous approaches, independent tower progress and continuous movement');
   const {CampaignAttack}=await server.ssrLoadModule('/src/campaign-attack.ts');
   for(const control of ['key','button']){
     const attack=new CampaignAttack();
     assert(!attack.attacking);
     attack.press(control,10);
     assert(attack.attacking);
-    assert.equal(attack.update(1510),.5);
-    attack.release(control,3009);
+    assert.equal(attack.update(1010),.5);
+    attack.release(control,2009);
     assert(!attack.attacking);
     attack.press(control,4000);
-    assert(attack.update(6999)<1);
+    assert(attack.update(5999)<1);
     assert(!attack.auto);
-    assert.equal(attack.update(7000),1);
-    attack.release(control,7200);
+    assert.equal(attack.update(6000),1);
+    attack.release(control,6200);
     assert(attack.auto&&attack.attacking);
     attack.clearHolds();
     assert(attack.auto);
@@ -26,18 +92,18 @@ try{
     assert.equal(attack.update(12000),0);
     attack.release(control,12000);
     assert(!attack.auto);
-    // Release between two animation frames at exactly three seconds.
+    // Release between two animation frames at exactly two seconds.
     attack.press(control,13000);
-    attack.release(control,16000);
+    attack.release(control,15000);
     assert(attack.auto);
     const other=control==='key'?'button':'key';
     attack.press(other,16010);
     attack.release(other,16050);
     assert(!attack.attacking);
     attack.press(control,17000);
-    attack.press(other,19000);
-    attack.release(control,19500);
-    attack.release(other,21000);
+    attack.press(other,18000);
+    attack.release(control,18500);
+    attack.release(other,19500);
     assert(!attack.attacking);
     attack.press(control,22000);
     attack.clearHolds();
@@ -47,7 +113,7 @@ try{
     attack.release(control,30000,true);
     assert(!attack.attacking);
   }
-  console.log('PASS 3 s auto attack, short holds, cancellation, pause, independent key and button timing');
+  console.log('PASS 2 s auto attack, short holds, cancellation, pause, independent key and button timing');
   const {isMelee,edgeDistance}=await server.ssrLoadModule('/src/range.ts');
   // Isolate one stationary lane unit so only the measured attack changes its health.
   function atGap(distance){
@@ -153,7 +219,8 @@ try{
   step(first,.1);
   assert.equal(first.visible().filter(u=>!u.structure).length,6);
   assert(first.game.swap());
-  step(first,3,true);
+  // Intercept the first western column on the actual road.
+  for(let i=0;i<420&&!first.effects.some(e=>!e.attacker);i++)first.step(-1,.23,true);
   assert(first.visible().some(u=>!u.structure&&u.hp<u.max));
   assert(first.effects.some(e=>!e.spell&&!e.attacker));
   for(const unit of new Set(first.effects.map(e=>e.unit))){
@@ -171,6 +238,7 @@ try{
   assert(first.hero.cooldowns.get('AHbz')>0);
   assert(first.visible().some(u=>u.code==='hwat'));
   assert(first.effects.some(e=>e.spell&&e.amount>0));
+  for(let i=0;i<450&&!first.game.kills;i++)first.step(0,0,true);
   assert(first.game.kills>0);
   assert(first.hero.xp>0);
   console.log('PASS live spawn, automatic attack, summons, spells and XP');
@@ -202,7 +270,8 @@ try{
   const mortal=new Battle();
   step(mortal,21);
   mortal.game.gear.drop(1);
-  step(mortal,3,false,-1);
+  const tower=mortal.units.find(u=>u.code==='uzg1');
+  for(let i=0;i<390&&mortal.hero.alive;i++)mortal.step(tower.x-mortal.player.x,tower.z-mortal.player.z,false);
   step(mortal,3);
   assert(!mortal.hero.alive);
   const revive=mortal.game.dual.revive;
@@ -217,7 +286,16 @@ try{
   g.gear.add('I003');g.gear.add('I009');g.gear.add('I008');
   b.hero.increase(100000);
   step(b,20);
-  step(b,4,true,-1);step(b,4,true,1);step(b,1,true);
+  const approach=(t)=>{
+    for(let i=0;i<1100&&t.hp>0;i++){
+      const x=t.x-b.player.x,z=t.z-b.player.z;
+      if(b.gap(t)>b.weapon.attack)b.step(x,z,false);
+      else{b.strike(t);b.step(0,0,false);}
+    }
+    assert.equal(t.hp,0,t.code);
+  };
+  for(const t of b.units.filter(u=>u.code==='uzg1'||u.code==='unpl').reverse())approach(t);
+  step(b,4,true);
   assert.equal(g.stage,'open',JSON.stringify([g.stage,g.here,b.player.z]));
   assert.equal(g.here.towers,3);
   assert(g.gear.loot.some(o=>o.code==='flag'));
@@ -228,17 +306,13 @@ try{
   assert.equal(b.target()?.code,undefined);
   g.cross();step(b,.2);
   assert.equal(g.stage,'survival');
-  step(b,3,true,-1);
-  for(const dx of [-1,1]) {
-    for(let i=0;i<(dx===1?24:12);i++)b.step(dx,0,true);
-    step(b,3,true);
-  }
+  for(const t of b.units.filter(u=>u.code==='ndt2'))approach(t);
   step(b,4,true);
   assert.equal(g.stage,'wait',JSON.stringify([g.cold,b.player,g.stage,b.units.filter(u=>u.structure).map(u=>[u.code,u.hp])]));
   step(b,62);
   assert.equal(g.stage,'final',JSON.stringify([g.time,g.log.slice(0,4),b.units.slice(0,5).map(u=>u.code)]));
-  step(b,90);
-  assert(g.portal);
+  step(b,(900-g.phaseTime)/10);
+  assert(g.portal,JSON.stringify([g.stage,g.phaseTime,g.side,g.log.slice(0,4),b.castle.hp]));
   assert(b.units.some(u=>u.code==='ubdd'));
   g.cross();step(b,15);
   assert.equal(g.stage,'boss');

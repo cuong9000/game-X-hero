@@ -1,92 +1,170 @@
 import {Campaign} from './campaign.js';
+import {difficulties,type Difficulty} from './difficulty.js';
 import {damage,type Armor,type Attack} from './combat-rules.js';
 import {heroPower} from './hero-power.js';
 import {source} from './campaign-source.js';
-import {spellbook} from './dual.js';
+import {names,type Id,type Pair} from './dual.js';
+import {heroRows,palette,helper,type Skill} from './hero-skills.js';
+import {spells} from './hero-catalog.js';
 import {SeededRng} from './core/seeded.js';
+import * as world from './world.js';
 import {edgeDistance,inReach,unitsPerMetre,within,type Weapon} from './range.js';
+import {SummonSkills,summonMagic,summonedUnit,type SummonMagic,type SummonCast} from './summon-skills.js';
+import {summonSpells} from './summon-source.js';
 
 const attacks:Record<string,Attack>={hero:'Hero',pierce:'Piercing',normal:'Normal',chaos:'Chaos',magic:'Magic',siege:'Siege'};
 const defenses:Record<string,Armor>={hero:'Hero',small:'Light',medium:'Medium',large:'Heavy',fort:'Fortified',none:'Unarmored',divine:'Divine'};
-type Row={HP:number,collision:number,def?:number,defType:string,level?:number,spd?:number,rangeN1?:number,acquire?:number,weapTp1?:Weapon['type'],
+type Row={HP:number,manaN?:number,collision:number,def?:number,defType:string,level?:number,spd?:number,rangeN1?:number,acquire?:number,weapTp1?:Weapon['type'],
   atkType1?:string,cool1?:number,dmgplus1?:number,dice1?:number,sides1?:number,bountyplus?:number,bountydice?:number,
   bountysides?:number,STR?:number,AGI?:number,INT?:number,Primary?:string};
-const rows:Readonly<Record<string,Row>>=source.units;
+const rows:Readonly<Record<string,Row>>=heroRows;
+// Keep existing combat templates and art separate from the rank-specific
+// summoned unit IDs used to look up the unit's own spells and mana.
+const companionTypes:Record<string,string>={
+  A00Y:'light',A01U:'trap',A01X:'ward',Arsw:'ward',ANwm:'spirit',ANsg:'bear',ACs7:'wolf',
+  ANsw:'hawk',A035:'frost',AUcb:'beetle',ANto:'tornado',ACs8:'spirit',
+  A00J:'portal',A04Y:'owl',AHpx:'phoenix',AEsv:'spirit',A01P:'infernal',AUin:'infernal'
+};
+function companionRow(code:string):Row{
+  const fixed=['pet:trap','pet:ward','pet:portal','pet:light'].includes(code);
+  const melee=['pet:bear','pet:wolf','pet:beetle','pet:infernal','pet:earth','pet:fire'].includes(code);
+  return {...source.units.hwat,spd:fixed?0:320,acquire:fixed?650:800,
+    rangeN1:melee?100:fixed?650:450,weapTp1:melee?'normal':'missile'};
+}
 type Point={x:number,z:number};
 const range=(a:Point,b:Point)=>Math.hypot(b.x-a.x,b.z-a.z)*unitsPerMetre;
-const weaponOf=(row:typeof source.units['Hpal'|'Hamg']):Weapon=>({
-  type:row.weapTp1,attack:row.rangeN1,acquire:row.acquire,radius:row.collision
-});
 const turn=(a:Point,b:Point)=>Math.atan2(a.x-b.x,a.z-b.z);
 const pose=(x:number,z:number)=>({x,z,yaw:0,hurt:0,attack:0,moving:false,hp:1,visible:true});
 const buildings=['hcas','uzg1','unpl','ndt2'];
 const bosses:Record<string,[number,number]>={Nmag:[25,3250],Hmbr:[30,2000],H001:[15,500],H003:[15,500],E000:[20,3000],E001:[20,3000]};
-export const unitName:Record<string,string>={uzg1:'Tháp hồn',unpl:'Necropolis',ndt2:'Tháp băng',Nmag:'Magtheridon',
+export const unitName:Record<string,string>={...names,uzg1:'Tháp hồn',unpl:'Necropolis',ndt2:'Tháp băng',Nmag:'Magtheridon',
   Hmbr:'Muradin',H001:'Ramero',H003:'Baristol',E000:'Linh thú',E001:'Quỷ băng',nrvd:'Death Revenant',
   nmgd:'Magnataurus',ugho:'Ghoul',ucry:'Crypt Fiend',ogru:'Grunt',ohun:'Headhunter',uktn:"Kel’Thuzad",nnsw:'Naga Siren',nwat:'Sentry'};
 function make(code:string,x:number,z:number,zone:string,ally=false){
-  const row=rows[code]!;
+  const row=code.startsWith('pet:')?companionRow(code):rows[code]!;
   const [level,bonus]=bosses[code]??[row.level,row.STR];
   const str=ally&&code==='Hmbr'?5000:bonus;
   const hp=row.HP+(str?25*str:0);
   return {...pose(x,z),code,zone,row,level,hp,max:hp,armor:(row.def??0)+(str?5+.1*(bosses[code]?str:row.AGI??0):0),
     bonus:bosses[code]?str!:str?(row.Primary==='INT'?row.INT!:row.Primary==='AGI'?row.AGI!:str):0,cd:0,structure:buildings.includes(code),
-    wave:0,slot:0,ally,ethereal:0,marked:0,yaw:Math.PI,charges:code==='Nmag'?3:0};
+    wave:0,slot:0,ally,summon:false,ethereal:0,marked:0,stun:0,morph:0,silence:0,chill:0,rooted:0,weakened:0,reduction:0,armorLoss:0,
+    pet:undefined as SummonMagic|undefined,innerFire:0,faerieFire:0,tornadoSlow:0,
+    mana:row.manaN??10*(row.INT??0),owner:undefined as Id|undefined,yaw:Math.PI,charges:code==='Nmag'?3:0};
 }
 type Unit=ReturnType<typeof make>;
 const dt=1/30;
 const clamp=(n:number,a:number,b:number)=>Math.min(Math.max(n,a),b);
 const speed=(u:Unit)=>u.row.spd?u.row.spd/unitsPerMetre:0;
 const lane=(index:number)=>'lane'+index;
-type Pulse={point:Point,area:number,damage:number,every:number,left:number,next:number,limit?:number,hostile?:boolean};
+const field=(zone:string)=>zone==='home'||zone.startsWith('lane')||zone==='survival';
+const shared=(a:string,b:string)=>a===b||field(a)&&field(b);
+type Origin={skill?:Skill,caster?:Id,basic?:{from:Point,form:string,proc:string,leech:boolean}};
+type Cast={caster:Id,skill:Skill,from:Point,to:Point,area:number,recipients?:Point[]};
+type Pulse=Origin & {point:Point,area:number,damage:number,every:number,left:number,next:number,limit?:number,hostile?:boolean,
+  follow?:boolean,drain?:Unit,direction?:Point,victim?:Unit,stun?:number,percent?:boolean};
 export class Battle {
-  game=new Campaign();
+  game:Campaign;
   rng=new SeededRng(333);
   player=pose(0,0);
-  castle=make('hcas',0,5,'home',true);
+  castle=make('hcas',world.castle.x,world.castle.z,'home',true);
   units:Unit[]=[this.castle];
-  effects:{x:number,z:number,amount:number,spell:boolean,unit:Unit,attacker:Unit|undefined}[]=[];
+  effects:(Origin & {x:number,z:number,amount:number,spell:boolean,unit:Unit,attacker:Unit|undefined})[]=[];
+  casts:Cast[]=[];
+  monstersKilled=0;
+  skillKills=0;
+  readonly killsBySkill=new Map<Skill,number>();
+  summonCasts:SummonCast[]=[];
+  private petSkills=new SummonSkills(this,shared,(caster,victim,amount)=>
+    this.hit(victim,amount,'Spells',caster,caster.owner?{caster:caster.owner}:undefined));
+  defense:{caster:Id,blocked:boolean}|undefined;
   private pulses:Pulse[]=[];
   get areas(){return this.pulses;}
   private previousSide:Campaign['side']=null;
   private save:Point={x:0,z:0};
   private life=new Map<string,number>();
   private oldStage='';
+  private lastRoad=0;
+  get portal(){return world.gates[Number(this.player.x>0)]!;}
   private version=0;
   private rescue=0;
   private fire=0;
   private focus:Unit|undefined;
+  private selected:Unit|undefined;
   private pursuit:Unit|undefined;
-  private readonly weapons={Hpal:weaponOf(source.units.Hpal),Hamg:weaponOf(source.units.Hamg)};
   flash=0;
+  flashOwner:Id|undefined;
   tint=0;
-  private flashCast(color:number){this.flash=.55;this.tint=color;}
+  private flashCast(color:number){this.flashOwner=this.hero.id;this.flash=.55;this.tint=color;}
   private summoned=new Map<Campaign['summons'][number],Unit>();
+  order:'auto'|'follow'|'hold'|'move'|'attack'='auto';
+  destination:Point|undefined;
+  private priority:Unit|undefined;
+  private mobile(u:Unit){return u.hp>0&&this.point(u)&&speed(u)>0&&u.code!=='ohwd';}
+  get squad(){return [...this.summoned.values()].filter(u=>this.mobile(u));}
+  command(mode:'auto'|'follow'|'hold'|Point){
+    if(this.game.locked||!this.squad.length)return;
+    this.priority=undefined;this.destination=undefined;
+    if(typeof mode==='string')this.order=mode;
+    else{
+      const point=this.confine(mode.x,mode.z);
+      const target=this.visible().filter(u=>!u.ally&&u.code!=='Hmbr'&&(!u.structure||this.game.time>=200))
+        .sort((a,b)=>range(point,a)-range(point,b))[0];
+      if(target&&range(point,target)<=110){
+        this.priority=target;this.order='attack';this.destination=target;
+      }else{this.order='move';this.destination=point;}
+    }
+  }
   private flame=0;
   private bossPending=0;
   private rainCooldown=0;
   private bossMana=3800;
   private tick=0;
-  constructor(){
+  constructor(pair?:Pair,readonly difficulty:Difficulty='normal'){
+    this.game=new Campaign(pair);
     this.game.banish=()=>{
-      const target=this.target(800);
-      if(!target||target.structure||this.mp<50)return false;
+      const target=this.selectedTarget??this.target(800);
+      if(!target||target.structure||!within(this.gap(target),800)||this.mp<50)return false;
       this.hero.spent+=50;target.ethereal=15;return true;
     };
     this.populate();
   }
   get hero(){return this.game.dual.active;}
-  get weapon(){return this.weapons[this.hero.id];}
+  get weapon(){return this.hero.form?.weapon??this.hero.weapon;}
   get facing(){
     const goal=this.pursuit??(this.player.attack>0?this.focus:undefined);
     return goal?turn(this.player,goal):this.player.yaw;
   }
-  get power(){
-    const p=heroPower(this.hero,this.game.gear);
+  get power(){return this.powerFor(this.hero);}
+  powerFor(h:Battle['hero']){
+    const p=heroPower(h,this.game.gear);
     if(this.game.gear.has('I000'))p.armor+=500;
     if(this.game.armor)p.armor+=100;
-    if(this.hero.shield)p.armor+=source.skills.A02Y.ranks[0].DataB;
-    if(this.hero.id==='Hpal'&&this.hero.rank(4))p.armor+=source.skills.AHad.ranks[this.hero.rank(4)-1]!.DataA;
+    if(h.shield)p.armor+=h.id==='Hamg'?source.skills.A02Y.ranks[0].DataB:h.shieldArmor;
+    for(const [i,s] of h.skills.entries()){
+      const n=h.rank(i),r=s.ranks[n-1];
+      if(!r||!s.passive)continue;
+      const a=r.DataA??0,b=r.DataB??0,c=r.DataC??0;
+      switch(s.code){
+        case 'A00N':p.str+=a;p.agi+=b;p.int+=c;p.hp+=25*a;p.mana+=10*c;p.armor+=.1*b;p.damage+=b;break;
+        case 'AHad':p.armor+=a;break;
+        case 'A008':case 'A01H':case 'AUts':case 'A03D':p.armor+=c;break;
+        case 'A004':case 'A045':p.damage*=1+(helper(s.code,n)?.DataA??0);break;
+        case 'AEar':case 'A029':p.damage*=1+a;break;
+        case 'AOae':p.speed*=1+a;p.cool/=1+b;break;
+        case 'AUav':case 'A005':p.leech+=a;break;
+        case 'A01I':case 'A028':case 'AEev':p.evasion+=a;break;
+        case 'ANdb':case 'Acdb':p.evasion+=r.DataD??.1*n;break;
+        case 'AUau':p.speed*=1+a;p.regen+=b;break;
+        case 'A034':p.regen+=p.hp*(helper(s.code,n)?.DataA??0);break;
+        case 'A03Y':p.regen+=helper(s.code,n)?.DataA??0;break;
+        case 'A00B':p.damage+=spells.AItn.ranks[0].DataA;break;
+      }
+    }
+    if(h.wind)p.speed*=1+(h.ability('AOwk')?.DataB??0);
+    if(h.boost)p.damage+=h.bonus;
+    if(h.innerFire){p.damage*=1+summonSpells.ACif.DataA;p.armor+=summonSpells.ACif.DataB;}
+    if(h.guard&&h.id==='H009'){const phase=h.ability('A03K');p.speed*=1+(phase?.DataA??0);p.cool/=1+(phase?.DataB??0);}
+    p.evasion=Math.min(.9,p.evasion);
     return p;
   }
   get hp(){return Math.max(0,this.power.hp-this.hero.wounds);}
@@ -97,7 +175,13 @@ export class Battle {
     if(g.room==='lane')return lane(g.lane);
     return g.room==='final'?'home':g.room;
   }
-  private point(u:Unit){return u.zone===this.zone||(u.zone==='home'&&this.zone.startsWith('lane'));}
+  get bounds(){return world.mapBounds(this.game.side?.id);}
+  private confine(x:number,z:number){
+    const r=this.bounds;
+    const top=!this.game.side&&this.game.room!=='boss'?world.bossEdge:r.top;
+    return {x:clamp(x,r.left,r.right),z:clamp(z,top,r.bottom)};
+  }
+  private point(u:Unit){return shared(u.zone,this.zone);}
   visible(){return this.units.filter(u=>u.hp>0&&this.point(u));}
   gap(u:Unit){return edgeDistance(this.player,u,this.weapon.radius,u.row.collision);}
   private enemy(u:Unit){return u.hp>0&&!u.ally&&this.point(u);}
@@ -110,87 +194,135 @@ export class Battle {
     }
     return found;
   }
-  // The HUD can preview an enemy beyond acquisition without giving an attack order.
+  get selectedTarget(){
+    const u=this.selected;
+    if(u&&(!this.enemy(u)||!this.units.includes(u)||!this.hero.alive))this.selected=undefined;
+    return this.selected;
+  }
+  selectTarget(u?:Unit){
+    this.selected=u&&this.enemy(u)&&this.units.includes(u)?u:undefined;
+    if(this.selected&&within(this.gap(this.selected),this.weapon.attack))this.strike(this.selected);
+  }
+  // Keep explicit orders separate from the short-lived animation focus.
   displayTarget(){
-    return this.focus&&this.fire>0&&this.enemy(this.focus)&&this.units.includes(this.focus)?this.focus:this.target();
+    const selected=this.selectedTarget;
+    if(selected)return selected;
+    return this.focus&&this.fire>0&&this.enemy(this.focus)&&this.units.includes(this.focus)?this.focus:this.target(1600);
+  }
+  burnRemaining(u:Unit){return this.petSkills.burnRemaining(u);}
+  armorAura(u:Unit){
+    const debuff=this.hero.ability('A00P');
+    return debuff&&!u.structure&&range(this.player,u)<=(debuff.Area??900)?debuff.DataA??0:0;
   }
   private spawn(code:string,x:number,z:number,zone:string,ally=false){
-    const u=make(code,x,z,zone,ally);this.units.push(u);return u;
+    const u=make(code,x,z,zone,ally);
+    if(!ally&&!u.structure)u.hp=u.max=this.enemyHealth(u.max);
+    this.units.push(u);return u;
+  }
+  private enemyHealth(hp:number){
+    return this.difficulty==='normal'?hp:Math.max(1,Math.round(hp*difficulties[this.difficulty].hp/100));
   }
   private populate(){
     const g=this.game;
     if(this.oldStage!==g.stage){
       this.oldStage=g.stage;
       if(g.stage==='survival'){
-        this.spawn('ndt2',-3,-24,'survival');
-        this.spawn('ndt2',3,-24,'survival').slot=1;
+        world.ice.forEach((p,i)=>this.spawn('ndt2',p.x,p.z,'survival').slot=i);
       }
       if(g.stage==='boss'){
         this.units=this.units.filter(u=>u.wave||u===this.castle);
-        this.spawn('Nmag',0,-10,'boss');
+        this.spawn('Nmag',world.boss.x,world.boss.z,'boss');
       }
     }
     if(g.stage==='lane')g.lanes.forEach((l,i)=>{
       if(!l.gates||this.units.some(u=>u.zone===lane(i)&&u.structure))return;
-      if(l.alive)this.spawn('unpl',0,-30,lane(i));
-      for(let k=l.towers;k<3;k++)this.spawn('uzg1',k===1?3.1:-3.1,-20-3*k,lane(i));
+      const {base,towers}=world.roads[i]!;
+      if(l.alive)this.spawn('unpl',base.x,base.z,lane(i));
+      for(const p of towers.slice(l.towers))this.spawn('uzg1',p.x,p.z,lane(i));
     });
+    let siegeIndex=0;
     for(const t of g.troops.splice(0)){
       const zone=t.lane>=0?lane(t.lane):t.code==='u000'||t.code==='n000'?'survival':'home';
       for(let i=0;i<t.count;i++){
         const x=t.code==='u000'?-3+i%5*.6:t.code==='n000'?3-i%5*.6:((i%6)-2.5)*1.39;
-        // Project each WaveCome approach into the current 3D hall. Preserve
-        // the cardinal entrance on the tactical map and lateral formation here.
-        const entrance=t.wave?source.entrances[(t.wave-1)%4]:undefined;
-        const flank=entrance?Math.sign(entrance[0]-source.castle[0]):0;
-        const back=entrance&&entrance[1]<source.castle[1];
-        const u=this.spawn(t.code,flank?flank*(4-i%5*.5):back?-x:x,-29-Math.floor(i/6),zone);
+        const siege=zone==='home'&&!t.wave;
+        const p=t.lane>=0?world.roads[t.lane]!.spawn:zone==='survival'?world.survival[Number(t.code==='n000')]!:
+          world.waves[siege?siegeIndex%4:(t.wave-1)%4]!;
+        const side=Math.abs(p.x)>Math.abs(p.z-world.castle.z);
+        const depth=siege?Math.floor(siegeIndex/32)*1.6:Math.floor(i/6);
+        const offset=siege?(Math.floor(siegeIndex++/4)%8-3.5)*1.5:x;
+        const u=this.spawn(t.code,p.x+(side?depth*Math.sign(p.x):offset),p.z+(side?offset:depth*Math.sign(p.z-world.castle.z)),zone);
+        u.yaw=turn(u,this.castle);
         u.wave=t.wave;
       }
     }
     if(this.previousSide!==g.side){
-      if(g.side)this.save={x:this.player.x,z:this.player.z};
       for(const u of this.units)if(u.zone==='special'&&(u.code==='E000'||u.code==='E001')&&u.hp>0)this.life.set(u.code,u.hp);
       this.units=this.units.filter(u=>u.zone!=='special');
       this.previousSide=g.side;
-      if(g.side?.id===5)for(let i=1;i<8;i++)g.side.foes[i]=source.images[this.rng.integer(0,25)]!;
+      if(g.side?.id===5)for(let i=1;i<8;i++)g.side.foes[i]=source.images[this.rng.integer(0,source.images.length-1)]!;
     }
     if(g.side){
       const {foes,id}=g.side;
       let i=this.units.filter(u=>u.zone==='special'&&u.hp&&!u.ally).length;
       for(;i<foes.length;i++){
         const code=foes[i]!;
-        const u=this.spawn(code,foes.length===1?0:(i%4-1.5)*1.85,-9-Math.floor(i/4)*2,'special');
+        const p=world.arenas[id]!;
+        const u=this.spawn(code,p.x+(foes.length===1?0:(i%4-1.5)*1.85),p.z-3-Math.floor(i/4)*2,'special');
         u.hp=this.life.get(code)??u.max;
         if(id===4||id===5){
           const p=this.power,k=id===4?4:2;
-          u.max=u.hp=u.row.HP+25*k*p.str;
+          u.max=u.hp=this.enemyHealth(u.row.HP+25*k*p.str);
           u.armor=(u.row.def??0)+5+.1*k*p.agi;
           u.bonus=k*(u.row.Primary==='STR'?p.str:u.row.Primary==='INT'?p.int:p.agi);
           u.level=this.hero.level;
         }
       }
     }
-    for(const [s,u] of this.summoned)if(!g.summons.includes(s)){u.hp=0;this.summoned.delete(s);}
+    for(const [s,u] of this.summoned){
+      const index=g.summons.indexOf(s);
+      if(index>=0&&u.hp>0&&(!s.parent||g.summons.includes(s.parent)))continue;
+      if(index>=0)g.summons.splice(index,1);
+      u.hp=0;this.summoned.delete(s);
+    }
+    if(!this.summoned.size||this.priority&&!this.enemy(this.priority)){
+      this.order='auto';this.destination=this.priority=undefined;
+    }
     for(const s of g.summons)if(!this.summoned.has(s)){
-      const u=this.spawn(s.code,this.player.x+1,this.player.z-1,this.zone,true);
+      if(s.parent&&!g.summons.includes(s.parent)){s.left=0;continue;}
+      const u=this.spawn(s.code,s.x??this.player.x+1,s.z??this.player.z-1,this.zone,true);
+      // Item summons can have no owner, and stationary wards are outside the squad.
+      u.summon=true;u.owner=s.owner;u.bonus+=s.bonus??0;
+      u.pet=summonMagic(s);
+      if(u.pet)u.mana=u.pet.profile.mana;
+      u.yaw=this.player.yaw;
+      if(s.damage!==undefined){
+        u.row={...u.row,dmgplus1:s.damage,dice1:0,cool1:u.row.cool1!/(1+(s.rate??0))};
+        u.bonus=0;
+      }
       this.summoned.set(s,u);
     }
   }
   private roll(row:Row){return this.rng.damageDice(row.dmgplus1??0,row.dice1??0,row.sides1??1);}
-  private applyHit(u:Unit,dmg:number,spell=false,attacker?:Unit){
+  private applyHit(u:Unit,dmg:number,spell=false,attacker?:Unit,origin?:Origin){
     const amount=Math.min(u.hp,dmg);
     if(amount<=0)return;
     u.hp-=amount;
     u.hurt=1;
-    if(this.point(u))this.effects.push({x:u.x,z:u.z,amount,spell,unit:u,attacker});
+    if(!u.hp&&!u.charges&&!u.ally&&!u.structure)this.petSkills.fallen(u);
+    if(this.point(u)){
+      const hit={x:u.x,z:u.z,amount,spell,unit:u,attacker};
+      this.effects.push(origin?.caster?{...hit,caster:origin.caster,...(origin.skill?{skill:origin.skill}:{}),
+        ...(origin.basic?{basic:origin.basic}:{})}:hit);
+    }
   }
-  private hit(u:Unit,base:number,kind:Attack,attacker?:Unit){
+  private hit(u:Unit,base:number,kind:Attack,attacker?:Unit,origin?:Origin){
     const g=this.game;
     if(u.hp<=0||u.ally||g.ended||u.code==='Hmbr'||(u.structure&&g.time<200))return 0;
-    const aura=this.hero.id==='Hamg'&&this.hero.rank(4)&&range(this.player,u)<=900&&!u.structure?source.skills.A00P.ranks[this.hero.rank(4)-1]!.DataA:0;
-    const dmg=damage(base,kind,defenses[u.row.defType]!,u.armor+aura,u.ethereal>0);
-    this.applyHit(u,dmg,kind==='Spells',attacker);
+    const aura=this.armorAura(u);
+    const dmg=damage(base,kind,defenses[u.row.defType]!,u.armor+aura-(u.weakened?u.armorLoss:0)-
+      (u.faerieFire?summonSpells.ACff.DataA:0),u.ethereal>0);
+    this.applyHit(u,dmg,kind==='Spells',attacker,origin);
     if(u.hp>0)return dmg;
     if(u.charges>0){u.charges--;u.hp=u.max;g.notice('Ankh · Magtheridon còn '+u.charges+' lượt');return dmg;}
     if(u.marked>0)g.summons.push({code:'n00K',left:800});
@@ -199,15 +331,24 @@ export class Battle {
       const index=g.side?.foes.indexOf(u.code)??-1;
       g.defeatSide(index);
     }
-    if(u.code==='unpl'||u.code==='uzg1'||u.code==='ndt2')g.structure(u.code,u.slot);
+    if(u.code==='unpl'||u.code==='uzg1'||u.code==='ndt2')g.structure(u.code,u.slot,Number(u.zone.slice(4)));
     if(u.level)g.gainXp(u.level,!!u.row.STR);
     if(u.row.bountyplus!==undefined)g.gear.gold+=this.rng.damageDice(u.row.bountyplus,u.row.bountydice??0,u.row.bountysides??1);
+    const before=g.kills;
     g.countKill(!!u.wave);
+    if(g.kills>before&&!u.structure){
+      this.monstersKilled++;
+      // Credit the skill that dealt the final hit, including a pulse after Tab.
+      if(origin?.skill){
+        this.skillKills++;
+        this.killsBySkill.set(origin.skill,(this.killsBySkill.get(origin.skill)??0)+1);
+      }
+    }
     return dmg;
   }
   strike(manual?:Unit){
     if(this.game.locked||this.fire>0)return false;
-    const weapon=this.weapon,row=source.units[this.hero.id],u=manual??this.target(weapon.acquire);
+    const weapon=this.weapon,row=heroRows[this.hero.id],u=manual??this.target(weapon.acquire);
     if(!u||!this.enemy(u)||(manual&&!this.units.includes(u)))return false;
     if(!inReach(this.gap(u),weapon,!manual)){
       if(manual)this.game.notice('Ngoài tầm đánh · '+Math.ceil(this.gap(u))+' / '+weapon.attack);
@@ -216,88 +357,305 @@ export class Battle {
     if(u.structure&&this.game.time<200)return false;
     this.focus=u;
     const p=this.power;
-    this.flashCast(this.hero.id==='Hpal'?0xffb847:0x77eeff);
+    this.flashCast(palette[this.hero.id]);
     this.player.attack=1;this.fire=p.cool/(this.hero.frenzy?3:1);
     if(this.game.gear.has('odef')&&!u.structure)u.marked=3;
-    const amount=this.hit(u,(this.roll(row)+p.damage)*(this.hero.frenzy?3:1),'Hero');
-    this.hero.wounds=Math.max(0,this.hero.wounds-p.leech*amount);
+    const h=this.hero;
+    let raw=(this.roll(row)+p.damage)*(h.frenzy?3:1);
+    // The renderer consumes these results after all fixed steps for this frame.
+    // Never roll a second time for an effect, or sample the newly selected hero.
+    const basic={from:{x:this.player.x,z:this.player.z},form:h.form?.code??'',proc:'',leech:p.leech>0&&h.wounds>0};
+    if(h.wind>0){raw+=h.ability('AOwk')?.DataC??0;h.wind=0;basic.proc='AOwk';}
+    h.revealed=2;
+    if(!u.structure)for(const [i,skill] of h.skills.entries()){
+      const v=skill.ranks[h.rank(i)-1];
+      if(!v||!skill.passive)continue;
+      const a=v.DataA??0,b=v.DataB??0,c=v.DataC??0;
+      const origin={caster:h.id,skill};
+      switch(skill.code){
+        case 'AOcr':case 'A000':case 'ANdb':case 'Acdb':
+          if(this.rng.float()*100<a){raw*=b;basic.proc=skill.code;}break;
+        case 'A011':case 'AHbh':
+          if(this.rng.float()*100<a){u.stun=v.Dur??1;raw=raw*(b||1)+c;basic.proc=skill.code;}break;
+        case 'A00F':{const lost=Math.min(u.mana,a);u.mana-=lost;raw+=lost*b;if(lost)basic.proc=skill.code;break;}
+        case 'A020':case 'ANic':
+          if(skill.code==='A020')u.chill=v.Dur??3;
+          this.pulses.push({...origin,victim:u,point:u,left:v.Dur??2,damage:a||b,area:50,every:1,next:1});break;
+        case 'A055':case 'A00W':case 'ANca':{
+          const cleave=skill.code==='ANca';
+          if(!cleave&&this.rng.float()*100>=a)break;
+          for(const enemy of this.visible())if(!enemy.ally&&!enemy.structure&&enemy!==u&&range(enemy,u)<=(v.Area??c))
+            this.hit(enemy,cleave?raw*a:b,'Spells',undefined,origin);
+          break;
+        }
+      }
+    }
+    const amount=this.hit(u,raw,attacks[row.atkType1]!,undefined,{caster:h.id,basic});
+    h.wounds=Math.max(0,h.wounds-p.leech*amount);
     return true;
   }
   cast(slot:number){
-    const g=this.game,h=this.hero,code=spellbook[h.id][slot];
-    if(!code||g.locked)return;
-    const skill=source.skills[code],index=h.rank(slot)-1;
+    const g=this.game,h=this.hero,skill=h.skills[slot];
+    if(!skill||g.locked)return;
+    const {code,kind}=skill,rank=h.rank(slot),v=skill.ranks[rank-1];
     if(h.level<skill.reqLevel)return g.notice('Mở ở cấp '+skill.reqLevel);
-    if(index<0)return g.notice('Mở K để học '+skill.name);
-    const v=skill.ranks[index]!;
+    if(!v)return g.notice('Mở bảng Tướng để học '+skill.name);
+    if(skill.passive)return g.notice(skill.name+' · Nội tại');
+    if(h.immolation===code){h.immolation='';return g.notice(skill.name+' · Tắt');}
+    if(code==='A02M'&&h.form?.code===code){h.form=undefined;return g.notice(skill.name+' · Tắt');}
     if((h.cooldowns.get(code)??0)>0)return g.notice('Phép đang hồi');
-    if(!('Cost' in v))return g.notice('Hào quang tự kích hoạt');
     if(this.mp<v.Cost)return g.notice('Cần '+v.Cost+' mana');
+
+    const reach=v.Rng||((kind==='volley'&&v.Area)||800);
+    const enemies=this.visible().filter(u=>!u.ally&&!u.structure&&u.code!=='Hmbr');
+    const near=enemies.filter(u=>this.gap(u)<=reach).sort((a,b)=>this.gap(a)-this.gap(b));
+    const selected=this.selectedTarget;
+    const requiresTarget=['bolt','chain','drain','stun'].includes(kind)||['A015','A036','A03C','ANfl','A02H'].includes(code);
+    if(selected){
+      const index=near.indexOf(selected);
+      if(index>0)near.unshift(...near.splice(index,1));
+      const groundSpell=kind==='storm'&&!['AEsf','A01M','ANmo','A00Q','A03O','AUls','A03G'].includes(code);
+      if(index<0&&(requiresTarget||groundSpell||['nova','blast','wave'].includes(kind)||
+        ['AOeq','A01U','A01X','Arsw','A00J'].includes(code))){
+        return g.notice(enemies.includes(selected)?'Ngoài tầm kỹ năng · '+reach:'Kỹ năng không áp dụng cho mục tiêu này');
+      }
+    }
+    const target=near[0];
+    if(!target&&requiresTarget)
+      return g.notice('Không có mục tiêu trong tầm '+reach);
+    const from={x:this.player.x,z:this.player.z};
+    const yaw=target&&range(from,target)>.001?turn(from,target):this.player.yaw;
+    const direction={x:-Math.sin(yaw),z:-Math.cos(yaw)};
+    const ahead=(d:number)=>({x:from.x+direction.x*d,z:from.z+direction.z*d});
+    const cast:Cast={caster:h.id,skill,from,to:target?{x:target.x,z:target.z}:ahead(8),area:v.Area??250};
+    const a=v.DataA??0,b=v.DataB??0,c=v.DataC??0,duration=v.Dur??0;
+    const deal=(u:Unit,amount:number)=>this.hit(u,amount,'Spells',undefined,cast);
+    const around=()=>enemies.filter(u=>range(cast.to,u)<=cast.area);
+    const self=()=>{cast.to=from;};
+    const pulse=(n:number,interval:number,amount:number,options:Partial<Pulse>={})=>{
+      const every=Math.max(dt,interval);
+      this.pulses.push({point:{...cast.to},area:cast.area,damage:amount,every,left:Math.max(1,Math.floor(n)),next:every,
+        skill,caster:h.id,...options});
+    };
+    const summon=(unit:string,count:number,seconds:number,placed=false)=>{
+      if(!placed)cast.to=this.confine(from.x+1,from.z-1);
+      for(let i=0;i<count&&g.summons.length<32;i++){
+        const {x,z}=this.confine(cast.to.x+(i%3-1)*Number(count>1)*1.25,cast.to.z-Math.floor(i/3));
+        const bonus=unit===h.id?this.power.damage*(b||.65):unit.startsWith('pet:')?80*rank+this.power.damage:0;
+        const fixed=code==='A00Y'?{damage:1500*rank,rate:rank}:code==='A01X'?{damage:1000*rank,rate:rank===1?.3:1}:{};
+        g.summons.push({code:unit,unitId:summonedUnit(code,rank)??unit,owner:h.id,left:Math.ceil(seconds*10),x,z,bonus,...fixed});
+        (cast.recipients??=[]).push({x,z});
+      }
+    };
     switch(code){
-      case 'A00M':h.wounds=Math.max(0,h.wounds-source.skills.A00M.ranks[index]!.DataA);break;
-      case 'A00A':{
-        const r=source.skills.A00A.ranks[index]!;
-        for(const u of this.visible())if(!u.structure&&this.gap(u)<=r.Area)this.hit(u,r.DataA,'Spells');
+      case 'A00M':{
+        self();h.wounds=Math.max(0,h.wounds-a);
+        const wounded=this.visible().filter(u=>u.ally&&!u.structure&&u.hp<u.max&&range(from,u)<=cast.area);
+        for(const ally of wounded.sort((u,v)=>range(from,u)-range(from,v)).slice(0,b-1)){
+          ally.hp=Math.min(ally.max,ally.hp+a);
+          (cast.recipients??=[]).push({x:ally.x,z:ally.z});
+        }
         break;
       }
-      case 'AHbz':{
-        const r=source.skills.AHbz.ranks[index]!,u=this.target(r.Rng);
-        const point=u?{x:u.x,z:u.z}:{x:this.player.x,z:this.player.z-8};
-        this.pulses.push({point,area:r.Area,damage:r.DataB,every:r.Cast,left:r.DataA,next:r.Cast,limit:r.DataF});
+      case 'A01S':
+        self();h.wounds=Math.max(0,h.wounds-10*a);
+        for(const u of this.visible())if(u.ally&&!u.structure&&range(from,u)<=cast.area){
+          if(u.hp<u.max)(cast.recipients??=[]).push({x:u.x,z:u.z});
+          u.hp=Math.min(u.max,u.hp+10*a);
+        }
+        for(const u of around())deal(u,a);
+        break;
+      case 'A026':self();h.healing=a/duration;h.regenTime=duration;break;
+      case 'A00H':self();for(const u of around()){
+        u.weakened=duration;u.reduction=a;u.armorLoss=b;
+        (cast.recipients??=[]).push({x:u.x,z:u.z});
+      }break;
+      case 'A010':self();h.cooldowns.clear();h.frenzy=duration;break;
+      case 'AOwk':self();h.wind=duration;break;
+      case 'A02J':case 'A03K':self();h.guard=duration;break;
+      case 'A02Y':case 'AUfu':self();h.shield=a;h.shieldArmor=b;break;
+      case 'A02N':case 'A012':case 'A03Q':{
+        self();h.bonus=this.power.damage*a;h.boost=h.shield=duration;h.shieldArmor=b;
+        if(code==='A02N'){h.healing=c;h.regenTime=duration;}break;
+      }
+      case 'AHav':case 'A03L':case 'A02M':case 'AEme':case 'A02W':
+        self();h.transform(code,rank,code==='A02M'?Infinity:v.HeroDur??duration);break;
+      case 'AHbz':case 'ANrf':pulse(a,v.Cast??1,b,{limit:v.DataF??Infinity});break;
+      case 'A01B':case 'AHwe':summon(source.skills.AHwe.ranks[rank-1]!.UnitID,a,duration);break;
+      case 'AOmi':case 'A00T':summon(h.id,a,duration);break;
+      case 'A01F':
+        for(const [i,element] of ['storm','earth','fire'].entries()){
+          cast.to={x:from.x+1.6*(i-1),z:from.z-1};
+          summon('pet:'+element,1,duration,true);
+        }
+        self();break;
+      case 'AEsf':case 'A01M':case 'ANmo':case 'A00Q':case 'A03O':
+        self();pulse(duration/b,b,a,{follow:true});break;
+      case 'A04R':cast.to=ahead(16);cast.area=190;pulse(a,v.DataE??.2,c,{point:from,direction});break;
+      case 'A022':case 'A00X':case 'A00S':case 'A02G':{
+        const raw=spells[({A022:'A02D',A00X:'A00C',A00S:'A00O',A02G:'A02F'} as const)[code]].ranks[0];
+        pulse(b,duration,raw.DataA,{stun:raw.Dur});break;
+      }
+      case 'A02U':case 'A006':pulse(duration,1,a,{percent:true});break;
+      case 'A02T':case 'A02S':pulse(c,b,a,{stun:duration});break;
+      case 'AOww':self();pulse(duration*2,.5,a/2,{follow:true,next:0});break;
+      case 'AEim':case 'A017':self();h.immolation=code;h.auraTimer=0;break;
+      case 'A01P':case 'AUin':
+        for(const u of around()){u.stun=Math.max(u.stun,duration);deal(u,a);}
+        summon('pet:infernal',1,b,true);break;
+      case 'AUls':case 'A03G':self();pulse(duration,1,100*rank,{follow:true});break;
+      case 'A013':case 'A03P':case 'Arsp':pulse(a,duration/a,c);break;
+      case 'AOeq':pulse(duration,1,b);break;
+      case 'Acdh':for(const u of around()){
+        u.chill=duration;u.weakened=duration;u.reduction=b;u.armorLoss=0;
+        (cast.recipients??=[]).push({x:u.x,z:u.z});
+      }break;
+      case 'ANsi':for(const u of around()){
+        u.silence=Math.max(u.silence,duration);
+        (cast.recipients??=[]).push({x:u.x,z:u.z});
+      }break;
+      case 'A023':case 'A03F':
+        target!.morph=duration;target!.stun=Math.max(target!.stun,duration);break;
+      case 'A00K':case 'A019':deal(target!,c);break;
+      case 'A03T':deal(target!,a/2);break;
+      case 'AEsh':
+        target!.chill=duration;deal(target!,v.DataE??0);
+        pulse(duration/(v.DataD||3),v.DataD||3,a,{victim:target!});break;
+      case 'AEer':case 'ANdo':case 'A007':
+        if(code==='AEer')target!.rooted=duration;
+        else target!.silence=duration||8;
+        if(code==='A007'){target!.weakened=duration;target!.reduction=c;target!.armorLoss=0;}
+        pulse(duration||8,1,a,{victim:target!,next:0});break;
+      case 'ANfa':case 'AHfa':case 'A038':case 'A03A':case 'A01J':case 'A03B':
+      case 'A015':case 'A036':case 'A03C':{
+        const row=heroRows[h.id],base=this.roll(row)+this.power.damage+a;
+        if(code==='ANfa')target!.chill=duration;
+        this.hit(target!,base,attacks[row.atkType1]!,undefined,cast);
+        if(kind==='blast')for(const u of around())if(u!==target)deal(u,base*b);
         break;
       }
-      case 'AHwe':{
-        const r=source.skills.AHwe.ranks[index]!;
-        for(let i=0;i<r.DataA;i++)g.summons.push({code:r.UnitID,left:r.Dur*10});break;
+      default:switch(kind){
+        case 'summon':{
+          const placed=['A01U','A01X','Arsw','A00J'].includes(code);
+          const count=['ACs7','ACs8','A00Y','A04Y'].includes(code)?b:a;
+          summon('pet:'+companionTypes[code],Math.max(1,count),duration||60,placed);break;
+        }
+        case 'wave':{
+          const length=(code==='AUim'?a:c||reach)/unitsPerMetre;
+          cast.to=ahead(length);
+          for(const u of enemies)if(this.onPath(u,from,direction,length,cast.area)){
+            if(code==='AUim')u.stun=Math.max(u.stun,duration);
+            if(code==='A04C')u.chill=duration;
+            deal(u,code==='AUim'?c:a);
+          }
+          break;
+        }
+        case 'chain':{
+          const remaining=new Set(enemies);
+          let victim=target!;
+          for(let i=0;i<b;i++){
+            remaining.delete(victim);deal(victim,a*(1-c)**i);
+            const next=[...remaining].filter(u=>range(u,victim)<=cast.area).sort((x,y)=>range(x,victim)-range(y,victim))[0];
+            if(!next)break;
+            victim=next;
+          }
+          break;
+        }
+        case 'volley':
+          if(code==='ANfl'||code==='A02H'){for(const u of near.slice(0,b))deal(u,a);}
+          else{self();for(const u of near)deal(u,a);}
+          break;
+        case 'quake':self();for(const u of around()){
+          if(code==='AHtc')u.chill=duration;else u.stun=Math.max(u.stun,duration);
+          deal(u,a);
+        }break;
+        case 'nova':for(const u of around()){u.chill=duration;deal(u,b+(u===target?a:0));}break;
+        case 'drain':cast.area=reach;pulse(duration,1,a,{drain:target!});break;
+        case 'stun':target!.stun=Math.max(target!.stun,duration);if(a)deal(target!,a);break;
+        default:throw new Error('Unhandled skill '+code);
       }
-      case 'AEsf':{
-        const r=source.skills.AEsf.ranks[index]!;
-        this.pulses.push({point:this.player,area:r.Area,damage:r.DataA,every:r.DataB,left:r.Dur/r.DataB,next:r.DataB});break;
-      }
-      case 'A010':h.cooldowns.clear();h.frenzy=source.skills.A010.ranks[0].Dur;break;
-      case 'A02Y':h.shield=source.skills.A02Y.ranks[0].DataA;break;
-      default:return g.notice(skill.name+' · Chờ dữ liệu '+(code==='A003'?'BHtb':'W3A'));
     }
     this.focus=undefined;
-    this.flashCast(code==='A00M'?0x47ff96:h.id==='Hpal'?0xffbb43:0x52dcff);
-    h.cooldowns.set(code,v.Cool);h.spent+=v.Cost;this.player.attack=1;
+    this.flashCast(skill.color);
+    if(this.casts.length>=40)this.casts.shift();
+    this.casts.push(cast);
+    h.cooldowns.set(code,v.Cool);h.spent+=v.Cost;this.player.attack=1;h.revealed=2;
     g.notice(skill.name);
+  }
+  private onPath(u:Unit,from:Point,direction:Point,length:number,width:number){
+    const x=u.x-from.x,z=u.z-from.z,dot=x*direction.x+z*direction.z;
+    return dot>=0&&dot<=length&&Math.abs(x*direction.z-z*direction.x)*unitsPerMetre<=width+u.row.collision;
   }
   private allyTurn(u:Unit){
     if(u.code==='ohwd'){
-      if(range(this.player,u)<=500)this.hero.wounds=Math.max(0,this.hero.wounds-.02*this.power.hp*dt);
+      const aura=summonSpells.Aoar;
+      if(range(this.player,u)<=aura.Area)this.hero.wounds=Math.max(0,this.hero.wounds-aura.DataA*this.power.hp*dt);
       return;
     }
     const reach=u.row.rangeN1;
     if(reach===undefined)return;
+    const squad=this.order==='auto'?[]:this.squad;
+    const slot=squad.indexOf(u),controlled=slot>=0;
+    let anchor=controlled?(this.order==='follow'?this.player:this.order==='move'?this.destination:undefined):undefined;
+    if(anchor&&squad.length>1){
+      const columns=Math.min(5,squad.length);
+      const left=clamp(anchor.x-(columns-1)*.6,this.bounds.left,this.bounds.right-(columns-1)*1.2);
+      anchor={x:left+slot%columns*1.2,z:anchor.z+Math.floor(slot/columns)*(anchor.z>0?-1:1)};
+    }
+    if(anchor&&range(u,anchor)>(this.order==='follow'?120:32)){
+      u.yaw=turn(u,anchor);this.move(u,anchor);return;
+    }
     let target:Unit|undefined,best=Infinity;
     for(const enemy of this.units){
-      if(enemy.ally||!enemy.hp||enemy.structure)continue;
-      if(u.zone==='home'?!(enemy.zone==='home'||enemy.zone.startsWith('lane')):enemy.zone!==u.zone)continue;
+      if(enemy.ally||!enemy.hp)continue;
+      if(controlled&&this.priority){
+        if(enemy!==this.priority)continue;
+      }else if(enemy.structure)continue;
+      if(!shared(u.zone,enemy.zone))continue;
       const d=edgeDistance(u,enemy,u.row.collision,enemy.row.collision);
       // Castle has no acquire field in the SLK. It defends only within attack range.
-      if(u.row.acquire!==undefined&&!within(d,u.row.acquire))continue;
+      if(!(controlled&&this.priority)&&u.row.acquire!==undefined&&!within(d,u.row.acquire))continue;
       if(d<best){target=enemy;best=d;}
     }
+    const chase=!controlled||this.order==='attack';
+    if(u.pet&&this.petSkills.cast(u,target,chase,controlled&&!!this.priority))return;
     if(!target)return;
+    if(u.code==='pet:trap'){
+      if(best<=150){
+        this.petSkills.signal(u,'A01W',u);
+        for(const enemy of this.units)if(!enemy.ally&&!enemy.structure&&shared(enemy.zone,u.zone)&&range(enemy,u)<=250)
+          this.hit(enemy,spells.A01W.ranks[0].DataB+u.bonus,'Spells',u,u.owner?{caster:u.owner}:undefined);
+        u.hp=0;
+      }
+      return;
+    }
     u.yaw=turn(u,target);
     if(!within(best,reach)){
-      if(!u.structure)this.move(u,target);
+      if(!u.structure&&chase)this.move(u,target);
     }else if(u.cd<=0){
       u.attack=1;u.cd+=u.row.cool1!;
-      const base=this.roll(u.row)+u.bonus;
+      let base=(this.roll(u.row)+u.bonus)*(u.innerFire?1+summonSpells.ACif.DataA:1);
+      if(u.pet&&!target.structure)base=this.petSkills.onHit(u,target,base);
       if(u===this.castle||u.code==='Hmbr'){
         this.applyHit(target,damage(base,attacks[u.row.atkType1!]!,defenses[target.row.defType]!,target.armor),false,u);
         if(!target.hp&&target.level)this.game.gainXp(target.level,!!target.row.STR);
-      }else this.hit(target,base,attacks[u.row.atkType1!]!,u);
+      }else this.hit(target,base,attacks[u.row.atkType1!]!,u,u.owner?{caster:u.owner}:undefined);
     }
   }
   private move(u:Unit,goal:Point){
-    if(!speed(u))return;
+    if(!speed(u)||u.rooted>0)return;
     const d=range(u,goal)/unitsPerMetre;
     if(d<=0)return;
-    const t=Math.min(1,speed(u)*(u.ethereal>0?.5:1)*dt/d);
+    const t=Math.min(1,speed(u)*(u.ethereal>0?.5:1)*this.tempo(u)*dt/d);
     u.x+=(goal.x-u.x)*t;u.z+=(goal.z-u.z)*t;u.moving=true;
+  }
+  frostAura(u:Unit){
+    const frost=this.hero.id==='Hjai'&&this.hero.alive&&this.point(u)?this.hero.ability('A02O'):undefined;
+    return frost&&!u.structure&&!u.ally&&this.gap(u)<=(frost.Area??600)?frost.DataA??0:0;
+  }
+  private tempo(u:Unit){
+    if(u.ally||u.structure)return 1;
+    return Math.min(u.chill>0?.55:1,u.tornadoSlow?1+summonSpells.Aasl.DataA:1,1+this.frostAura(u));
   }
   private enemyTurn(u:Unit){
     if(u.structure&&this.game.time<200||u.code==='unpl'||!u.row.cool1)return;
@@ -307,8 +665,8 @@ export class Battle {
     if(reach===undefined||acquire===undefined)return;
     const gap=this.gap(u);
     const present=this.point(u)&&this.hero.alive;
-    const seesHero=present&&within(gap,acquire);
-    if(u.code==='Nmag'&&present){
+    const seesHero=present&&!this.hero.veiled&&within(gap,acquire);
+    if(u.code==='Nmag'&&present&&!u.silence){
       const r=source.rain;
       this.rainCooldown-=dt;
       if(gap<=r.Rng2&&this.rainCooldown<=0&&this.bossMana>=r.Cost2){
@@ -318,25 +676,46 @@ export class Battle {
         g.notice('Mưa lửa · Rời khỏi vùng đỏ');
       }
     }
-    if(!seesHero){
+    let victim:Unit|undefined;
+    let distance=seesHero?gap:Infinity;
+    for(const ally of this.units){
+      if(!ally.ally||ally.hp<=0||ally.code==='pet:light'||ally.code==='pet:trap'||ally.pet?.hidden||ally.pet?.invulnerable)continue;
+      if(!shared(ally.zone,u.zone))continue;
+      const d=edgeDistance(u,ally,u.row.collision,ally.row.collision);
+      if(d<distance&&within(d,acquire)){victim=ally;distance=d;}
+    }
+    if(!victim&&!seesHero){
       if(u.structure)return;
       // Arena waves advance to the entrance until they detect the hero.
-      if(arena){if(present)this.move(u,{x:0,z:0});return;}
+      if(arena){if(present)this.move(u,u.zone==='special'?world.arenas[g.side!.id]!:u.zone==='boss'?world.boss:world.castle);return;}
     }
-    const goal=seesHero?player:this.castle;
+    const goal=victim??(seesHero?player:this.castle);
     u.yaw=turn(u,goal);
-    const distance=seesHero?gap:edgeDistance(u,this.castle,u.row.collision,this.castle.row.collision);
     if(!within(distance,reach)||!within(distance,acquire)){
       this.move(u,goal);
       return;
     }
     if(u.cd>0||u.ethereal>0)return;
-    const kind=attacks[u.row.atkType1!]!,raw=this.roll(u.row)+u.bonus;
+    const kind=attacks[u.row.atkType1!]!,raw=(this.roll(u.row)+u.bonus)*(u.weakened?1-u.reduction:1);
     u.attack=1;u.cd+=u.row.cool1;
-    if(seesHero){
+    if(victim&&victim!==this.castle){
+      if(victim.pet?.evasion&&this.rng.float()<victim.pet.evasion)return;
+      const armor=victim.armor+(victim.innerFire?summonSpells.ACif.DataB:0);
+      this.applyHit(victim,damage(raw,kind,defenses[victim.row.defType]!,armor),false,u);
+    }else if(!victim&&seesHero){
       const p=this.power;
-      if(g.invulnerable||this.rng.float()<p.evasion)return;
-      this.hero.wounds+=damage(raw,kind,'Hero',p.armor);
+      const h=this.hero;
+      if(g.invulnerable)return;
+      if(h.guard||this.rng.float()<p.evasion){this.defense={caster:h.id,blocked:!!h.guard};return;}
+      const resist=h.ability('A04W')??h.ability('A03D')??h.ability('A01H');
+      if(kind==='Magic'&&(h.form?.code==='AHav'||h.ability('A027'))){this.defense={caster:h.id,blocked:true};return;}
+      const factor=(resist?.DataB??1)*(u.row.weapTp1==='normal'?1:h.ability('A02C')?.DataA??1);
+      h.wounds+=damage(raw,kind,'Hero',p.armor)*factor;
+      if(h.shield&&(h.id==='Hamg'||h.id==='Ulic'))u.chill=5;
+      if(u.row.weapTp1==='normal'){
+        const skill=h.skills.find((s,i)=>(s.code==='AEah'||s.code==='AUts'||s.code==='A01H')&&h.rank(i));
+        if(skill)this.hit(u,raw*(h.ability(skill.code)?.DataA??0),'Spells',undefined,{caster:h.id,skill});
+      }
       player.hurt=1;
       if(this.hero.wounds>=p.hp)g.death();
     }else if(this.rescue<=0){
@@ -350,22 +729,74 @@ export class Battle {
     }
   }
   private magic(){
+    const h=this.hero;
+    if((h.auraTimer-=dt)<=0){
+      h.auraTimer+=1;
+      for(const [i,skill] of h.skills.entries()){
+        const n=h.rank(i);
+        if(!n)continue;
+        if(skill.code==='A02A'){
+          const r=skill.ranks[n-1]!;
+          const targets=this.visible().filter(u=>!u.ally&&!u.structure&&this.gap(u)<=(r.Area??600));
+          for(const u of targets.slice(0,r.DataC))this.hit(u,r.DataA??0,'Spells',undefined,{skill,caster:h.id});
+        }
+        if(skill.kind!=='spin'||(!skill.passive&&h.immolation!==skill.code))continue;
+        const r=helper(skill.code,n)??skill.ranks[n-1]!;
+        const cost=skill.passive?0:r.DataB??0;
+        if(this.mp<cost){h.immolation='';continue;}
+        h.spent+=cost;
+        this.pulses.push({caster:h.id,skill,point:{x:this.player.x,z:this.player.z},area:r.Area??200,
+          damage:r.DataA??0,every:1,left:1,next:0,follow:true});
+      }
+    }
     for(const pulse of this.pulses){
+      // Ground effects keep their original caster. Channels cannot attach
+      // themselves to the reserve hero when the player switches mid-cast.
+      if(pulse.follow||pulse.drain){
+        if(pulse.caster!==this.hero.id||!this.hero.alive){pulse.left=0;continue;}
+        if(pulse.follow){pulse.point.x=this.player.x;pulse.point.z=this.player.z;}
+        if(pulse.drain&&(!this.enemy(pulse.drain)||this.gap(pulse.drain)>pulse.area)){pulse.left=0;continue;}
+      }
       if((pulse.next-=dt)>0)continue;
       pulse.next+=pulse.every;pulse.left--;
       if(pulse.hostile){
         const g=this.game;
         if(g.bossDead){pulse.left=0;continue;}
-        if(g.invulnerable||g.antiMagic||g.gear.has('nspi')||range(this.player,pulse.point)>pulse.area)continue;
+        if(g.invulnerable||h.guard||h.form?.code==='AHav'||h.ability('A027')||g.antiMagic||g.gear.has('nspi')||range(this.player,pulse.point)>pulse.area)continue;
         const shield=g.gear.slots.find(item=>item?.code==='spsh'&&!item.cooldown);
         if(shield){shield.cooldown=40;continue;}
-        this.hero.wounds+=damage(pulse.damage,'Spells','Hero',this.power.armor);
+        h.wounds+=damage(pulse.damage,'Spells','Hero',this.power.armor)*(h.ability('A02K')?.5:1);
         this.player.hurt=1;
         if(this.hp<=0)g.death();
         continue;
       }
-      const targets=this.visible().filter(u=>!u.ally&&!u.structure&&range(pulse.point,u)<=pulse.area);
-      for(const u of targets)this.hit(u,Math.min(pulse.damage,(pulse.limit??Infinity)/targets.length),'Spells');
+      if(pulse.drain){
+        const hp=pulse.drain.hp;
+        const taken=Math.min(hp,this.hit(pulse.drain,pulse.damage,'Spells',undefined,pulse));
+        h.wounds=Math.max(0,h.wounds-taken);
+        const lost=Math.min(pulse.drain.mana,pulse.damage);
+        pulse.drain.mana-=lost;h.spent=Math.max(0,h.spent-lost);
+        continue;
+      }
+      if(pulse.victim){
+        if(this.enemy(pulse.victim))this.hit(pulse.victim,pulse.damage,'Spells',undefined,pulse);
+        else pulse.left=0;
+        continue;
+      }
+      if(pulse.skill?.code==='A00X'&&pulse.caster&&this.game.summons.length<32){
+        const angle=pulse.left*2.4;
+        this.game.summons.push({code:'pet:infernal',unitId:summonedUnit('A00C',1)!,owner:pulse.caster,left:spells.A00C.ranks[0].DataB*10,
+          ...this.confine(pulse.point.x+2*Math.cos(angle),pulse.point.z+2*Math.sin(angle))});
+      }
+      const targets=this.visible().filter(u=>!u.ally&&!u.structure&&(pulse.direction?
+        this.onPath(u,pulse.point,pulse.direction,16,pulse.area):range(pulse.point,u)<=pulse.area));
+      for(const u of targets){
+        if(pulse.stun)u.stun=Math.max(u.stun,pulse.stun);
+        if(pulse.skill?.code==='AOeq')u.chill=2;
+        const amount=pulse.percent?u.max*pulse.damage:Math.min(pulse.damage,(pulse.limit??Infinity)/targets.length);
+        const hp=u.hp,hit=this.hit(u,amount,'Spells',undefined,pulse);
+        if(pulse.skill?.code==='AUls'||pulse.skill?.code==='A03G')h.wounds=Math.max(0,h.wounds-Math.min(hp,hit)*.2);
+      }
     }
     if(this.pulses.length)this.pulses=this.pulses.filter(p=>p.left>0);
     if(this.game.gear.has('clfm')&&(this.flame-=dt)<=0){
@@ -380,9 +811,19 @@ export class Battle {
     this.flash=Math.max(0,this.flash-dt);g.advance(dt);
     if(this.version!==g.positionVersion){
       this.version=g.positionVersion;
-      this.pulses=[];this.fire=0;this.focus=undefined;
+      this.pulses=[];this.fire=0;this.focus=this.selected=undefined;
+      this.casts.length=0;this.effects.length=0;this.defense=undefined;this.flash=0;
+      this.summonCasts.length=0;this.petSkills.reset();
       const restore=oldSide&&!g.side&&this.hero.alive;
-      h.x=restore?this.save.x:0;h.z=restore?this.save.z:0;h.yaw=0;
+      if(g.side&&!oldSide)this.save={x:h.x,z:h.z};
+      const center=g.side?world.arenas[g.side.id]!:undefined;
+      const road=world.roads[g.lane]!.spawn;
+      const spawn=restore?this.save:center?{x:center.x,z:center.z+6}:
+        g.stage==='boss'?{x:world.boss.x,z:world.boss.z+10}:
+        g.stage==='lane'&&this.oldStage==='lane'&&this.lastRoad!==g.lane?{x:road.x*.4,z:5+(road.z-5)*.4}:
+        g.stage!==this.oldStage&&g.stage!=='final'?h:{x:0,z:0};
+      h.x=spawn.x;h.z=spawn.z;h.yaw=0;
+      this.lastRoad=g.lane;
     }
     this.populate();
     const p=this.power;
@@ -391,14 +832,23 @@ export class Battle {
     if(!g.locked&&this.hp<=0)g.death();
     if(!g.locked){
       const hero=this.hero;
-      hero.wounds=Math.max(0,hero.wounds-dt*p.regen);
+      hero.innerFire=Math.max(0,hero.innerFire-dt);
+      hero.wounds=Math.max(0,hero.wounds-dt*p.regen-Math.min(dt,hero.regenTime)*hero.healing);
+      hero.wind=Math.max(0,hero.wind-dt);hero.guard=Math.max(0,hero.guard-dt);
+      if(hero.form&&(hero.form.left-=dt)<=0){
+        hero.form=undefined;
+        hero.wounds=Math.min(hero.wounds,this.power.hp-1);
+      }
+      hero.regenTime=Math.max(0,hero.regenTime-dt);hero.boost=Math.max(0,hero.boost-dt);
+      hero.revealed=Math.max(0,hero.revealed-dt);
       hero.spent=Math.max(0,hero.spent-dt*p.manaRegen);
       hero.shield=Math.max(0,hero.shield-dt);hero.frenzy=Math.max(0,hero.frenzy-dt);
       for(const [k,v] of hero.cooldowns)hero.cooldowns.set(k,Math.max(0,v-dt));
       const velocity=p.speed/unitsPerMetre*dt/Math.max(1,Math.hypot(dx,dz));
       const cos=Math.cos(h.yaw),sin=Math.sin(h.yaw);
       let vx=(dx*cos+dz*sin)*velocity,vz=(dz*cos-dx*sin)*velocity;
-      const u=held&&!dx&&!dz?this.target(this.weapon.acquire):undefined;
+      const selected=this.selectedTarget;
+      const u=held&&!dx&&!dz?selected??this.target(this.weapon.acquire):undefined;
       if(u&&(!u.structure||g.time>=200)){
         this.pursuit=u;
         const gap=this.gap(u);
@@ -407,20 +857,27 @@ export class Battle {
           vx=(u.x-h.x)*advance;vz=(u.z-h.z)*advance;
         }
       }
-      h.x=clamp(h.x+vx,-4.35,4.35);
-      h.z=clamp(h.z+vz,-30,3.2);
+      Object.assign(h,this.confine(h.x+vx,h.z+vz));
+      if(g.stage==='lane'&&!g.side&&h.moving){
+        let nearest=world.distance(h,world.castle);
+        world.roads.forEach((r,i)=>{
+          const d=world.distance(h,r.spawn);
+          if(g.lanes[i]!.gates&&d<nearest){g.lane=this.lastRoad=i;nearest=d;}
+        });
+      }
       h.moving=!!(vx||vz);
-      if(g.portal&&h.z<=-29&&Math.abs(h.x)<2){g.cross();return;}
-      if(g.rune&&this.zone.startsWith('lane')&&Math.hypot(h.x+2.7,h.z+4)<1.2)g.takeRune();
+      if(g.portal&&world.distance(h,this.portal)<2){g.cross();return;}
+      if(g.rune&&this.zone.startsWith('lane')&&world.distance(h,world.rune)<1.2)g.takeRune();
       this.fire=Math.max(0,this.fire-dt);
       if(!this.fire)this.focus=undefined;
-      if(held)this.strike();
+      if(held&&(!selected||within(this.gap(selected),this.weapon.attack)))this.strike(selected);
       this.magic();
     }
     if(this.rescue>0){
       this.rescue-=dt;
       if(this.rescue<=0)this.units=this.units.filter(u=>u.code!=='Hmbr'||!u.ally);
     }
+    this.petSkills.tick(dt);
     for(const u of this.units){
       if(!u.hp||g.ended)continue;
       if(u.zone==='special'?g.locked:g.pausedField)continue;
@@ -428,7 +885,16 @@ export class Battle {
       if(g.stage==='boss'&&(u.zone!=='boss'||g.phaseTime<140))continue;
       if(u.zone==='survival'&&g.stage!=='survival')continue;
       u.hurt=Math.max(0,u.hurt-dt*4);u.attack=Math.max(0,u.attack-dt*3);
-      u.cd=Math.max(0,u.cd-dt);u.moving=false;
+      u.moving=false;
+      if(u.pet)this.petSkills.advance(u,dt);
+      if(u.innerFire)u.innerFire=Math.max(0,u.innerFire-dt);
+      if(u.faerieFire)u.faerieFire=Math.max(0,u.faerieFire-dt);
+      if(u.tornadoSlow)u.tornadoSlow=Math.max(0,u.tornadoSlow-dt);
+      u.chill=Math.max(0,u.chill-dt);
+      u.morph=Math.max(0,u.morph-dt);u.silence=Math.max(0,u.silence-dt);
+      u.weakened=Math.max(0,u.weakened-dt);u.rooted=Math.max(0,u.rooted-dt);
+      if(u.stun>0){u.stun=Math.max(0,u.stun-dt);continue;}
+      u.cd=Math.max(0,u.cd-dt*this.tempo(u));
       u.ethereal=Math.max(0,u.ethereal-dt);u.marked=Math.max(0,u.marked-dt);
       if(u.ally)this.allyTurn(u);else this.enemyTurn(u);
     }
