@@ -131,6 +131,7 @@ try{
     b.game.advance(35);b.step(0,0,false);
     b.game.dual.levelEvent(level);b.hero.increase(1000);
     b.castle.cd=999;
+    b.guards.forEach(t=>t.hp=0);
     for(const [i,u] of b.visible().filter(u=>!u.structure).entries()){
       u.x=i*.3;u.z=-2;u.hp=u.max=100000;u.mana=1000;u.cd=999;
     }

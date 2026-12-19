@@ -8,7 +8,7 @@ const summonLabels:Record<string,string>={
   A00D:'Blink',Awrs:'War Stomp',ACif:'Inner Fire',ACd2:'Abolish Magic',ACff:'Faerie Fire',
   Ambd:'Mana Burn',Avng:'Spirit of Vengeance',Abu2:'Burrow',Abu3:'Burrow',A01Q:'Burrow'
 };
-const damageText=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1});
+const damageText=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0});
 // World-space anchors above the models, including small ground summons and
 // the three differently scaled ranks of Water Elemental.
 const summonHeights:Record<string,number>={
@@ -94,7 +94,7 @@ export function enemyHud(root:HTMLElement){
     }
     let count=0;
     for(const u of units){
-      if(u.ally&&!u.summon)continue;
+      if(u.ally&&!u.summon&&u.code!=='guardTower')continue;
       const depth=project(u);
       if(!depth)continue;
       let bar=bars[count++];
@@ -104,6 +104,10 @@ export function enemyHud(root:HTMLElement){
       }
       bar.hidden=false;
       bar.classList.toggle('summon',u.summon);
+      bar.classList.toggle('guard',u.code==='guardTower');
+      const left=u.lifetime?.left;
+      const remaining=left&&Number.isFinite(left)?Math.ceil(left/10)+'s':'';
+      if(bar.dataset.remaining!==remaining)bar.dataset.remaining=remaining;
       bar.classList.toggle('focused',target===u);
       bar.classList.toggle('selected',selected===u);
       const pet=u.pet;

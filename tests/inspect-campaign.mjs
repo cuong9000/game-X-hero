@@ -146,6 +146,7 @@ try {
         const u=b.visible().find(u=>u.code==='ugho');
         b.units=b.units.filter(v=>v.structure||v===u);
         b.castle.cd=120;
+        b.guards.forEach(t=>t.cd=120);
         u.row={...u.row,spd:0};
         u.x=0;u.z=-(400+u.row.collision+b.weapon.radius)/50;
       });
@@ -214,6 +215,7 @@ try {
         const enemy=b.visible().find(u=>u.code==='ugho');
         b.units=b.units.filter(u=>u.structure||u===enemy);
         b.castle.cd=120;
+        b.guards.forEach(t=>t.cd=120);
         enemy.row={...enemy.row,spd:0};
         enemy.x=0;enemy.z=-(400+enemy.row.collision+b.weapon.radius)/50;
       });

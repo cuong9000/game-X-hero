@@ -16,6 +16,7 @@ try{
     assert.equal(water.hp,water.row.HP);
     match.units=match.units.filter(u=>u.structure||u===near||u===far);
     match.castle.cd=999;
+    match.guards.forEach(t=>t.cd=999);
     Object.assign(near,{x:1,z:-2,hp:5000,max:5000,stun:40});
     Object.assign(far,{x:3,z:-6,hp:5000,max:5000,stun:40});
     match.selectTarget(far);
@@ -46,6 +47,30 @@ try{
   console.log('PASS difficulty scales monsters only, selected target persists for attacks and spells and clears on death');
   const {roads,castle,boss,ice,distance}=await server.ssrLoadModule('/src/world.ts');
   const field=new Battle();
+  const siege=new Battle();
+  assert.equal(siege.guards.length,8);
+  for(const tower of siege.guards)assert(Math.abs(distance(tower,siege.castle)-5.84)<1e-6);
+  siege.game.advance(35);siege.step(0,0,false);
+  const raider=siege.units.find(u=>u.code==='ugho');
+  siege.player.x=80;
+  Object.assign(raider,{x:0,z:5,cd:0});
+  siege.enemyTurn(raider);
+  assert.equal(siege.castle.hp,siege.castle.max);
+  assert(raider.moving);
+  const last=siege.guards[7];
+  siege.guards.slice(0,7).forEach(t=>t.hp=0);
+  Object.assign(raider,{x:last.x,z:last.z,cd:0});
+  siege.enemyTurn(raider);
+  assert(last.hp<last.max);
+  siege.allyTurn(last);
+  assert(raider.hp<raider.max);
+  Object.assign(raider,{x:0,z:5,cd:0});
+  siege.enemyTurn(raider);
+  assert.equal(siege.castle.hp,siege.castle.max);
+  last.hp=0;
+  siege.enemyTurn(raider);
+  assert(siege.castle.hp<siege.castle.max);
+  console.log('PASS gate towers defend and protect castle until the last tower falls');
   assert.equal(roads.length,8);
   assert.deepEqual(castle,{x:0,z:5});
   assert.equal(boss.x,-.07);
@@ -123,6 +148,8 @@ try{
     const unit=battle.visible().find(u=>!u.structure&&!u.ally);
     battle.units=battle.units.filter(u=>u.structure||u===unit);
     battle.castle.cd=100;
+    // Isolate weapon range from the guards now standing next to the hero.
+    battle.guards.forEach(t=>t.hp=0);
     unit.row={...unit.row,spd:0};
     unit.x=0;unit.z=-(distance+battle.weapon.radius+unit.row.collision)/50;
     return [battle,unit];

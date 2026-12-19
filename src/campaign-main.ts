@@ -16,7 +16,6 @@ export async function bootCampaign(){
   const canvas=$('viewport') as HTMLCanvasElement;
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   document.body.classList.add('campaign');
-  document.title='X-HERO · Chọn tướng';
   $('hud').hidden=true;
   const {pair,difficulty}=await selectPair(renderer);
   $('hud').hidden=false;
@@ -65,7 +64,6 @@ export async function bootCampaign(){
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let selected:Battle['units'][number]|undefined;
   let drag=0;
-  document.title='X-HERO · Chiến dịch Hero kép';
   function clear(){
     selected=undefined;
     fingers.clear();pinch=0;
@@ -241,11 +239,11 @@ export async function bootCampaign(){
     art.render({hero:{...h,yaw:battle.facing+(spinning?time*12:0),veiled:champion.veiled,empowered:!!champion.form},
       active:champion.model,room:g.room,portal:g.portal,gate:battle.portal,units:renderUnits,time,camera:camera.position});
     fx.update(battle,art.muzzle,time);
-    battle.casts.length=0;
     battle.summonCasts.length=0;
     if(battle.effects.length)ui.audio.play(battle.effects[0]!.spell?'counter':'hit');
     battle.effects.length=0;
     ui.update();
+    battle.casts.length=0;
     light.begin(overview||reducedMotion.matches);
     renderer.render(scene,camera);
     light.end();

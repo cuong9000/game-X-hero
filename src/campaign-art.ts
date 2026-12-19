@@ -17,6 +17,7 @@ const buildings=new Set(['uzg1','unpl','ndt2','hcas','I00A']);
 const large=new Set(['uabo','ufro','otau','okod','echm','emtg','hkni','nmyr','nchr','odkt','ncnk','nrvi','ntkc','nogl']);
 const tints=[0xe5f7ff,0xffbd89,0xdba5ff,0x8adeec,0xebdfb5,0xb9e7bc,0xf7a0a8];
 function kindOf(code:string){
+  if(code==='guardTower')return 'ndt2';
   if(code.startsWith('pet:'))return code;
   if(code==='hwat'||code==='hwt2'||code==='hwt3')return 'hwat';
   if(code==='hfoo'||monsters.has(code)||buildings.has(code)||Object.hasOwn(names,code))return code;

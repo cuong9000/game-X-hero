@@ -14,7 +14,7 @@ try{
     const response=await route.fetch();
     await route.fulfill({response,body:(await response.text()).replace('new Battle(pair, difficulty)','(window.b = new Battle(pair, difficulty))')});
   });
-  await page.goto(process.argv[2]??'http://127.0.0.1:4194/?campaign');
+  await page.goto(process.argv[2]??'http://127.0.0.1:4194/');
   await page.waitForSelector('#draft-difficulty:modal');
   for(const [width,height] of [[1366,768],[360,720],[568,320],[844,390]]){
     await page.setViewportSize({width,height});
@@ -59,10 +59,21 @@ try{
   await page.tap('[data-act=learn0]');
   await page.tap('#cp-close');
   await page.waitForSelector('#cp-learn b',{state:'hidden'});
+  await page.evaluate(()=>{
+    const btn=document.querySelector('#cp-spells [data-skill=AOwk]');
+    window.flashes=[];
+    btn.animate=(frames,options)=>{
+      window.flashes.push(options.duration);
+      return Element.prototype.animate.call(btn,frames,options);
+    };
+  });
   await page.tap('#cp-spells [data-skill=AOwk]');
   await page.waitForSelector('[data-buff=AOwk]');
   await page.waitForTimeout(750);
   await page.screenshot({path:dir+'/wind.png'});
+  await page.evaluate(()=>b.hero.cooldowns.set('AOwk',.15));
+  await page.waitForFunction(()=>window.flashes.length>=2,null,{timeout:5000});
+  assert.deepEqual(await page.evaluate(()=>window.flashes),[480,800]);
   await page.evaluate(()=>{
     const g=b.game,h=g.dual.reserve;
     g.dual.levelEvent(20);b.hero.increase(500);
@@ -71,7 +82,10 @@ try{
     h.wounds=p.hp*.5;h.spent=p.mana*.75;
     g.summons.push({code:'hwat',left:600});
   });
-  await page.waitForSelector('#field-radar section:visible');
+  await page.waitForSelector('#cp-orders:visible');
+  await page.waitForSelector('.cp-hp.summon[data-remaining$="s"]:visible');
+  await page.tap('#cp-orders [data-mode=hold]');
+  assert.equal(await page.evaluate(()=>b.order),'hold');
   await page.waitForSelector('[data-buff=pams]');
   const ratio=key=>page.locator('.reserve-'+key).evaluate(n=>parseFloat(n.style.getPropertyValue('--progress')));
   assert(Math.abs(await ratio('life')-50)<5);
@@ -83,7 +97,7 @@ try{
     await page.screenshot({path:dir+'/'+width+'.png'});
     const problems=await page.evaluate(()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect();
-      const controls=['#field-radar','#field-radar section','#cp-swap','#cp-kills','#cp-goal','#cp-castle',
+      const controls=['#field-radar','#cp-orders','#cp-swap','#cp-kills','#cp-goal','#cp-castle',
         '#cp-tabs','#cp-stick','#cp-wallet','.cp-profile','#cp-buffs','#cp-learn','#cp-fire',
         ...Array.from({length:6},(_,i)=>'#cp-spells button:nth-child('+(i+1)+')')];
       const problems=[];

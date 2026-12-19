@@ -4,7 +4,7 @@ const {chromium}=require(process.env.XHERO_CHROMIUM_PATH?'playwright-core':'play
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {manual,catalog,spells,upgrades} from '../src/hero-catalog.ts';
-const url=process.argv[2]||'http://127.0.0.1:4194/?campaign';
+const url=process.argv[2]||'http://127.0.0.1:4194/';
 const dev=url.includes('4194');
 const runId=(dev?'skills-':'skills-prod-')+Date.now(),dir='artifacts/'+runId+'/';
 console.log(dir);

@@ -9,7 +9,7 @@ export function fieldTools(hud:HTMLElement,b:Battle){
   const g=b.game;
   const bar=document.createElement('div'),box=document.createElement('div');
   bar.id='field-bag';box.id='field-radar';
-  box.innerHTML='<canvas width="300" height="300" aria-label="Bản đồ khu vực"></canvas><div id="field-stage"></div><section hidden></section>';
+  box.innerHTML='<canvas width="300" height="300" aria-label="Bản đồ khu vực"></canvas><div id="field-stage"></div>';
   bar.setAttribute('role','group');
   bar.setAttribute('aria-label','Hòm đồ');
   hud.querySelector('.cp-profile')!.append(bar);
@@ -19,7 +19,7 @@ export function fieldTools(hud:HTMLElement,b:Battle){
   overview.id='world-view';overview.title='Toàn cảnh'+desktopHint(' · V');overview.textContent='⛶';
   overview.setAttribute('aria-label','Toàn cảnh bản đồ');
   box.append(overview);
-  const orders=box.querySelector('section')!;
+  const orders=hud.querySelector<HTMLElement>('#cp-orders')!;
   const labels={auto:'Tự đánh',follow:'Theo',hold:'Giữ',move:'Di chuyển',attack:'Tấn công'};
   const status=document.createElement('strong');
   orders.append(status);
@@ -70,7 +70,7 @@ export function fieldTools(hud:HTMLElement,b:Battle){
     const count=b.squad.length;
     orders.hidden=!count;
     if(count){
-      const text=count+' quân · '+labels[b.order]+' · Chạm bản đồ';
+      const text=count+' quân · '+labels[b.order];
       if(status.textContent!==text)status.textContent=text;
       orders.querySelectorAll('button').forEach(btn=>btn.classList.toggle('on',btn.dataset.mode===b.order));
     }

@@ -48,6 +48,7 @@ function make(code:string,x:number,z:number,zone:string,ally=false){
   return {...pose(x,z),code,zone,row,level,hp,max:hp,armor:(row.def??0)+(str?5+.1*(bosses[code]?str:row.AGI??0):0),
     bonus:bosses[code]?str!:str?(row.Primary==='INT'?row.INT!:row.Primary==='AGI'?row.AGI!:str):0,cd:0,structure:buildings.includes(code),
     wave:0,slot:0,ally,summon:false,ethereal:0,marked:0,stun:0,morph:0,silence:0,chill:0,rooted:0,weakened:0,reduction:0,armorLoss:0,
+    lifetime:undefined as Campaign['summons'][number]|undefined,
     pet:undefined as SummonMagic|undefined,innerFire:0,faerieFire:0,tornadoSlow:0,
     mana:row.manaN??10*(row.INT??0),owner:undefined as Id|undefined,yaw:Math.PI,charges:code==='Nmag'?3:0};
 }
@@ -67,7 +68,15 @@ export class Battle {
   rng=new SeededRng(333);
   player=pose(0,0);
   castle=make('hcas',world.castle.x,world.castle.z,'home',true);
-  units:Unit[]=[this.castle];
+  readonly guards=world.roads.map(({base})=>{
+    const angle=turn(this.castle,base);
+    const radius=(this.castle.row.collision+source.units.uzg1.collision)/unitsPerMetre;
+    const tower=make('uzg1',this.castle.x-radius*Math.sin(angle),this.castle.z-radius*Math.cos(angle),'home',true);
+    tower.code='guardTower';
+    tower.row={...tower.row,rangeN1:600,dmgplus1:65};
+    return tower;
+  });
+  units:Unit[]=[this.castle,...this.guards];
   effects:(Origin & {x:number,z:number,amount:number,spell:boolean,unit:Unit,attacker:Unit|undefined})[]=[];
   casts:Cast[]=[];
   monstersKilled=0;
@@ -292,7 +301,7 @@ export class Battle {
       if(s.parent&&!g.summons.includes(s.parent)){s.left=0;continue;}
       const u=this.spawn(s.code,s.x??this.player.x+1,s.z??this.player.z-1,this.zone,true);
       // Item summons can have no owner, and stationary wards are outside the squad.
-      u.summon=true;u.owner=s.owner;u.bonus+=s.bonus??0;
+      u.summon=true;u.lifetime=s;u.owner=s.owner;u.bonus+=s.bonus??0;
       u.pet=summonMagic(s);
       if(u.pet)u.mana=u.pet.profile.mana;
       u.yaw=this.player.yaw;
@@ -636,7 +645,7 @@ export class Battle {
       u.attack=1;u.cd+=u.row.cool1!;
       let base=(this.roll(u.row)+u.bonus)*(u.innerFire?1+summonSpells.ACif.DataA:1);
       if(u.pet&&!target.structure)base=this.petSkills.onHit(u,target,base);
-      if(u===this.castle||u.code==='Hmbr'){
+      if(u===this.castle||u.code==='guardTower'||u.code==='Hmbr'){
         this.applyHit(target,damage(base,attacks[u.row.atkType1!]!,defenses[target.row.defType]!,target.armor),false,u);
         if(!target.hp&&target.level)this.game.gainXp(target.level,!!target.row.STR);
       }else this.hit(target,base,attacks[u.row.atkType1!]!,u,u.owner?{caster:u.owner}:undefined);
@@ -678,7 +687,14 @@ export class Battle {
     }
     let victim:Unit|undefined;
     let distance=seesHero?gap:Infinity;
+    let guard:Unit|undefined,nearest=Infinity;
+    if(shared(u.zone,this.castle.zone))for(const tower of this.guards){
+      if(tower.hp<=0)continue;
+      const d=range(u,tower);
+      if(d<nearest){guard=tower;nearest=d;}
+    }
     for(const ally of this.units){
+      if(ally===this.castle&&guard)continue;
       if(!ally.ally||ally.hp<=0||ally.code==='pet:light'||ally.code==='pet:trap'||ally.pet?.hidden||ally.pet?.invulnerable)continue;
       if(!shared(ally.zone,u.zone))continue;
       const d=edgeDistance(u,ally,u.row.collision,ally.row.collision);
@@ -687,9 +703,9 @@ export class Battle {
     if(!victim&&!seesHero){
       if(u.structure)return;
       // Arena waves advance to the entrance until they detect the hero.
-      if(arena){if(present)this.move(u,u.zone==='special'?world.arenas[g.side!.id]!:u.zone==='boss'?world.boss:world.castle);return;}
+      if(arena&&!guard){if(present)this.move(u,u.zone==='special'?world.arenas[g.side!.id]!:u.zone==='boss'?world.boss:world.castle);return;}
     }
-    const goal=victim??(seesHero?player:this.castle);
+    const goal=victim??(seesHero?player:guard??this.castle);
     u.yaw=turn(u,goal);
     if(!within(distance,reach)||!within(distance,acquire)){
       this.move(u,goal);

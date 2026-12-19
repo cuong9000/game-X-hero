@@ -18,12 +18,12 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
   screen.id='draft';
   screen.innerHTML=`
     <header>
-      <a href="?" aria-label="Về màn hình chính">‹ <span>Trở về</span></a>
+      <a href="./" aria-label="Chọn lại độ khó">‹ <span>Trở về</span></a>
       <div><button id="draft-mode" aria-haspopup="dialog"></button><h1>Chọn tướng</h1></div>
       <button id="draft-view" aria-label="Danh sách tướng" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M0 0h7v7H0zm11 0h7v7h-7zM0 11h7v7H0zm11 0h7v7h-7z"/></svg><span>Danh sách</span></button>
     </header>
     <dialog id="draft-difficulty" aria-labelledby="difficulty-title">
-      <small>CHIẾN DỊCH &nbsp; ◆ &nbsp; HERO KÉP</small>
+      <small>X-Hero</small>
       <h2 id="difficulty-title">Chọn độ khó</h2>
       <div class="difficulty-list">${(Object.keys(difficulties) as Difficulty[]).map(key=>{
         const {name,hp,color}=difficulties[key];
@@ -33,7 +33,7 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
         </button>`;
       }).join('')}</div>
       <p>Áp dụng cho quái và Boss trong suốt trận.</p>
-      <a href="?">‹ Về màn hình chính</a>
+
     </dialog>
     <section id="draft-field" aria-label="Sân chọn tướng"></section>
     <section id="draft-list" aria-label="Danh sách tướng" hidden></section>
@@ -60,7 +60,6 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
     option.onclick=()=>{
       difficulty=option.dataset.difficulty as Difficulty;
       mode.textContent='Độ khó · '+difficulties[difficulty].name+' ▾';
-      document.title='X-HERO · Chọn tướng';
       modes.close();
     };
   }
@@ -168,7 +167,6 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
   frame(0);
   renderer.setAnimationLoop(frame);
   document.getElementById('loading')!.hidden=true;
-  document.title='X-HERO · Chọn độ khó';
   modes.showModal();
   function cleanup(){
     window.removeEventListener('keydown',shortcut);

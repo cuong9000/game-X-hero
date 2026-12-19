@@ -13,14 +13,7 @@
 #field-radar strong{display:block;color:#fff}
 #field-radar button{font:inherit;padding:4px 6px}
 #field-radar #world-view{position:absolute;right:-1px;top:0;font-size:18px;line-height:1;padding:4px}
-#field-radar section{position:absolute;top:0;left:calc(100% + 6px);width:122px;background:#07141cee;border-radius:5px;padding:3px}
 @media(pointer:coarse),(max-height:630px),(orientation:portrait),(max-width:1100px){
  #field-radar{font-size:9px;padding:3px}
  #field-radar button{padding:5px 3px}
-}
-@media(orientation:portrait){
- #field-radar section{top:calc(140% + 15px);left:0;width:100%}
-}
-@media(orientation:landscape) and (max-width:850px){
- #field-radar section{width:clamp(60px,calc(29vw - 100% - 8px),122px)}
 }

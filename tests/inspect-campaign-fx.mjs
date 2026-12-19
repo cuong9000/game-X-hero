@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.XHERO_CHROMIUM_PATH?'playwright-core':'playwright');
 const runId='hero-fx-'+Date.now(),dir='artifacts/'+runId+'/';
-const url=process.argv[2]??'http://127.0.0.1:4194/?campaign';
+const url=process.argv[2]??'http://127.0.0.1:4194/';
 const beats=['launch','travel','impact','fade'];
 const modes={
   desktop:{pair:['H008','Hamg'],spells:['A03C','AHbz'],viewport:{width:1152,height:648}},

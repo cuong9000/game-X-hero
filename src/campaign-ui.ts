@@ -46,8 +46,8 @@ const attackHint=`Tấn công, giữ ${holdToAutoSeconds} giây để bật tự
 const shortcuts=[[2,'bag'],[5,'pause']] as const;
 const playerKey='xhero.campaign.playerName';
 const defaultName='Player 1';
-const money=(n:number)=>n.toLocaleString('vi-VN');
-const stat=(n:number)=>n.toLocaleString('vi-VN',{maximumFractionDigits:1});
+const money=(n:number)=>Math.round(n).toLocaleString('vi-VN');
+const stat=money;
 const button=(key:string,text:string,disabled=false)=>`<button class="cp-btn" data-act="${key}" ${disabled?'disabled':''}>${text}</button>`;
 const bar=(key:string)=>`<div class="cp-meter ${key}"><i></i><span></span></div>`;
 const route=['Necropolis','Survival 1','Đợt cuối','Boss 1','Survival 2'];
@@ -87,12 +87,13 @@ export function campaignUI(b:Battle,clear:()=>void){
         <b class="cp-count"></b><span class="cp-lock"></span>
         ${bar('reserve-life')}${bar('reserve-mana')}
       </button>
+      <section id="cp-orders" hidden></section>
+    </div>
+    <div id="cp-right">
       <button id="cp-kills" data-tab="1" title="Số quái đã hạ · Xem nhiệm vụ">
         <strong id="cp-player"></strong>
         <span>Hạ gục <b id="cp-total-kills"></b></span>
       </button>
-    </div>
-    <div id="cp-right">
       <button id="cp-castle" data-tab="0" title="Nhà chính · Bản đồ${desktopHint(' (M)')}"><b></b>${bar('wall')}</button>
       <div id="cp-tabs">${shortcuts.map(([i,key])=>`<button title="${tabs[i]}${desktopHint(' · '+commands[i])}" aria-label="${tabs[i]}" data-tab="${i}">${icon(key)}</button>`).join('')}</div>
       <button id="cp-goal" data-tab="1" aria-label="Nhiệm vụ${desktopHint(' (J)')}">
@@ -115,7 +116,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <button id="cp-fire" aria-label="${attackHint}" aria-pressed="false" aria-keyshortcuts="A"></button>
     </div>
     <dialog id="cp-panel">
-      <header><div><small>X-HERO &nbsp; / &nbsp; ${difficulties[b.difficulty].name.toUpperCase()} &nbsp; · &nbsp; HERO KÉP</small><h1></h1></div><button id="cp-close" aria-label="Tiếp tục">×</button></header>
+      <header><div><small>X-Hero &nbsp; / &nbsp; ${difficulties[b.difficulty].name.toUpperCase()}</small><h1></h1></div><button id="cp-close" aria-label="Tiếp tục">×</button></header>
       <nav>${tabs.map((t,i)=>`<button data-tab="${i}">${t}</button>`).join('')}</nav>
       <section id="cp-body"></section><div id="cp-sound"></div>
     </dialog>`;
@@ -151,7 +152,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     const meter=hud.querySelector<HTMLElement>('.cp-meter.'+key)!;
     meter.style.setProperty('--progress',(total>0?Math.max(0,Math.min(100,n/total*100)):0)+'%');
     const compact=key==='life'||key==='mana';
-    set('.'+key+' span',label??(compact?Math.ceil(n)+'/'+Math.ceil(total):money(Math.ceil(n))+' / '+money(Math.ceil(total))));
+    set('.'+key+' span',label??(compact?Math.round(n)+'/'+Math.round(total):money(n)+' / '+money(total)));
   }
   function map(){
     const [cx,cy]=source.castle;
@@ -228,7 +229,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <p>Bấm ${desktopHint('Tab hoặc ')}nút đổi tướng để chuyển giữa ${escapeText(names[b.hero.id])} và ${escapeText(names[g.dual.reserve.id])}.${desktopHint(' Dùng Q W E R S D cho kỹ năng.')}</p>
       <p>Khởi đầu với ${money(startingGold)} vàng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p>
       <p>${desktopHint('Mở bản đồ bằng M, nhiệm vụ bằng J, trang bị bằng B và thử thách bằng C. Đóng bảng bằng Esc. ')}Trận đấu tạm dừng khi mở bảng.</p>
-      <div class="cp-row">${button('back','Tiếp tục')}<a class="cp-btn" href="?campaign">Chơi lại</a><a class="cp-btn" href="?">Jaina · 12 đợt</a></div>`;
+      <div class="cp-row">${button('back','Tiếp tục')}<a class="cp-btn" href="./">Chơi lại</a></div>`;
   }
   function open(i:number){
     clear();audio.quiet();
@@ -238,7 +239,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     el('cp-sound').hidden=i!==5||g.ended;
     if(g.ended){
       panel.classList.add('cp-end');
-      body.innerHTML=`<h2>${g.stage==='lost'?'Castle đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row"><a class="cp-btn" href="?campaign">Chơi lại</a><a class="cp-btn" href="?">Jaina · 12 đợt</a></div>`;
+      body.innerHTML=`<h2>${g.stage==='lost'?'Castle đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row"><a class="cp-btn" href="./">Chơi lại</a></div>`;
     }else if(i===2)renderGear(body,g);
     else body.innerHTML=[map,missions,()=>'',side,stats,pause][i]!();
     body.scrollTop=0;
@@ -392,6 +393,15 @@ export function campaignUI(b:Battle,clear:()=>void){
     updateBuffs();
     el('cp-spells').querySelectorAll('button').forEach((btn,i)=>{
       const skill=h.skills[i]!,cd=h.cooldowns.get(skill.code)??0;
+      const casting=b.casts.some(c=>c.caster===h.id&&c.skill===skill);
+      const readyAgain=btn.dataset.cooling==='yes'&&cd<=0;
+      btn.dataset.cooling=cd>0?'yes':'no';
+      btn.classList.toggle('channeling',b.areas.some(p=>p.skill===skill&&p.left>0)||h.immolation===skill.code||h.form?.code===skill.code);
+      if(casting||readyAgain){
+        const glow=casting?'#ffcc50':'#5dffcb';
+        btn.animate([{boxShadow:'0 0 0 3px '+glow+',0 0 25px '+glow,filter:'brightness(2)'},{boxShadow:'0 0 0 10px transparent',filter:'brightness(1)'}],
+          {duration:casting?480:800,easing:'ease-out'});
+      }
       const locked=h.level<skill.reqLevel;
       const ready=i<5&&h.points>0&&h.level>=h.required(i);
       btn.classList.toggle('dim',!h.rank(i)||cd>0);
