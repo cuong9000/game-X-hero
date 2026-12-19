@@ -32,7 +32,7 @@ try{
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
   await p.route(/\/src\/campaign-main\.ts/,async route=>{
     const response=await route.fetch(),src=await response.text();
-    const body=src.replace('new Battle(pair, difficulty)','(window.b=new Battle(pair, difficulty))')
+    const body=src.replace('new Battle(pair, difficulty, random)','(window.b=new Battle(pair, difficulty, random))')
       .replace('renderer.render(scene, camera);',`renderer.render(scene, camera);
         const figure=scene.getObjectByName(b.hero.id);
         const skeleton=figure?.children.find(n=>n.isSkinnedMesh)?.skeleton;

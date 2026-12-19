@@ -1,14 +1,17 @@
 import type {WebGLRenderer} from 'three';
 import {Champion,names,type Id,type Pair} from './dual.js';
 import {abilities,heroRows,properNames,roster} from './hero-skills.js';
-import {desktopHint,escapeText,skillSummary} from './campaign-skill-icon.js';
+import {desktopHint,escapeText,skillSummary,touchUI} from './campaign-skill-icon.js';
+import {showMobileDisplay} from './mobile-display.js';
 import {heroFigure,heroIcon} from './hero-icon.js';
 import {heroCourt} from './hero-court.js';
-import {difficulties,type Difficulty} from './difficulty.js';
+import {difficulties,difficultyRules,type Difficulty,type Preset} from './difficulty.js';
 import './hero-select.css';
 
-export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty:Difficulty}>{
+export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty:Difficulty,random:boolean}>{
   let difficulty:Difficulty='normal';
+  let random=false;
+  const gold=(n:number)=>n.toLocaleString('vi-VN');
   const crests={
     easy:'M32 7 53 16 50 35Q46 48 32 57Q18 48 14 35L11 16Z M32 15V48 M20 28H44',
     normal:'M12 6 20 9 49 40 42 47 12 15Z M34 47 49 32 M46 45 55 54 M51 7 53 16 39 30 33 23Z M12 54 24 42 M15 32 30 47 M18 36 25 29 32 36 25 43Z',
@@ -25,15 +28,20 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
     <dialog id="draft-difficulty" aria-labelledby="difficulty-title">
       <small>X-Hero</small>
       <h2 id="difficulty-title">Chọn độ khó</h2>
-      <div class="difficulty-list">${(Object.keys(difficulties) as Difficulty[]).map(key=>{
-        const {name,hp,color}=difficulties[key];
+      <div class="difficulty-list">${(Object.keys(difficulties) as Preset[]).map(key=>{
+        const {name,color}=difficulties[key],r=difficultyRules(key);
         return `<button data-difficulty="${key}" style="--tone:${color}" ${key==='normal'?'autofocus':''}>
-          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="${crests[key]}"/></svg>
-          <b>${name}</b><span>${hp===100?'Máu quái gốc':(hp<100?'−':'+')+Math.abs(hp-100)+'% máu quái'}</span>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="${crests[r.extreme?'hard':r.easy?'easy':'normal']}"/></svg>
+          <b>${name}</b><span>+${r.bonus} chỉ số · ${gold(r.gold)} vàng</span>
+          <span>Lính ${r.laneSeconds}s${r.heroSeconds?' · Tướng '+r.heroSeconds+'s':' · Chuẩn bị 20s'}</span>
         </button>`;
       }).join('')}</div>
-      <p>Áp dụng cho quái và Boss trong suốt trận.</p>
-
+      <form id="draft-custom">
+        <label for="extreme-level">Extreme tùy chỉnh</label>
+        <input id="extreme-level" type="number" inputmode="numeric" min="5" max="999" step="1" required placeholder="5–999">
+        <button type="submit">Chọn</button>
+      </form>
+      <p>Từ Extreme có thêm rồng, sát thủ và sét. Cấp 5–999 giữ nhịp của Impossible 4.</p>
     </dialog>
     <section id="draft-field" aria-label="Sân chọn tướng"></section>
     <section id="draft-list" aria-label="Danh sách tướng" hidden></section>
@@ -44,7 +52,7 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
         <button id="draft-swap" aria-label="Đảo vị trí" title="Đảo vị trí"><svg width="26" height="26" viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 8H22L17 3M23 18H4L9 23"/></svg></button>
         <button aria-label="Tướng dự bị"></button>
       </section>
-      <div id="draft-action"><span role="status"></span><button disabled>Vào trận</button></div>
+      <div id="draft-action"><span role="status"></span><button disabled>Vào trận</button><button id="draft-random">Ngẫu nhiên</button></div>
     </footer>
     <dialog id="draft-book" aria-labelledby="draft-title">
       <div><h2 id="draft-title"></h2><button aria-label="Đóng">×</button></div>
@@ -56,16 +64,24 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
   const mode=get('mode');
   mode.onclick=()=>modes.showModal();
   modes.oncancel=e=>{if(!mode.textContent)e.preventDefault();};
+  function chooseMode(value:Difficulty){
+    difficulty=value;
+    mode.textContent='Độ khó · '+difficultyRules(value).name+' ▾';
+    modes.close();
+    inspect(focus);update();
+  }
+  const custom=get('custom') as HTMLFormElement;
+  custom.onsubmit=e=>{
+    e.preventDefault();
+    if(custom.reportValidity())chooseMode(custom.querySelector('input')!.valueAsNumber);
+  };
   for(const option of modes.querySelectorAll<HTMLButtonElement>('[data-difficulty]')){
-    option.onclick=()=>{
-      difficulty=option.dataset.difficulty as Difficulty;
-      mode.textContent='Độ khó · '+difficulties[difficulty].name+' ▾';
-      modes.close();
-    };
+    option.onclick=()=>chooseMode(option.dataset.difficulty as Preset);
   }
   const field=get('field'),list=get('list'),view=get('view');
   const [first,swap,second]=Array.from(get('team').querySelectorAll('button')) as [HTMLButtonElement,HTMLButtonElement,HTMLButtonElement];
   const start=get('action').querySelector('button')!;
+  const roll=get('random');
   const status=get('action').querySelector('span')!;
   const details=get('details'),book=get('book') as HTMLDialogElement;
   const pair:Id[]=[];
@@ -86,13 +102,13 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
   details.onclick=preview;
   book.querySelector('button')!.onclick=()=>book.close();
   const shortcut=(event:KeyboardEvent)=>{
-    if(modes.open||event.code!=='KeyK'||event.repeat||event.altKey||event.metaKey||event.ctrlKey)return;
+    if(modes.open||!mode.textContent||event.code!=='KeyK'||event.repeat||event.altKey||event.metaKey||event.ctrlKey)return;
     if(book.open)book.close();else preview();
   };
   window.addEventListener('keydown',shortcut);
   function inspect(id:Id){
     focus=id;
-    const {STR,AGI,INT}=new Champion(id).stats;
+    const {STR,AGI,INT}=new Champion(id,difficultyRules(difficulty).bonus).stats;
     const range=heroRows[id].rangeN1;
     details.title='Xem kỹ năng của '+names[id]+desktopHint(' · K');
     details.innerHTML=`${heroIcon(id)}<span class="draft-data"><strong>${escapeText(names[id])}</strong>
@@ -103,6 +119,7 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
     for(const b of list.children)b.classList.toggle('preview',(b as HTMLElement).dataset.id===id);
   }
   function toggle(id:Id){
+    random=false;
     const index=pair.indexOf(id);
     if(index>=0)pair.splice(index,1);
     else pair.splice(Math.min(1,pair.length),1,id);
@@ -145,9 +162,19 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
         b.dataset.slot=String(index+1);
       }
     }
-    status.textContent=['Chọn 2 tướng','Chọn thêm 1 tướng','Đã chọn 2 / 2'][pair.length]!;
+    const r=difficultyRules(difficulty);
+    status.textContent=['Chọn 2 tướng','Chọn thêm 1 tướng',gold(random?r.randomGold:r.gold)+' vàng'][pair.length]!;
+    roll.hidden=pair.length!==0;
+    start.hidden=!roll.hidden;
+    roll.title='Chọn ngẫu nhiên 2 tướng · '+gold(r.randomGold)+' vàng';
     swap.disabled=start.disabled=pair.length!==2;
   }
+  roll.onclick=()=>{
+    const pool=[...roster];
+    pair.length=0;
+    for(let i=0;i<2;i++)pair.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]!);
+    random=true;inspect(pair[0]!);update();
+  };
   swap.onclick=()=>{pair.reverse();inspect(pair[0]!);update();};
   view.onclick=()=>{
     list.hidden=!list.hidden;field.hidden=!list.hidden;
@@ -167,7 +194,8 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
   frame(0);
   renderer.setAnimationLoop(frame);
   document.getElementById('loading')!.hidden=true;
-  modes.showModal();
+  if(touchUI)showMobileDisplay(screen,modes);
+  else modes.showModal();
   function cleanup(){
     window.removeEventListener('keydown',shortcut);
     window.removeEventListener('resize',resize);window.removeEventListener('pagehide',leave);
@@ -181,7 +209,7 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
     start.onclick=()=>{
       const [a,b]=pair;
       if(!a||!b)return;
-      cleanup();resolve({pair:[a,b],difficulty});
+      cleanup();resolve({pair:[a,b],difficulty,random});
     };
   });
 }

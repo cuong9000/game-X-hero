@@ -16,7 +16,7 @@ try{
     await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
       const response=await route.fetch(),text=await response.text();
       await route.fulfill({response,body:text
-        .replace('new Battle(pair, difficulty)','(window.b = new Battle(pair, difficulty))')
+        .replace('new Battle(pair, difficulty, random)','(window.b = new Battle(pair, difficulty, random))')
         .replace('enemies.update(battle,','window.hud=enemies; enemies.update(battle,')});
     });
     const click=selector=>mobile?page.tap(selector):page.click(selector);

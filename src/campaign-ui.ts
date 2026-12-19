@@ -3,13 +3,12 @@ import {fieldTools} from './field-tools.js';
 import {holdToAutoSeconds} from './campaign-attack.js';
 import {isMelee} from './range.js';
 import {targetEffects} from './target-effects.js';
-import {challenges,directions,marks,rewards,stamp,startingGold} from './campaign.js';
+import {challenges,directions,marks,rewards,stamp} from './campaign.js';
 import {threshold} from './combat-rules.js';
 import {source} from './campaign-source.js';
 import {names} from './dual.js';
 import {abilities,heroRows,palette,type Skill} from './hero-skills.js';
 import {desktopHint,escapeText,ink,skillIcon,skillSummary,spellKeys,touchUI} from './campaign-skill-icon.js';
-import {difficulties} from './difficulty.js';
 import {rosterWeapon} from './roster-model.js';
 import {spellArt} from './spell-art.js';
 import {emblem,renderGear} from './gear-ui.js';
@@ -117,7 +116,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <button id="cp-fire" aria-label="${attackHint}" aria-pressed="false" aria-keyshortcuts="A"></button>
     </div>
     <dialog id="cp-panel">
-      <header><div><small>X-Hero &nbsp; / &nbsp; ${difficulties[b.difficulty].name.toUpperCase()}</small><h1></h1></div><button id="cp-close" aria-label="Tiếp tục">×</button></header>
+      <header><div><small>X-Hero &nbsp; / &nbsp; ${g.rules.name.toUpperCase()}</small><h1></h1></div><button id="cp-close" aria-label="Tiếp tục">×</button></header>
       <nav>${tabs.map((t,i)=>`<button data-tab="${i}">${t}</button>`).join('')}</nav>
       <section id="cp-body"></section><div id="cp-sound"></div>
     </dialog>`;
@@ -186,9 +185,10 @@ export function campaignUI(b:Battle,clear:()=>void){
       <p>Giữ thành. Hai tháp băng phải đổ để bắt đầu đếm ngược đợt cuối. Qua cổng ngay khi được phép. Hạ Magtheridon và dọn hết quân trong đấu trường để mở Survival 2.</p>
       <div class="cp-columns"><div>
       <h2>Nhịp tấn công</h2>
-      ${g.stage==='lane'?`<p>Quân đường sau ${stamp(g.laneIn)} · Chu kỳ 15 giây</p>`:''}
+      ${g.stage==='lane'?`<p>Quân đường sau ${stamp(g.laneIn)} · Chu kỳ ${g.rules.laneSeconds} giây</p>`:''}
+      ${g.rules.extreme&&g.field?`<p>${g.stage==='lane'?'Tướng địch sau '+stamp(g.heroIn)+' · ':''}Rồng mỗi 320 giây · Sát thủ mỗi 350 giây · ${g.rules.lightning} lần sét mỗi 240 giây</p>`:''}
       <p>${g.waveIn?'Đợt đặc biệt sau '+stamp(g.waveIn):'Đã dừng đợt đặc biệt'} · Rune ${g.runes}/5</p>
-      ${source.waves.map((code,i)=>`<div class="cp-line ${g.wave===i+1?'active':''}"><span>${i+1}. ${unitName[code]??code}</span><span>${directions[i%4]} · ${12+i*2} quân</span></div>`).join('')}
+      ${source.waves.map((code,i)=>`<div class="cp-line ${g.wave===i+1?'active':''}"><span>${i+1}. ${unitName[code]??code}</span><span>${directions[i%4]} · ${g.waveSize(i+1)} quân</span></div>`).join('')}
       </div><div><h2>Chiến tích · ${g.kills} mạng · ${g.waveKills} đặc biệt</h2>
         <p>${escapeText(playerName)} · ${money(b.monstersKilled)} quái đã hạ</p>
         <p>Thưởng theo tổng mạng / mạng đợt đặc biệt</p>
@@ -220,7 +220,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <p>Mỗi tướng có điểm học riêng. Kỹ năng cuối mở ở cấp 20. Tướng dự bị ${escapeText(names[g.dual.reserve.id])} đồng bộ cấp, giữ máu và mana riêng.</p>`;
   }
   function pause(){
-    return `<h2>Phòng thủ căn cứ · Độ khó ${difficulties[b.difficulty].name}</h2>
+    return `<h2>Phòng thủ căn cứ · Độ khó ${g.rules.name}</h2>
       <label>Tên người chơi <input id="cp-player-name" maxlength="18" autocomplete="nickname" placeholder="${defaultName}" value="${escapeText(playerName)}"></label>
       <p>${touchUI?'Di chuyển bằng cần trái. Kéo để xoay, chụm và tách hai ngón để thu phóng. Chạm ⛶ trên mini map để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p>
       <p>Giữ ${desktopHint('A hoặc ')}nút vũ khí để áp sát và đánh mục tiêu đã chọn hoặc địch gần nhất. Giữ đủ ${holdToAutoSeconds} giây để bật tự đánh. Bấm lần nữa để tắt.</p>
@@ -228,7 +228,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <p>Chọn địch hoặc thanh máu để xem máu và đánh một lần nếu trong tầm. Kỹ năng nhắm vào địch đã chọn. Bấm × bên thanh máu để bỏ chọn. Tự di chuyển để ngừng áp sát.</p>
       <p>Khoảng cách tính từ mép va chạm của hai bên. Đòn cận chiến thường có tầm 90–128, tầm ngắn 225–300 và tầm trung 400–500. Vũ khí Normal luôn là cận chiến, kể cả ở tầm 250.</p>
       <p>Bấm ${desktopHint('Tab hoặc ')}nút đổi tướng để chuyển giữa ${escapeText(names[b.hero.id])} và ${escapeText(names[g.dual.reserve.id])}.${desktopHint(' Dùng Q W E R S D cho kỹ năng.')}</p>
-      <p>Khởi đầu với ${money(startingGold)} vàng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p>
+      <p>Khởi đầu với ${money(g.startingGold)} vàng, +${g.rules.bonus} STR/AGI/INT cho mỗi tướng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p>
       <p>${desktopHint('Mở bản đồ bằng M, nhiệm vụ bằng J, trang bị bằng B và thử thách bằng C. Đóng bảng bằng Esc. ')}Trận đấu tạm dừng khi mở bảng.</p>
       <div class="cp-row">${button('back','Tiếp tục')}<a class="cp-btn" href="./">Chơi lại</a></div>`;
   }
@@ -337,8 +337,21 @@ export function campaignUI(b:Battle,clear:()=>void){
     reserve.disabled=g.locked||g.dual.lock>0;
     set('#cp-total-kills',money(b.monstersKilled));
   }
+  function selectSkill(i:number){
+    const h=b.hero;
+    if(hero!==h.id||displayedSkills!==h.skills)return;
+    if(upgrading){
+      if(h.learn(i)){
+        upgrading=false;
+        audio.play('counter');
+      }
+      return;
+    }
+    if(h.rank(i))b.cast(i);else open(4);
+  }
   function keydown(code:string){
     if(g.ended)return;
+    if(code==='Escape'&&upgrading){upgrading=false;return;}
     if(code==='Escape'){panel.open?close():open(5);return;}
     const i=commands.indexOf(code);
     if(i!==-1){current===i?close():open(i);return;}
@@ -346,7 +359,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     if(/^(Digit|Numpad)[1-6]$/.test(code))tools.use(Number(code.slice(-1))-1);
     if(code==='Tab')swap();
     const index=spellKeys.indexOf(code);
-    if(index>=0){if(b.hero.rank(index))b.cast(index);else open(4);}
+    if(index>=0)selectSkill(index);
   }
   function update(){
     tools.update();
@@ -372,13 +385,7 @@ export function campaignUI(b:Battle,clear:()=>void){
         const name=escapeText(skill.name);
         return `<button data-skill="${escapeText(skill.code)}" title="${name}" aria-label="${name}" aria-keyshortcuts="${spellKeys[i]}">${skillIcon(skill)}${desktopHint('<kbd>'+spellKeys[i]+'</kbd>')}<b></b><i></i></button>`;
       }).join('');
-      el('cp-spells').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
-        if(!upgrading){if(b.hero.rank(i))b.cast(i);else open(4);return;}
-        if(b.hero===h&&h.learn(i)){
-          upgrading=false;
-          audio.play('counter');
-        }
-      });
+      el('cp-spells').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>selectSkill(i));
     }
     const row=heroRows[h.id];
     const factor=h.frenzy?3:1;

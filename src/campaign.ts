@@ -4,6 +4,7 @@ import {Dual,names,type Id,type Pair} from './dual.js';
 import {spells} from './hero-catalog.js';
 import {source} from './campaign-source.js';
 import {holdToAutoSeconds} from './campaign-attack.js';
+import {difficultyRules,type Difficulty} from './difficulty.js';
 
 export type Stage='lane'|'open'|'survival'|'wait'|'final'|'boss'|'survival2'|'lost';
 export type Special=1|2|3|4|5|6|7|8;
@@ -14,12 +15,14 @@ export const challenges={
 export const directions=['Tây','Bắc','Đông','Nam'];
 export const marks=[[100,500,1000,2000],[20,40,60,80]] as const;
 export const rewards=[1000,5000,25000,50000] as const;
-export const startingGold=5000;
 export function stamp(ticks:number){
   const seconds=Math.ceil(ticks/10);
   return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 }
-type Formation={code:string,count:number,lane:number,wave:number};
+type Formation={code:string,count:number,lane:number,wave:number,arrival?:'dragon'|'ambush',heroLevel?:number};
+const darkHeroes=['Uear','Othr','Ekgg','Hlgr'];
+const dragons=['nrdr','nser','nthr','nadr','ubdd'];
+const assassins=['n00V','n00T','n00U','n00R','n00S'];
 type Encounter={id:Special,intro:number,left:number|null,foes:string[],won:boolean,returnIn:number};
 export type Summon={code:string,left:number,owner?:Id,x?:number,z?:number,bonus?:number,damage?:number,rate?:number,
   unitId?:string,parent?:Summon};
@@ -46,7 +49,13 @@ export class Campaign implements GearHost {
   wave=0;
   waveIn=2420;
   spawnIn:number|null=null;
-  laneIn=350;
+  laneIn:number;
+  heroIn:number;
+  private heroRoad=0;
+  private extremeTicks=0;
+  powerUps=0;
+  private powerIn=0;
+  lightning?:()=>void;
   creepIn=6015;
   creepLevel=1;
   rune=false;
@@ -63,14 +72,21 @@ export class Campaign implements GearHost {
   phaseTime=0;
   bossDead=false;
   bossClear=false;
-  readonly bossStat=3000+1*1*250;
+  readonly rules:ReturnType<typeof difficultyRules>;
+  readonly startingGold:number;
+  get bossStat(){return 3000+this.rules.value*250;} // Dual heroes, one player.
+  get protectedStructures(){return this.time<this.rules.preparation*10;}
+  waveSize(n:number){return (this.rules.easy?1:2)*(5+n);}
   banish?:()=>boolean;
   rescued=false;
   message='';
   positionVersion=0;
-  constructor(pair?:Pair){
-    this.dual=new Dual(this.gear,pair);
-    this.gear.gold=startingGold;
+  constructor(pair?:Pair,difficulty:Difficulty='normal',random=false){
+    const r=this.rules=difficultyRules(difficulty);
+    this.dual=new Dual(this.gear,pair,r.bonus);
+    this.gear.gold=this.startingGold=random?r.randomGold:r.gold;
+    this.laneIn=(r.preparation+r.laneSeconds)*10;
+    this.heroIn=r.heroSeconds*10;
     this.gear.lumber=0; // farm counter, not an imported native wallet
     this.record(`Giữ nút vũ khí ${holdToAutoSeconds} giây để tự đánh`);
   }
@@ -193,6 +209,40 @@ export class Campaign implements GearHost {
       l.race=(l.race+1)%4;
     });
   }
+  private extremeAttacks(){
+    const r=this.rules,t=++this.extremeTicks;
+    if(this.stage==='lane'&&--this.heroIn===0){
+      this.heroIn=r.heroSeconds*10;
+      const active=this.lanes.map((l,i)=>l.active?i:-1).filter(i=>i>=0);
+      if(active.length){
+        const lane=active[this.heroRoad%active.length]!,l=this.lanes[lane]!;
+        this.heroRoad=(this.heroRoad+1)%active.length;
+        // race points to the next army. HeroAttack uses the last army sent.
+        const code=darkHeroes[(l.race+3)%4]!;
+        this.troops.push({code,count:1,lane,wave:0,heroLevel:l.level});
+        this.record('Tướng địch tiến công đường '+(lane+1));
+      }
+    }
+    if(this.stage==='lane'&&this.powerIn&&--this.powerIn===0){
+      this.powerUps++;
+      if(this.powerUps<4)this.powerIn=3000;
+      this.record('Quân địch được tăng cường tại bốn cửa · '+this.powerUps+'/4');
+    }
+    if(this.field&&t%3200===0){
+      const code=dragons[t/3200-1];
+      if(code){
+        this.troops.push({code,count:2*(r.units-1),lane:-1,wave:0,arrival:'dragon'});
+        this.record('Rồng tấn công từ hai hướng');
+      }
+    }
+    if(t%3500===0){
+      const code=assassins[t/3500-1];
+      if(code){
+        this.troops.push({code,count:5*r.units,lane:-1,wave:0,arrival:'ambush'});
+        this.record('Sát thủ phục kích');
+      }
+    }
+  }
   structure(code:'uzg1'|'unpl'|'ndt2',index=0,road=this.lane){
     if(this.side||this.locked)return;
     if(code==='ndt2'){
@@ -204,16 +254,16 @@ export class Campaign implements GearHost {
       }
       return;
     }
-    if(this.stage!=='lane'||this.time<200||!this.lanes[road]?.gates)return;
+    if(this.stage!=='lane'||this.protectedStructures||!this.lanes[road]?.gates)return;
     const l=this.lanes[road]!;
     if(code==='uzg1'&&l.towers<3){
       l.towers++;l.level=Math.max(l.level,l.towers+1);
-      this.spawn('nrvd',1,road);
+      this.spawn('nrvd',this.rules.units,road);
       this.record('Tháp hồn '+l.towers+'/3 · Death Revenant xuất hiện');
     }
     if(code==='unpl'&&l.alive){
       l.active=false;l.alive=false;
-      this.spawn('nmgd',1,road);
+      this.spawn('nmgd',this.rules.units,road);
       this.gear.dropLoot('flag');
       this.record('Necropolis sụp đổ · Magnataurus xuất hiện');
       this.gateCheck=30;
@@ -237,7 +287,7 @@ export class Campaign implements GearHost {
   castle(destroyed:boolean){
     if(this.ended||this.pausedField||this.stage==='boss')return;
     if(destroyed){this.side=null;this.enter('lost');return;}
-    if(this.rescued)return;
+    if(this.rules.extreme||this.rescued)return;
     this.rescued=true;this.record('Castle còn tối đa 30% · Muradin cứu viện một lần');
   }
   death(){
@@ -304,7 +354,8 @@ export class Campaign implements GearHost {
       if(s.foes.length<=1){
         // Special1Attack resets index to 1 on >= 10 before creating the next group.
         this.farmIndex=(this.farmIndex+1)%9;
-        s.foes.push(...Array(10).fill(source.farm[this.farmIndex]));
+        const next=this.rules.easy&&this.farmIndex===2?'n00Y':source.farm[this.farmIndex];
+        s.foes.push(...Array(10).fill(next));
       }
       return;
     }
@@ -346,10 +397,11 @@ export class Campaign implements GearHost {
   }
   private levelField(n:number){
     this.creepLevel=n;
+    if(n===4&&this.rules.extreme)this.powerIn=3000;
     this.creepIn=n===2?5000:n===3?4000:0;
     this.lanes.forEach((l,i)=>{
       l.level=Math.max(n,l.level);
-      if(l.active)this.spawn(['nrdr','nser','nthr'][n-2]!,1,i);
+      if(l.active)this.spawn(dragons[n-2]!,this.rules.units,i);
     });
     this.record('Quân đường đạt cấp '+n);
   }
@@ -363,7 +415,7 @@ export class Campaign implements GearHost {
     if(this.spawnIn!==null){
       if(this.spawnIn>0)this.spawnIn--;
       else if(!this.pausedField){
-        const code=source.waves[this.wave-1]!,count=2*(5+this.wave);
+        const code=source.waves[this.wave-1]!,count=this.waveSize(this.wave);
         this.spawn(code,count,-1,this.wave);
         this.record(code+' × '+count+' · Đợt '+this.wave);
         this.spawnIn=null;
@@ -373,13 +425,13 @@ export class Campaign implements GearHost {
       this.rune=true;this.runes++;this.record('Rune giáp xuất hiện · '+this.runes+'/5');
     }
     if(this.stage==='lane'&&!this.pausedField){
-      if(--this.laneIn===0){this.attack();this.laneIn=150;}
+      if(--this.laneIn===0){this.attack();this.laneIn=this.rules.laneSeconds*10;}
       if(this.creepIn>0&&--this.creepIn===0&&this.creepLevel<3)this.levelField(this.creepLevel+1);
       if(this.gateCheck&&--this.gateCheck===0&&!this.lanes.some(l=>l.active))this.enter('open');
     }
     if(this.stage==='survival'&&!this.pausedField&&this.time%150===0){
       if(this.cold[0])this.spawn('u000',10);
-      if(this.cold[1])this.spawn('n000',10);
+      if(!this.rules.easy&&this.cold[1])this.spawn('n000',10);
     }
     if(this.eventIn!==null&&!this.pausedField&&--this.eventIn===0){
       this.queued.push(this.nextEvent);this.eventIn=null;
@@ -425,13 +477,18 @@ export class Campaign implements GearHost {
       if(this.phaseTime===120){
         for(const k of finalForces)this.spawn(k,9);
         this.spawn('ubdd',2);
-        for(const k of ['Ubal','Nbbc','Eevi','Hapm'])this.spawn(k,1);
+        if(!this.rules.easy)for(const k of ['Ubal','Nbbc','Eevi','Hapm'])this.spawn(k,1);
         for(const k of ['nmgr','n00I','e003','h006'])this.spawn(k,20);
         this.record('Vòng quân vây thành');
       }
       if(this.phaseTime===source.enablePortal*10)this.record('Cổng Boss 1 đã mở');
     }else if(this.stage==='boss'&&this.phaseTime===150){
       for(let i=this.troops.length-1;i>=0;i--)if(!this.troops[i]!.wave)this.troops.splice(i,1);
+    }
+    if(this.rules.extreme&&this.stage!=='boss'){
+      // LightningAttack is periodic. Dragon and assassin timers pause in forced events.
+      if(this.time>=2400&&this.time%2400<20*this.rules.lightning&&this.time%20===0)this.lightning?.();
+      if(!wasPaused)this.extremeAttacks();
     }
   }
 }

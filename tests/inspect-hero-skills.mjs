@@ -28,8 +28,8 @@ for(const mode of ['desktop','mobile']){
  page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
  if(dev)await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
    const response=await route.fetch(),text=await response.text();
-   assert(text.includes('new Battle(pair, difficulty)'));
-   await route.fulfill({response,body:text.replace('new Battle(pair, difficulty)','(window.testBattle = new Battle(pair, difficulty))')});
+   assert(text.includes('new Battle(pair, difficulty, random)'));
+   await route.fulfill({response,body:text.replace('new Battle(pair, difficulty, random)','(window.testBattle = new Battle(pair, difficulty, random))')});
  });
  const act=s=>mobile?page.tap(s):page.click(s);
  const pick=id=>act('#draft-field [data-id="'+id+'"]');
@@ -83,17 +83,39 @@ for(const mode of ['desktop','mobile']){
  const verify=async id=>{
    await page.waitForSelector('#cp[data-hero="'+id+'"]');
    const labels=await page.locator('#cp-spells button').evaluateAll(buttons=>buttons.map(b=>b.title));
-   assert.deepEqual(labels.slice(0,5),catalog[id].slots.map(code=>spells[code].name));
+   assert.deepEqual(labels.slice(0,5).map(s=>s.split(' · ')[0]),catalog[id].slots.map(code=>spells[code].name));
  };
  await verify(first);
  await act(mobile?'#cp-vitals':'#cp-stats');await snap('first');
- await act('[data-act=learn0]');await act('#cp-close');
+ await act('#cp-close');
+ await act('#cp-learn');
+ await page.waitForSelector('#cp-spells.upgrading button.cp-learn');
+ const firstSlot='#cp-spells button:first-child';
+ assert.equal(await page.textContent(firstSlot+' b'),'+');
+ assert.match(await page.textContent(firstSlot+' i'),/^○+$/);
+ assert.equal(await page.textContent('#cp-spells button:last-child b'),'C20');
+ if(!mobile){
+   await page.keyboard.press('d');
+   assert.equal(await page.textContent('#cp-learn b'),'1');
+   await page.keyboard.press('Escape');
+   await page.waitForSelector('#cp-learn[aria-pressed="false"]');
+   await act('#cp-learn');
+ }
+ await act(firstSlot);
+ await page.waitForSelector('#cp-spells:not(.upgrading) button.learned');
+ assert.match(await page.textContent(firstSlot+' i'),/^●○*$/);
  await act('#cp-spells button:first-child');await snap('spell');
  await page.waitForTimeout(250);await snap('after');
  if(dev&&!mobile){
    await page.evaluate(()=>{testBattle.game.dual.levelEvent(20);testBattle.hero.increase(500);});
-   await page.keyboard.press('k');
-   await act('[data-act=learn2]');await act('[data-act=learn3]');await act('#cp-close');
+   for(const key of ['e','r']){
+     await act('#cp-learn');
+     await page.waitForSelector('#cp-spells.upgrading button.cp-learn');
+     assert.equal(await page.textContent('#cp-spells button:last-child b'),'MAX');
+     await page.keyboard.press(key);
+     await page.waitForSelector('#cp-learn[aria-pressed="false"]');
+     assert.equal(await page.isVisible('#cp-panel'),false);
+   }
    await page.keyboard.press('e');await page.waitForTimeout(250);await snap('mirror');
    await page.keyboard.press('r');
    for(let n=0;n<4;n++){await snap('spin'+n);await page.waitForTimeout(60);}

@@ -36,9 +36,9 @@ try{
     });
     await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
       const response=await route.fetch(),source=await response.text();
-      assert(source.includes('light.end();')&&source.includes('new Battle(pair, difficulty)'));
+      assert(source.includes('light.end();')&&source.includes('new Battle(pair, difficulty, random)'));
       await route.fulfill({response,body:source
-        .replace('new Battle(pair, difficulty)','(window.b = new Battle(pair, difficulty))')
+        .replace('new Battle(pair, difficulty, random)','(window.b = new Battle(pair, difficulty, random))')
         // Limit fixed steps per frame on software WebGL, never stop the clock.
         .replace('Math.min(250, now - last)','Math.min(55, now - last)')
         .replace('fx.update(battle,',`

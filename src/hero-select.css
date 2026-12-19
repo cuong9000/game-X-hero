@@ -18,31 +18,40 @@
 }
 #draft-mode{font:700 max(11px,.78em) "Segoe UI",sans-serif;color:#97eadf;padding:.25em .8em;letter-spacing:.06em}
 #draft-mode:hover{color:#fff}
-#draft-difficulty{width:min(92vw,630px);max-height:94dvh;margin:auto;padding:clamp(16px,4vh,34px) clamp(14px,3vw,34px) 16px;
+#draft-difficulty{width:min(96vw,790px);max-height:96dvh;margin:auto;padding:clamp(12px,3vh,26px) clamp(10px,2vw,26px);
   color:var(--light);text-align:center;background:radial-gradient(ellipse at 50% 0%,#24414b,#0c1925 58%,#060e18);
   border:1px solid #cda466;border-radius:10px;box-shadow:var(--bevel),0 16px 70px #000a;overflow:auto;touch-action:pan-y}
 #draft-difficulty::backdrop{background:#010610ab;backdrop-filter:blur(4px)}
 #draft-difficulty small{color:#a5e3dc;font-weight:bold;letter-spacing:.21em}
 #draft-difficulty h2{font:700 clamp(26px,4vh,39px) Georgia,serif;margin:.25em 0 .65em}
-.difficulty-list{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1vw,14px)}
+.difficulty-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,14px)}
 .difficulty-list button{display:grid;justify-items:center;align-items:center;gap:.45em;color:var(--tone);
-  padding:clamp(12px,3vh,24px) 4px;border:1px solid color-mix(in srgb,var(--tone) 67%,#0d1a25);border-radius:6px;
+  padding:clamp(8px,1.7vh,18px) 3px;border:1px solid color-mix(in srgb,var(--tone) 67%,#0d1a25);border-radius:6px;
   background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tone) 20%,#0d1a25),#0a131f 83%);box-shadow:var(--bevel)}
-.difficulty-list svg{width:clamp(44px,9vh,76px);fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 7px currentColor)}
-.difficulty-list b{font:700 clamp(20px,3vh,28px) Georgia,serif}
-.difficulty-list span{color:#f6eee1;font-size:max(12px,.86em)}
+.difficulty-list svg{width:clamp(30px,6vh,58px);fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 7px currentColor)}
+.difficulty-list b{font:700 clamp(17px,3vh,26px) Georgia,serif}
+.difficulty-list span{color:#f6eee1;font:500 clamp(11px,1.6vw,14px)/1.25 "Segoe UI",sans-serif}
 #draft-difficulty button:hover,#draft-difficulty button:focus-visible{outline:2px solid var(--tone);outline-offset:2px;filter:brightness(1.24)}
-#draft-difficulty p{font-weight:400;color:#d6dedf;margin:1.25em 0 .6em}
-#draft-difficulty a{display:inline-block;padding:.55em;color:var(--gold)}
-@media(max-width:530px){
-  .difficulty-list{grid-template-columns:1fr;gap:10px}
-  .difficulty-list button{grid-template-columns:44px 1fr;justify-items:start;gap:3px 18px;padding:12px 8%}
-  .difficulty-list svg{grid-row:span 2;width:44px}
+#draft-difficulty p{font:400 clamp(11px,1.6vw,14px)/1.35 "Segoe UI",sans-serif;color:#c1d4dd;margin:.65em 0 0}
+#draft-custom{--tone:#b8ecff;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:1em;font-size:clamp(12px,1.8vw,16px)}
+#draft-custom input,#draft-custom button{border:1px solid #668997;background:#081923;color:#fff2cb;border-radius:5px;min-height:38px}
+#draft-custom input{width:5em;font-size:16px;text-align:center;user-select:text;-webkit-user-select:text}
+#draft-custom input::placeholder{color:#abbfcb}
+#draft-custom button{padding:0 1em;background:linear-gradient(#23655e,#133c3d);border-color:#bba472}
+#draft-action #draft-random{font-size:1.1em;padding:.4em;min-width:7.7em}
+@media(max-width:550px){
+  .difficulty-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .difficulty-list button{gap:4px}
+  .difficulty-list b{font-size:clamp(15px,4.6vw,20px)}
+  .difficulty-list svg{width:clamp(28px,5vh,42px)}
+  #draft-custom{gap:5px}
 }
-@media(max-height:480px){
-  #draft-difficulty{padding-block:12px 5px}
-  #draft-difficulty h2{margin:.12em 0 .42em}
-  #draft-difficulty p{margin:.8em 0 0}
+@media(max-height:510px){
+  #draft-difficulty{padding-block:8px}
+  #draft-difficulty small,.difficulty-list svg{display:none}
+  #draft-difficulty h2{margin:0 0 7px;font-size:21px}
+  .difficulty-list button{gap:3px;padding:6px 2px}
+  #draft-custom{margin-top:8px}
 }
 #draft h1{margin:0;font:700 clamp(25px,4vh,48px)/1.25 Georgia,'Times New Roman',serif;color:var(--light)}
 #draft h1:before,#draft h1:after{display:inline-block;content:'';vertical-align:middle;margin:0 .5em;width:min(10vw,120px);height:9px;background:linear-gradient(90deg,transparent,#ffd77a);clip-path:polygon(0 45%,91% 42%,95% 0,100% 50%,95% 100%,91% 58%,0 55%)}

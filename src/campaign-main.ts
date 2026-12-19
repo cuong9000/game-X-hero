@@ -17,12 +17,12 @@ export async function bootCampaign(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   document.body.classList.add('campaign');
   $('hud').hidden=true;
-  const {pair,difficulty}=await selectPair(renderer);
+  const {pair,difficulty,random}=await selectPair(renderer);
   $('hud').hidden=false;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.06,900);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
-  const hall=createField(scene),art=campaignArt(scene),battle=new Battle(pair,difficulty);
+  const hall=createField(scene),art=campaignArt(scene),battle=new Battle(pair,difficulty,random);
   const fxRoot=new T.Group(),fx=campaignFx(fxRoot);
   const light=campaignLight(renderer,scene,camera,fxRoot);
   const lighting=new Map<string,[number,number,number]>([

@@ -22,7 +22,6 @@
 @media(orientation:landscape){
  #cp.touch-hud #cp-stick{bottom:6px;left:2%}
  #cp.touch-hud #cp-wallet{right:calc(50% + 3 * var(--slot) + 18px);left:auto;bottom:var(--bag-edge);font-size:10px;padding:4px;max-width:13vw;white-space:normal;text-align:center}
- #cp.touch-hud #cp-orders{width:max(100%,124px)}
 }
 @media(orientation:portrait){
  #cp.touch-hud{--slot:min(48px,14vw)}

@@ -77,9 +77,9 @@ export class Champion {
   ultimate=false;
   paused=true;
   alive=true;
-  constructor(readonly id:Id){
+  constructor(readonly id:Id,bonus=30){
     const {STR,AGI,INT,weapTp1,rangeN1,acquire,collision}=heroRows[id];
-    this.stats={STR:STR+30,AGI:AGI+30,INT:INT+30};
+    this.stats={STR:STR+bonus,AGI:AGI+bonus,INT:INT+bonus};
     this.weapon={type:weapTp1,attack:rangeN1,acquire,radius:collision};
   }
   increase(n:number){
@@ -92,12 +92,12 @@ export class Dual {
   reserve:Champion;
   lock=0;
   revive=0;
-  constructor(readonly bag:Gear,pair:Pair=['Hpal','Hamg']){
+  constructor(readonly bag:Gear,pair:Pair=['Hpal','Hamg'],bonus=30){
     if(pair.length!==2||pair[0]===pair[1]||!roster.includes(pair[0])||!roster.includes(pair[1])){
       throw new RangeError('Chọn hai tướng khác nhau trong danh sách.');
     }
-    this.active=new Champion(pair[0]);
-    this.reserve=new Champion(pair[1]);
+    this.active=new Champion(pair[0],bonus);
+    this.reserve=new Champion(pair[1],bonus);
     this.active.paused=false;
   }
   swap(){

@@ -4,7 +4,34 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},optimize
 const step=(b,s,attack=false,z=0)=>{for(let i=0;i<Math.round(30*s);i++)b.step(0,z,attack);};
 try{
   const {Battle}=await server.ssrLoadModule('/src/battle.ts');
-  for(const [mode,hp] of [['easy',360],['normal',450],['hard',563]]){
+  for(const [mode,value] of [['easy',1],['normal',1],['extreme',2],['impossible',5],[999,1000]]){
+    const b=new Battle(undefined,mode);
+    b.game.stage='boss';b.step(0,0,false);
+    const boss=b.units.find(u=>u.code==='Nmag'),stat=3000+value*250;
+    assert.equal(boss.bonus,stat);
+    assert.equal(boss.max,80000+25*stat);
+    assert.equal(boss.armor,1005+stat*.1);
+    assert.equal(boss.charges,mode==='easy'?1:3);
+    const arena=new Battle(undefined,mode);
+    arena.game.challenge(6);arena.step(0,0,false);
+    assert.equal(arena.units.find(u=>u.code==='E000').bonus,3000+500*(value-1));
+  }
+  {
+    const b=new Battle(undefined,'crazy');
+    b.game.structure('uzg1');b.game.advance(70);b.step(0,0,false);
+    const hero=b.units.find(u=>u.laneRank);
+    assert.equal(hero.level,2);assert.equal(hero.bonus,200);assert.equal(hero.mana,2000);
+    b.hero.increase(1000);
+    b.game.advance(170);
+    assert.equal(b.hero.wounds,875);
+    b.game.advance(2);assert.equal(b.hero.wounds,1750);
+    b.game.advance(108);b.step(0,0,false);
+    assert.equal(b.units.filter(u=>u.code==='n00V').length,15);
+    assert.equal(b.units.filter(u=>u.code==='nrdr').length,4);
+    assert(b.units.every(u=>Number.isFinite(u.hp+u.armor+u.x+u.z)));
+  }
+  console.log('PASS difficulty in combat: Magtheridon, arena stats, lane heroes, lightning and ambushes');
+  for(const [mode,hp] of [['easy',450],['normal',450],['extreme',450]]){
     const match=new Battle(['Hamg','Hpal'],mode);
     match.game.advance(35);match.step(0,0,false);
     const [near,far]=match.units.filter(u=>u.code==='ugho');
@@ -44,7 +71,7 @@ try{
     assert.equal(match.displayTarget(),near);
     assert.equal(match.selectedTarget,undefined);
   }
-  console.log('PASS difficulty scales monsters only, selected target persists for attacks and spells and clears on death');
+  console.log('PASS difficulty preserves base creep HP, selected target persists for attacks and spells and clears on death');
   const {roads,castle,boss,ice,distance}=await server.ssrLoadModule('/src/world.ts');
   const field=new Battle();
   const siege=new Battle();
@@ -305,7 +332,7 @@ try{
   step(mortal,revive/10+.1);
   assert(mortal.hero.alive);
   assert.equal(mortal.player.z,0);
-  assert.equal(mortal.game.gear.gold,5000);
+  assert.equal(mortal.game.gear.gold,1000);
   console.log('PASS lethal tower attacks and free resurrection');
   // Fixtures are test-only. Exercise actual movement, target selection, damage,
   // item charges, timers, teleport and attack loops with a late-game inventory.

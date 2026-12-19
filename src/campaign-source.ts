@@ -1766,6 +1766,272 @@ export const source = {
       "mindmg1": 15,
       "maxdmg1": 17
     },
+    "n00Y": {
+      "HP": 5000,
+      "def": 5,
+      "defType": "large",
+      "spd": 300,
+      "bountyplus": 2400,
+      "collision": 31,
+      "level": 6,
+      "manaN": 3000,
+      "regenMana": 1,
+      "regenHP": 0.5,
+      "weapTp1": "normal",
+      "atkType1": "normal",
+      "cool1": 1.35,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dmgplus1": 240,
+      "dice1": 1,
+      "sides1": 5,
+      "mindmg1": 29,
+      "maxdmg1": 33
+    },
+    "Uear": {
+      "HP": 100,
+      "def": 2,
+      "defType": "hero",
+      "spd": 300,
+      "STR": 23,
+      "AGI": 12,
+      "INT": 17,
+      "Primary": "STR",
+      "STRplus": 2.7,
+      "AGIplus": 1.5,
+      "INTplus": 1.8,
+      "bountyplus": 30,
+      "bountydice": 8,
+      "bountysides": 3,
+      "collision": 32,
+      "level": 5,
+      "regenMana": 10,
+      "regenHP": 10,
+      "weapTp1": "normal",
+      "atkType1": "hero",
+      "cool1": 2.33,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dice1": 2,
+      "sides1": 6,
+      "mindmg1": 2,
+      "maxdmg1": 12
+    },
+    "Othr": {
+      "HP": 100,
+      "defType": "hero",
+      "spd": 300,
+      "STR": 16,
+      "AGI": 18,
+      "INT": 19,
+      "Primary": "INT",
+      "STRplus": 2,
+      "AGIplus": 1,
+      "INTplus": 3,
+      "bountyplus": 30,
+      "bountydice": 8,
+      "bountysides": 3,
+      "collision": 32,
+      "level": 5,
+      "regenMana": 10,
+      "regenHP": 10,
+      "weapTp1": "missile",
+      "atkType1": "hero",
+      "cool1": 2.28,
+      "rangeN1": 600,
+      "acquire": 600,
+      "dice1": 2,
+      "sides1": 4,
+      "mindmg1": 2,
+      "maxdmg1": 8
+    },
+    "Ekgg": {
+      "HP": 100,
+      "defType": "hero",
+      "spd": 300,
+      "STR": 16,
+      "AGI": 15,
+      "INT": 18,
+      "Primary": "INT",
+      "STRplus": 1.8,
+      "AGIplus": 1.5,
+      "INTplus": 2.7,
+      "bountyplus": 30,
+      "bountydice": 8,
+      "bountysides": 3,
+      "collision": 32,
+      "level": 5,
+      "regenMana": 10,
+      "regenHP": 10,
+      "weapTp1": "missile",
+      "atkType1": "hero",
+      "cool1": 2.18,
+      "rangeN1": 600,
+      "acquire": 600,
+      "dice1": 2,
+      "sides1": 4,
+      "mindmg1": 2,
+      "maxdmg1": 8
+    },
+    "Hlgr": {
+      "HP": 100,
+      "def": 2,
+      "defType": "hero",
+      "spd": 300,
+      "STR": 22,
+      "AGI": 13,
+      "INT": 17,
+      "Primary": "STR",
+      "STRplus": 2.7,
+      "AGIplus": 1.5,
+      "INTplus": 1.8,
+      "bountyplus": 30,
+      "bountydice": 8,
+      "bountysides": 3,
+      "collision": 32,
+      "level": 5,
+      "regenMana": 10,
+      "regenHP": 10,
+      "weapTp1": "normal",
+      "atkType1": "hero",
+      "cool1": 2.2,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dice1": 2,
+      "sides1": 6,
+      "mindmg1": 2,
+      "maxdmg1": 12
+    },
+    "n00V": {
+      "HP": 5000,
+      "def": 10,
+      "defType": "large",
+      "spd": 400,
+      "bountyplus": 500,
+      "collision": 16,
+      "level": 2,
+      "manaN": 500,
+      "regenMana": 0.5,
+      "regenHP": 0.5,
+      "weapTp1": "normal",
+      "atkType1": "normal",
+      "cool1": 1.6,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dmgplus1": 313,
+      "dice1": 1,
+      "sides1": 2,
+      "mindmg1": 10,
+      "maxdmg1": 11
+    },
+    "n00T": {
+      "HP": 10000,
+      "def": 20,
+      "defType": "large",
+      "spd": 400,
+      "bountyplus": 600,
+      "collision": 16,
+      "level": 2,
+      "manaN": 750,
+      "regenMana": 0.5,
+      "regenHP": 0.5,
+      "weapTp1": "normal",
+      "atkType1": "normal",
+      "cool1": 1.3,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dmgplus1": 625,
+      "dice1": 1,
+      "sides1": 2,
+      "mindmg1": 10,
+      "maxdmg1": 11
+    },
+    "n00U": {
+      "HP": 15000,
+      "def": 30,
+      "defType": "large",
+      "spd": 400,
+      "bountyplus": 700,
+      "collision": 16,
+      "level": 2,
+      "manaN": 1000,
+      "regenMana": 0.5,
+      "regenHP": 0.5,
+      "weapTp1": "normal",
+      "atkType1": "normal",
+      "cool1": 1,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dmgplus1": 1250,
+      "dice1": 1,
+      "sides1": 2,
+      "mindmg1": 10,
+      "maxdmg1": 11
+    },
+    "n00R": {
+      "HP": 20000,
+      "def": 40,
+      "defType": "large",
+      "spd": 400,
+      "bountyplus": 800,
+      "collision": 16,
+      "level": 2,
+      "manaN": 1250,
+      "regenMana": 0.5,
+      "regenHP": 0.5,
+      "weapTp1": "normal",
+      "atkType1": "normal",
+      "cool1": 0.7,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dmgplus1": 2500,
+      "dice1": 1,
+      "sides1": 2,
+      "mindmg1": 10,
+      "maxdmg1": 11
+    },
+    "n00S": {
+      "HP": 25000,
+      "def": 50,
+      "defType": "large",
+      "spd": 400,
+      "bountyplus": 900,
+      "collision": 16,
+      "level": 2,
+      "manaN": 1500,
+      "regenMana": 0.5,
+      "regenHP": 0.5,
+      "weapTp1": "normal",
+      "atkType1": "normal",
+      "cool1": 0.4,
+      "rangeN1": 100,
+      "acquire": 500,
+      "dmgplus1": 5000,
+      "dice1": 1,
+      "sides1": 2,
+      "mindmg1": 10,
+      "maxdmg1": 11
+    },
+    "nadr": {
+      "HP": 40000,
+      "def": 100,
+      "defType": "large",
+      "spd": 300,
+      "bountyplus": 8000,
+      "collision": 48,
+      "level": 10,
+      "regenHP": 2,
+      "weapTp1": "msplash",
+      "atkType1": "chaos",
+      "cool1": 0.8,
+      "rangeN1": 500,
+      "acquire": 500,
+      "dmgplus1": 2000,
+      "dice1": 3,
+      "sides1": 12,
+      "mindmg1": 45,
+      "maxdmg1": 78
+    },
     "ugho": {
       "HP": 450,
       "defType": "large",
@@ -3021,5 +3287,347 @@ export const source = {
         }
       ]
     }
+  },
+  "dragonSpawns": [
+    [
+      -2304.0,
+      -11056.0
+    ],
+    [
+      2304.0,
+      -11040.0
+    ]
+  ],
+  "enemySkills": {
+    "A051": [
+      {
+        "Rng": 50000,
+        "Area": 50000,
+        "DataA": 1250,
+        "DataB": 16
+      }
+    ],
+    "A052": [
+      {
+        "Rng": 50000,
+        "Area": 50000,
+        "DataA": 2500,
+        "DataB": 16
+      }
+    ],
+    "A053": [
+      {
+        "Rng": 50000,
+        "Area": 50000,
+        "DataA": 5000,
+        "DataB": 16
+      }
+    ],
+    "A054": [
+      {
+        "Rng": 50000,
+        "Area": 50000,
+        "DataA": 10000,
+        "DataB": 16
+      }
+    ],
+    "A01Y": [
+      {
+        "Area": 3000,
+        "DataA": 500
+      }
+    ],
+    "ACvp": [
+      {
+        "Area": 900,
+        "DataA": 0.5
+      }
+    ],
+    "ACac": [
+      {
+        "Area": 200,
+        "DataA": 2,
+        "DataB": 1,
+        "DataC": 1
+      }
+    ],
+    "AHhb": [
+      {
+        "Cost": 100,
+        "Rng": 800,
+        "Cool": 15,
+        "DataA": 7500
+      },
+      {
+        "Cost": 150,
+        "Rng": 800,
+        "Cool": 15,
+        "DataA": 10000
+      },
+      {
+        "Cost": 200,
+        "Rng": 800,
+        "Cool": 15,
+        "DataA": 12500
+      },
+      {
+        "Cost": 250,
+        "Rng": 800,
+        "Cool": 15,
+        "DataA": 15000
+      }
+    ],
+    "AEev": [
+      {
+        "DataA": 0.15
+      },
+      {
+        "DataA": 0.2
+      },
+      {
+        "DataA": 0.25
+      },
+      {
+        "DataA": 0.3
+      }
+    ],
+    "AOcr": [
+      {
+        "DataA": 5,
+        "DataB": 2
+      },
+      {
+        "DataA": 10,
+        "DataB": 3
+      },
+      {
+        "DataA": 15,
+        "DataB": 4
+      },
+      {
+        "DataA": 20,
+        "DataB": 5
+      }
+    ],
+    "AUdc": [
+      {
+        "Cost": 75,
+        "Rng": 1000,
+        "Cool": 10,
+        "DataA": 250
+      },
+      {
+        "Cost": 75,
+        "Rng": 1000,
+        "Cool": 10,
+        "DataA": 1250
+      },
+      {
+        "Cost": 75,
+        "Rng": 1000,
+        "Cool": 10,
+        "DataA": 5000
+      }
+    ],
+    "AOhw": [
+      {
+        "Cost": 90,
+        "Rng": 700,
+        "Cool": 10,
+        "Area": 500,
+        "DataA": 500,
+        "DataB": 3
+      },
+      {
+        "Cost": 90,
+        "Rng": 700,
+        "Cool": 10,
+        "Area": 500,
+        "DataA": 1000,
+        "DataB": 4
+      },
+      {
+        "Cost": 90,
+        "Rng": 700,
+        "Cool": 10,
+        "Area": 500,
+        "DataA": 2000,
+        "DataB": 5
+      }
+    ],
+    "AEmb": [
+      {
+        "Cost": 50,
+        "Rng": 1000,
+        "Cool": 10,
+        "DataA": 250,
+        "DataB": 0.25,
+        "DataC": 1
+      },
+      {
+        "Cost": 50,
+        "Rng": 1000,
+        "Cool": 10,
+        "DataA": 1250,
+        "DataB": 0.25,
+        "DataC": 1
+      },
+      {
+        "Cost": 50,
+        "Rng": 1000,
+        "Cool": 10,
+        "DataA": 5000,
+        "DataB": 0.25,
+        "DataC": 1
+      }
+    ],
+    "A02R": [
+      {
+        "Cost": 65,
+        "Rng": 800,
+        "Cool": 10,
+        "DataA": 250
+      },
+      {
+        "Cost": 65,
+        "Rng": 800,
+        "Cool": 10,
+        "DataA": 1250
+      },
+      {
+        "Cost": 65,
+        "Rng": 800,
+        "Cool": 10,
+        "DataA": 5000
+      }
+    ],
+    "A018": [
+      {
+        "Area": 900,
+        "DataA": 0.1,
+        "DataB": 0.5
+      },
+      {
+        "Area": 900,
+        "DataA": 0.2,
+        "DataB": 1
+      },
+      {
+        "Area": 900,
+        "DataA": 0.3,
+        "DataB": 1.5
+      }
+    ],
+    "AOr2": [
+      {
+        "Area": 900,
+        "DataA": 0.1,
+        "DataB": 0.5
+      },
+      {
+        "Area": 900,
+        "DataA": 0.2,
+        "DataB": 1
+      },
+      {
+        "Area": 900,
+        "DataA": 0.3,
+        "DataB": 1.5
+      }
+    ],
+    "A02Q": [
+      {
+        "Area": 900,
+        "DataA": 0.5,
+        "DataC": 1
+      },
+      {
+        "Area": 900,
+        "DataA": 1,
+        "DataC": 1
+      },
+      {
+        "Area": 900,
+        "DataA": 1.5,
+        "DataC": 1
+      }
+    ],
+    "A02X": [
+      {
+        "Area": 900,
+        "DataA": 2
+      },
+      {
+        "Area": 900,
+        "Dur": 4,
+        "DataA": 4
+      },
+      {
+        "Area": 900,
+        "Dur": 4,
+        "DataA": 8
+      }
+    ],
+    "AUan": [
+      {
+        "Cost": 175,
+        "Rng": 400,
+        "Cool": 180,
+        "Area": 900,
+        "Dur": 40,
+        "DataA": 6,
+        "DataB": 1
+      }
+    ],
+    "AOvd": [
+      {
+        "Cost": 200,
+        "Cool": 180,
+        "Area": 800,
+        "Dur": 30
+      }
+    ],
+    "AEtq": [
+      {
+        "Cost": 125,
+        "Cool": 60,
+        "Area": 900,
+        "Dur": 30,
+        "DataA": 100,
+        "DataB": 1,
+        "DataC": 1
+      }
+    ],
+    "AHre": [
+      {
+        "Cost": 200,
+        "Rng": 400,
+        "Cool": 240,
+        "Area": 900,
+        "DataA": 6
+      }
+    ],
+    "S000": [
+      {
+        "Area": 3000,
+        "DataA": 0.4,
+        "DataB": 2
+      }
+    ],
+    "A037": [
+      {
+        "Area": 3000,
+        "DataA": 2,
+        "DataB": 1,
+        "DataC": 1
+      }
+    ],
+    "A01Z": [
+      {
+        "Area": 3000,
+        "DataA": 0.4,
+        "DataB": 2
+      }
+    ]
   }
 } as const;

@@ -23,8 +23,8 @@ try {
     page.setDefaultTimeout(10000);
     await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
       const response=await route.fetch(),text=await response.text();
-      assert(text.includes('new Battle(pair, difficulty)'));
-      await route.fulfill({response,body:text.replace('new Battle(pair, difficulty)','(window.testBattle = new Battle(pair, difficulty))')});
+      assert(text.includes('new Battle(pair, difficulty, random)'));
+      await route.fulfill({response,body:text.replace('new Battle(pair, difficulty, random)','(window.testBattle = new Battle(pair, difficulty, random))')});
     });
     const click=selector=>touch?page.tap(selector):page.click(selector);
     const choosePair=async()=>{
@@ -50,14 +50,13 @@ try {
     };
     try{
       await page.goto(url,{waitUntil:'networkidle'});
-      await page.waitForSelector('#campaign-link');
+      await page.waitForSelector('#draft-difficulty:modal');
       if(!touch)await page.screenshot({path:dir+'/entry.png'});
-      await click('#campaign-link');
       await choosePair();
       await capture('paladin',()=>window.testBattle?.hero.id==='Hpal'&&testBattle.game.time>3);
       assert.equal(await page.locator('#cp-controls kbd').count(),touch?0:7);
       assert.equal(await page.locator('#field-bag kbd').count(),touch?0:3);
-      assert.match(await page.locator('#cp-wallet').innerText(),/5\.000/);
+      assert.match(await page.locator('#cp-wallet').innerText(),/1\.000/);
       await click(touch?'#cp-vitals':'#cp-stats');
       await capture('stats',()=>document.querySelector('.cp-weapon-stats')?.textContent.includes('Cận chiến (Normal)'));
       assert.match(await page.locator('.cp-weapon-stats').innerText(),/Tầm đánh 100 · Tự nhận mục tiêu 500/);
@@ -71,7 +70,7 @@ try {
       await capture('bag',()=>document.querySelector('.gr-panel'));
       await click('[data-gr="tab-goblin"]');
       await click('[data-gr="buy"]');
-      assert.deepEqual(await page.evaluate(()=>[testBattle.game.gear.gold,testBattle.game.gear.slots[3].code]),[4800,'pghe']);
+      assert.deepEqual(await page.evaluate(()=>[testBattle.game.gear.gold,testBattle.game.gear.slots[3].code]),[800,'pghe']);
       await click('#cp-close');
       if(touch)await click('#cp-swap');else await page.keyboard.press('Tab');
       await capture('archmage',()=>document.querySelector('#cp').dataset.hero==='Hamg');
@@ -156,11 +155,12 @@ try {
       assert.equal(await page.locator('#cp-target-effects button').count(),0);
       await page.evaluate(()=>Object.assign(testBattle.displayTarget(),{stun:7,chill:9,faerieFire:10}));
       const effect=page.locator('#cp-target-effects [data-effect=stun]');
-      if(touch)await effect.tap();else await effect.hover();
-      await page.waitForSelector('#cp-effect-tip:visible');
-      assert.match(await page.innerText('#cp-effect-tip'),/Choáng[\s\S]*Không thể di chuyển[\s\S]*Còn \d+ giây/);
-      await page.screenshot({path:dir+'/'+mode+'-target-effects.png'});
-      if(!touch){
+      if(touch)assert(await page.locator('#cp-target').isHidden());
+      else{
+        await effect.hover();
+        await page.waitForSelector('#cp-effect-tip:visible');
+        assert.match(await page.innerText('#cp-effect-tip'),/Choáng[\s\S]*Không thể di chuyển[\s\S]*Còn \d+ giây/);
+        await page.screenshot({path:dir+'/'+mode+'-target-effects.png'});
         await page.mouse.move(8,height-10);
         await page.waitForSelector('#cp-effect-tip',{state:'hidden'});
       }
@@ -182,8 +182,9 @@ try {
       else await page.mouse.click(x,y+20);
       await capture('direct',()=>testBattle.target().hp<testBattle.target().max&&document.querySelector('.cp-pop'));
       await page.waitForSelector('.cp-hp.selected:visible');
-      await click('#cp-unselect');
-      await page.waitForSelector('#cp-unselect',{state:'hidden'});
+      if(touch)await page.touchscreen.tap(width*.32,height*.22);
+      else await click('#cp-unselect');
+      await page.waitForFunction(()=>!testBattle.selectedTarget);
       // Hold while no target is in range, then let a fresh wave arrive after release.
       await page.reload({waitUntil:'networkidle'});
       await choosePair();

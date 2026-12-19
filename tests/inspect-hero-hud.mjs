@@ -12,19 +12,37 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/\/src\/campaign-main\.ts(\?|$)/,async route=>{
     const response=await route.fetch();
-    await route.fulfill({response,body:(await response.text()).replace('new Battle(pair, difficulty)','(window.b = new Battle(pair, difficulty))')});
+    await route.fulfill({response,body:(await response.text()).replace('new Battle(pair, difficulty, random)','(window.b = new Battle(pair, difficulty, random))')});
   });
   await page.goto(process.argv[2]??'http://127.0.0.1:4194/');
   await page.waitForSelector('#draft-difficulty:modal');
-  for(const [width,height] of [[1366,768],[360,720],[568,320],[844,390]]){
+  assert.equal(await page.locator('[data-difficulty]').count(),6);
+  for(const [width,height] of [[1366,768],[360,720],[320,568],[568,320],[844,390]]){
     await page.setViewportSize({width,height});
     await page.screenshot({path:dir+'/difficulty-'+width+'.png'});
     assert(await page.locator('#draft-difficulty').evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1));
   }
   await page.tap('[data-difficulty="easy"]');
-  assert.match(await page.innerText('#draft-mode'),/Dễ/);
+  assert.match(await page.innerText('#draft-mode'),/Easy/);
+  await page.tap('#draft-random');
+  assert.equal(await page.textContent('#draft-action span'),'125.000 vàng');
+  assert.equal(await page.locator('#draft-field [aria-pressed=true]').count(),2);
   await page.tap('#draft-mode');
-  await page.tap('[data-difficulty="hard"]');
+  for(const invalid of ['4','5.5','1000']){
+    await page.fill('#extreme-level',invalid);
+    assert.equal(await page.locator('#extreme-level').evaluate(input=>input.validity.valid),false);
+  }
+  await page.fill('#extreme-level','999');
+  await page.tap('#draft-custom button');
+  assert.match(await page.innerText('#draft-mode'),/Extreme 999/);
+  assert.equal(await page.textContent('#draft-action span'),'5.000 vàng');
+  await page.tap('#draft-action button');
+  await page.waitForSelector('#cp-reserve .hero-icon');
+  assert.deepEqual(await page.evaluate(()=>[b.difficulty,b.game.gear.gold,b.game.rules.units,b.game.bossStat]),[999,5000,12,253000]);
+  await page.reload();
+  await page.tap('[data-difficulty="normal"]');
+  await page.tap('#draft-mode');
+  await page.tap('[data-difficulty="extreme"]');
   await page.tap('#draft-details');
   assert.doesNotMatch(await page.innerText('#draft-book'),/\b[QWERSD] · /);
   await page.tap('#draft-book button');
@@ -41,7 +59,8 @@ try{
   await page.tap('#cp-close');
   assert.deepEqual(await page.locator('#cp-tabs button').evaluateAll(nodes=>nodes.map(n=>n.dataset.tab)),['2','5']);
   assert.equal(await page.locator('#cp kbd').count(),0);
-  assert.equal(await page.evaluate(()=>b.difficulty),'hard');
+  assert.equal(await page.evaluate(()=>b.difficulty),'extreme');
+  assert.equal(await page.evaluate(()=>b.game.startingGold),1000);
   await page.tap('#cp-tabs [data-tab="5"]');
   assert.doesNotMatch(await page.innerText('#cp-body'),/\b(Tab|Home|Esc|Q W E|Giữ A)\b/);
   await page.fill('#cp-player-name','');
@@ -88,8 +107,12 @@ try{
   });
   await page.waitForSelector('#cp-orders:visible');
   await page.waitForSelector('.cp-hp.summon[data-remaining$="s"]:visible');
-  await page.tap('#cp-orders [data-mode=hold]');
-  assert.equal(await page.evaluate(()=>b.order),'hold');
+  assert.equal(await page.locator('#cp-orders button').count(),1);
+  for(const mode of ['follow','hold','auto','follow','hold']){
+    await page.tap('#cp-orders button');
+    await page.waitForSelector('#cp-orders [data-mode='+mode+']',{timeout:3000});
+    assert.equal(await page.evaluate(()=>b.order),mode);
+  }
   await page.waitForSelector('[data-buff=pams]');
   const ratio=key=>page.locator('.reserve-'+key).evaluate(n=>parseFloat(n.style.getPropertyValue('--progress')));
   assert(Math.abs(await ratio('life')-50)<5);
@@ -160,7 +183,7 @@ try{
   await page.touchscreen.tap(mark.x+mark.width/2,mark.y+3);
   await page.waitForSelector('#cp-unselect:not([hidden])',{state:'attached'});
   assert.equal(await page.isVisible('#cp-target'),false);
-  assert(await page.evaluate(()=>b.displayTarget()===far&&b.target()!==far&&far.max===563));
+  assert(await page.evaluate(()=>b.displayTarget()===far&&b.target()!==far&&far.max===450));
   await page.screenshot({path:dir+'/selected.png'});
   await page.tap('#cp-spells [data-skill=A003]');
   await page.waitForFunction(()=>document.querySelector('#cp-total-kills').textContent==='1');

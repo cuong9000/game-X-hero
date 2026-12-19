@@ -1,5 +1,5 @@
 import {Campaign} from './campaign.js';
-import {difficulties,type Difficulty} from './difficulty.js';
+import type {Difficulty} from './difficulty.js';
 import {damage,type Armor,type Attack} from './combat-rules.js';
 import {heroPower} from './hero-power.js';
 import {source} from './campaign-source.js';
@@ -36,8 +36,14 @@ const range=(a:Point,b:Point)=>Math.hypot(b.x-a.x,b.z-a.z)*unitsPerMetre;
 const turn=(a:Point,b:Point)=>Math.atan2(a.x-b.x,a.z-b.z);
 const pose=(x:number,z:number)=>({x,z,yaw:0,hurt:0,attack:0,moving:false,hp:1,visible:true});
 const buildings=['hcas','uzg1','unpl','ndt2'];
-const bosses:Record<string,[number,number]>={Nmag:[25,3250],Hmbr:[30,2000],H001:[15,500],H003:[15,500],E000:[20,3000],E001:[20,3000]};
+const bosses:Record<string,[number,number]>={Hmbr:[30,2000],H001:[15,500],H003:[15,500],E000:[20,3000],E001:[20,3000]};
+const enemySkills=source.enemySkills;
+const lightningRanks=[enemySkills.A051,enemySkills.A052,enemySkills.A053,enemySkills.A054];
+const dragonSpawns=source.dragonSpawns.map(world.project);
+const darkGuards=['Ubal','Nbbc','Eevi','Hapm'];
 export const unitName:Record<string,string>={...names,uzg1:'Tháp hồn',unpl:'Necropolis',ndt2:'Tháp băng',Nmag:'Magtheridon',
+  Uear:'Death Knight',Othr:'Far Seer',Ekgg:'Keeper of the Grove',Hlgr:'Paladin',
+  n00V:'Silent Assassin I',n00T:'Silent Assassin II',n00U:'Silent Assassin III',n00R:'Silent Assassin IV',n00S:'Silent Assassin V',
   Hmbr:'Muradin',H001:'Ramero',H003:'Baristol',E000:'Linh thú',E001:'Quỷ băng',nrvd:'Death Revenant',
   nmgd:'Magnataurus',ugho:'Ghoul',ucry:'Crypt Fiend',ogru:'Grunt',ohun:'Headhunter',uktn:"Kel’Thuzad",nnsw:'Naga Siren',nwat:'Sentry'};
 function make(code:string,x:number,z:number,zone:string,ally=false){
@@ -50,7 +56,9 @@ function make(code:string,x:number,z:number,zone:string,ally=false){
     wave:0,slot:0,ally,summon:false,ethereal:0,marked:0,stun:0,morph:0,silence:0,chill:0,rooted:0,weakened:0,reduction:0,armorLoss:0,
     lifetime:undefined as Campaign['summons'][number]|undefined,
     pet:undefined as SummonMagic|undefined,innerFire:0,faerieFire:0,tornadoSlow:0,
-    mana:row.manaN??10*(row.INT??0),owner:undefined as Id|undefined,yaw:Math.PI,charges:code==='Nmag'?3:0};
+    mana:row.manaN??10*(row.INT??0),owner:undefined as Id|undefined,yaw:Math.PI,charges:0,
+    laneRank:0,spellCd:0,ultimateCd:0,ward:0,tranquility:0,
+    auraSpeed:0,auraRate:0,auraArmor:0,auraDamage:0,auraRegen:0,invincible:0,animated:0};
 }
 type Unit=ReturnType<typeof make>;
 const dt=1/30;
@@ -87,6 +95,7 @@ export class Battle {
     this.hit(victim,amount,'Spells',caster,caster.owner?{caster:caster.owner}:undefined));
   defense:{caster:Id,blocked:boolean}|undefined;
   private pulses:Pulse[]=[];
+  private fallen:{code:string,x:number,z:number,time:number}[]=[];
   get areas(){return this.pulses;}
   private previousSide:Campaign['side']=null;
   private save:Point={x:0,z:0};
@@ -116,7 +125,7 @@ export class Battle {
     if(typeof mode==='string')this.order=mode;
     else{
       const point=this.confine(mode.x,mode.z);
-      const target=this.visible().filter(u=>!u.ally&&u.code!=='Hmbr'&&(!u.structure||this.game.time>=200))
+      const target=this.visible().filter(u=>!u.ally&&u.code!=='Hmbr'&&(!u.structure||!this.game.protectedStructures))
         .sort((a,b)=>range(point,a)-range(point,b))[0];
       if(target&&range(point,target)<=110){
         this.priority=target;this.order='attack';this.destination=target;
@@ -126,10 +135,10 @@ export class Battle {
   private flame=0;
   private bossPending=0;
   private rainCooldown=0;
-  private bossMana=3800;
   private tick=0;
-  constructor(pair?:Pair,readonly difficulty:Difficulty='normal'){
-    this.game=new Campaign(pair);
+  constructor(pair?:Pair,readonly difficulty:Difficulty='normal',random=false){
+    this.game=new Campaign(pair,difficulty,random);
+    this.game.lightning=()=>this.chainLightning();
     this.game.banish=()=>{
       const target=this.selectedTarget??this.target(800);
       if(!target||target.structure||!within(this.gap(target),800)||this.mp<50)return false;
@@ -223,13 +232,28 @@ export class Battle {
     const debuff=this.hero.ability('A00P');
     return debuff&&!u.structure&&range(this.player,u)<=(debuff.Area??900)?debuff.DataA??0:0;
   }
-  private spawn(code:string,x:number,z:number,zone:string,ally=false){
+  private spawn(code:string,x:number,z:number,zone:string,ally=false,laneRank=0){
     const u=make(code,x,z,zone,ally);
-    if(!ally&&!u.structure)u.hp=u.max=this.enemyHealth(u.max);
+    const g=this.game,r=g.rules;
+    if(!ally){
+      let stat=0;
+      if(code==='Nmag'){
+        stat=g.bossStat;u.level=25;u.charges=r.ankhs;
+      }else if(laneRank){
+        stat=laneRank*(25+r.value*25);
+        u.level=[1,2,4,7][laneRank-1]!;
+        u.laneRank=laneRank;
+      }else if(r.extreme){
+        if(code==='E000'||code==='E001')stat=u.bonus+(r.value-1)*500;
+        if(code==='H001'||code==='H003'||darkGuards.includes(code))stat=u.bonus+r.value*500;
+      }
+      if(stat){
+        u.bonus=stat;u.hp=u.max=u.row.HP+25*stat;
+        u.armor=(u.row.def??0)+5+.1*stat;
+        u.mana=code==='Nmag'?3800:(u.row.manaN??0)+10*stat;
+      }
+    }
     this.units.push(u);return u;
-  }
-  private enemyHealth(hp:number){
-    return this.difficulty==='normal'?hp:Math.max(1,Math.round(hp*difficulties[this.difficulty].hp/100));
   }
   private populate(){
     const g=this.game;
@@ -253,6 +277,14 @@ export class Battle {
     for(const t of g.troops.splice(0)){
       const zone=t.lane>=0?lane(t.lane):t.code==='u000'||t.code==='n000'?'survival':'home';
       for(let i=0;i<t.count;i++){
+        if(t.arrival){
+          const ambush=t.arrival==='ambush';
+          const center=ambush?(g.side||!this.hero.alive?this.castle:this.player):dragonSpawns[i%2]!;
+          const angle=i*2.4,radius=ambush?1.5+Math.sqrt(i)*.55:Math.sqrt(i)*.8;
+          const u=this.spawn(t.code,center.x+Math.cos(angle)*radius,center.z+Math.sin(angle)*radius,zone);
+          u.yaw=turn(u,ambush?center:this.castle);
+          continue;
+        }
         const x=t.code==='u000'?-3+i%5*.6:t.code==='n000'?3-i%5*.6:((i%6)-2.5)*1.39;
         const siege=zone==='home'&&!t.wave;
         const p=t.lane>=0?world.roads[t.lane]!.spawn:zone==='survival'?world.survival[Number(t.code==='n000')]!:
@@ -260,7 +292,7 @@ export class Battle {
         const side=Math.abs(p.x)>Math.abs(p.z-world.castle.z);
         const depth=siege?Math.floor(siegeIndex/32)*1.6:Math.floor(i/6);
         const offset=siege?(Math.floor(siegeIndex++/4)%8-3.5)*1.5:x;
-        const u=this.spawn(t.code,p.x+(side?depth*Math.sign(p.x):offset),p.z+(side?offset:depth*Math.sign(p.z-world.castle.z)),zone);
+        const u=this.spawn(t.code,p.x+(side?depth*Math.sign(p.x):offset),p.z+(side?offset:depth*Math.sign(p.z-world.castle.z)),zone,false,t.heroLevel);
         u.yaw=turn(u,this.castle);
         u.wave=t.wave;
       }
@@ -281,8 +313,8 @@ export class Battle {
         u.hp=this.life.get(code)??u.max;
         if(id===4||id===5){
           const p=this.power,k=id===4?4:2;
-          u.max=u.hp=this.enemyHealth(u.row.HP+25*k*p.str);
-          u.armor=(u.row.def??0)+5+.1*k*p.agi;
+          u.max=u.hp=u.row.HP+25*k*p.str;
+          u.armor=(u.row.def??0)+5+.1*k*p.agi+(g.rules.extreme?enemySkills.A01Y[0].DataA:0);
           u.bonus=k*(u.row.Primary==='STR'?p.str:u.row.Primary==='INT'?p.int:p.agi);
           u.level=this.hero.level;
         }
@@ -319,6 +351,10 @@ export class Battle {
     u.hp-=amount;
     u.hurt=1;
     if(!u.hp&&!u.charges&&!u.ally&&!u.structure)this.petSkills.fallen(u);
+    if(!u.hp&&this.game.rules.extreme&&u.zone.startsWith('lane')&&!u.ally&&!u.structure&&!u.row.STR&&!u.animated){
+      this.fallen.push({code:u.code,x:u.x,z:u.z,time:this.game.time});
+      if(this.fallen.length>48)this.fallen.shift();
+    }
     if(this.point(u)){
       const hit={x:u.x,z:u.z,amount,spell,unit:u,attacker};
       this.effects.push(origin?.caster?{...hit,caster:origin.caster,...(origin.skill?{skill:origin.skill}:{}),
@@ -327,9 +363,10 @@ export class Battle {
   }
   private hit(u:Unit,base:number,kind:Attack,attacker?:Unit,origin?:Origin){
     const g=this.game;
-    if(u.hp<=0||u.ally||g.ended||u.code==='Hmbr'||(u.structure&&g.time<200))return 0;
+    if(u.hp<=0||u.ally||g.ended||u.code==='Hmbr'||(u.structure&&g.protectedStructures))return 0;
+    if(u.invincible||u.animated||g.rules.extreme&&u.code==='H003'&&kind!=='Spells'&&this.rng.float()<enemySkills.AEev[3].DataA)return 0;
     const aura=this.armorAura(u);
-    const dmg=damage(base,kind,defenses[u.row.defType]!,u.armor+aura-(u.weakened?u.armorLoss:0)-
+    const dmg=damage(base,kind,defenses[u.row.defType]!,u.armor+u.auraArmor+aura-(u.weakened?u.armorLoss:0)-
       (u.faerieFire?summonSpells.ACff.DataA:0),u.ethereal>0);
     this.applyHit(u,dmg,kind==='Spells',attacker,origin);
     if(u.hp>0)return dmg;
@@ -363,7 +400,7 @@ export class Battle {
       if(manual)this.game.notice('Ngoài tầm đánh · '+Math.ceil(this.gap(u))+' / '+weapon.attack);
       return false;
     }
-    if(u.structure&&this.game.time<200)return false;
+    if(u.structure&&this.game.protectedStructures)return false;
     this.focus=u;
     const p=this.power;
     this.flashCast(palette[this.hero.id]);
@@ -646,7 +683,8 @@ export class Battle {
       let base=(this.roll(u.row)+u.bonus)*(u.innerFire?1+summonSpells.ACif.DataA:1);
       if(u.pet&&!target.structure)base=this.petSkills.onHit(u,target,base);
       if(u===this.castle||u.code==='guardTower'||u.code==='Hmbr'){
-        this.applyHit(target,damage(base,attacks[u.row.atkType1!]!,defenses[target.row.defType]!,target.armor),false,u);
+        if(target.invincible||target.animated)return;
+        this.applyHit(target,damage(base,attacks[u.row.atkType1!]!,defenses[target.row.defType]!,target.armor+target.auraArmor),false,u);
         if(!target.hp&&target.level)this.game.gainXp(target.level,!!target.row.STR);
       }else this.hit(target,base,attacks[u.row.atkType1!]!,u,u.owner?{caster:u.owner}:undefined);
     }
@@ -655,7 +693,7 @@ export class Battle {
     if(!speed(u)||u.rooted>0)return;
     const d=range(u,goal)/unitsPerMetre;
     if(d<=0)return;
-    const t=Math.min(1,speed(u)*(u.ethereal>0?.5:1)*this.tempo(u)*dt/d);
+    const t=Math.min(1,speed(u)*(1+u.auraSpeed)*(u.ethereal>0?.5:1)*this.tempo(u)*dt/d);
     u.x+=(goal.x-u.x)*t;u.z+=(goal.z-u.z)*t;u.moving=true;
   }
   frostAura(u:Unit){
@@ -666,8 +704,109 @@ export class Battle {
     if(u.ally||u.structure)return 1;
     return Math.min(u.chill>0?.55:1,u.tornadoSlow?1+summonSpells.Aasl.DataA:1,1+this.frostAura(u));
   }
+  private spellHit(amount:number){
+    const g=this.game,h=this.hero;
+    if(!h.alive||g.invulnerable||h.guard||h.form?.code==='AHav'||h.ability('A027')||g.antiMagic||g.gear.has('nspi'))return false;
+    const shield=g.gear.slots.find(item=>item?.code==='spsh'&&!item.cooldown);
+    if(shield){shield.cooldown=40;return false;}
+    h.wounds+=damage(amount,'Spells','Hero',this.power.armor)*(h.ability('A02K')?.5:1);
+    this.player.hurt=1;
+    if(this.hp<=0)g.death();
+    return true;
+  }
+  private chainLightning(){
+    const g=this.game;
+    const spell=lightningRanks[g.creepLevel-1]![0];
+    if(g.locked||!this.spellHit(spell.DataA))return;
+    this.flashCast(0x94bcff);
+    g.notice('Sét dây chuyền · '+spell.DataA);
+    const targets=this.visible().filter(u=>u.ally&&!u.structure&&!u.pet?.invulnerable&&!u.pet?.hidden)
+      .sort((a,b)=>this.gap(a)-this.gap(b));
+    for(const u of targets.slice(0,spell.DataB-1)){
+      this.applyHit(u,damage(spell.DataA,'Spells',defenses[u.row.defType]!,u.armor),true);
+    }
+  }
+  private darkAuras(){
+    const s=enemySkills;
+    const tier=this.game.stage==='lane'?this.game.powerUps:0;
+    for(const u of this.units){
+      u.auraArmor=u.auraRate=u.auraSpeed=u.auraDamage=u.auraRegen=u.invincible=0;
+      if(tier&&!u.ally&&!u.structure&&field(u.zone)&&world.waves.some(p=>range(u,p)<=s.S000[0].Area)){
+        u.auraSpeed=s.S000[0].DataA;u.auraRate=s.S000[0].DataB;
+        if(tier>=2)u.auraDamage=s.A037[0].DataA;
+        if(tier>=3)u.auraArmor=s.A01Y[0].DataA;
+        if(tier>=4){u.auraSpeed+=s.A01Z[0].DataA;u.auraRegen=s.A01Z[0].DataB;}
+      }
+    }
+    for(const h of this.units){
+      if(!h.laneRank||!h.hp||h.morph)continue;
+      const i=Math.min(h.laneRank-1,2);
+      for(const u of this.units){
+        if(u.ally||!u.hp||u.structure||!shared(h.zone,u.zone))continue;
+        const d=range(h,u);
+        if(h.ward&&d<=s.AOvd[0].Area)u.invincible=1;
+        if(h.tranquility&&d<=s.AEtq[0].Area)u.auraRegen=s.AEtq[0].DataA;
+        if(d>900)continue;
+        if(h.code==='Uear'){
+          u.auraSpeed=Math.max(u.auraSpeed,s.A018[i]!.DataA);
+          u.auraRegen=Math.max(u.auraRegen,s.A018[i]!.DataB);
+        }else if(h.code==='Othr'){
+          u.auraSpeed=Math.max(u.auraSpeed,s.AOr2[i]!.DataA);
+          u.auraRate=Math.max(u.auraRate,s.AOr2[i]!.DataB);
+        }else if(h.code==='Ekgg'&&u.row.weapTp1!=='normal'){
+          u.auraDamage=Math.max(u.auraDamage,s.A02Q[i]!.DataA);
+        }else if(h.code==='Hlgr')u.auraArmor=Math.max(u.auraArmor,s.A02X[i]!.DataA);
+      }
+    }
+  }
+  private darkSpells(u:Unit,heroGap:number){
+    const s=enemySkills;
+    if(u.silence||u.morph||u.ward||u.tranquility)return;
+    if(u.laneRank===4&&u.ultimateCd<=0){
+      const ult=u.code==='Uear'?s.AUan[0]:u.code==='Hlgr'?s.AHre[0]:u.code==='Othr'?s.AOvd[0]:s.AEtq[0];
+      if(u.mana>=ult.Cost){
+        let used=false;
+        if('DataA' in ult&&'Rng' in ult){
+          let count=0;
+          for(let i=this.fallen.length-1;i>=0&&count<ult.DataA;i--){
+            const body=this.fallen[i]!;
+            if(this.game.time-body.time>600||range(u,body)>ult.Area)continue;
+            this.fallen.splice(i,1);
+            const raised=this.spawn(body.code,body.x,body.z,u.zone);
+            if(u.code==='Uear')raised.animated=s.AUan[0].Dur;
+            count++;
+          }
+          used=count>0;
+        }else if(u.hp<u.max*.65){
+          if(u.code==='Othr')u.ward=s.AOvd[0].Dur;
+          else u.tranquility=s.AEtq[0].Dur;
+          used=true;
+        }
+        if(used){u.mana-=ult.Cost;u.ultimateCd=ult.Cool;return;}
+      }
+    }
+    if(u.spellCd>0)return;
+    const i=Math.min(2,u.laneRank-1);
+    const spell=u.code==='H003'?s.AHhb[3]:u.code==='Uear'?s.AUdc[i]!:u.code==='Ekgg'?s.AEmb[i]!:
+      u.code==='Othr'?s.AOhw[i]!:s.A02R[i]!;
+    if(u.mana<spell.Cost)return;
+    if(u.code==='Uear'||u.code==='Ekgg'){
+      if(heroGap>spell.Rng)return;
+      if(u.code==='Ekgg'){
+        const burned=Math.min(this.mp,spell.DataA);
+        if(!burned)return;
+        if(this.spellHit(burned))this.hero.spent+=burned;
+      }else this.spellHit(spell.DataA/2);
+    }else{
+      const wounded=this.units.filter(v=>!v.ally&&v.hp>0&&v.hp<v.max&&!v.structure&&shared(v.zone,u.zone)&&
+        (u.code==='Othr'||u!==v)&&range(u,v)<=spell.Rng).sort((a,b)=>a.hp/a.max-b.hp/b.max);
+      if(!wounded.length)return;
+      for(const v of wounded.slice(0,'DataB' in spell?spell.DataB:1))v.hp=Math.min(v.max,v.hp+spell.DataA);
+    }
+    u.spellCd=spell.Cool;u.mana-=spell.Cost;
+  }
   private enemyTurn(u:Unit){
-    if(u.structure&&this.game.time<200||u.code==='unpl'||!u.row.cool1)return;
+    if(u.structure&&this.game.protectedStructures||u.code==='unpl'||!u.row.cool1)return;
     const g=this.game,player=this.player;
     const arena=u.zone==='special'||u.zone==='boss'||u.zone==='survival';
     const {rangeN1:reach,acquire}=u.row;
@@ -675,11 +814,15 @@ export class Battle {
     const gap=this.gap(u);
     const present=this.point(u)&&this.hero.alive;
     const seesHero=present&&!this.hero.veiled&&within(gap,acquire);
+    if(u.laneRank||g.rules.extreme&&u.code==='H003'){
+      this.darkSpells(u,present&&!this.hero.veiled?gap:Infinity);
+      if(u.ward||u.tranquility)return;
+    }
     if(u.code==='Nmag'&&present&&!u.silence){
       const r=source.rain;
       this.rainCooldown-=dt;
-      if(gap<=r.Rng2&&this.rainCooldown<=0&&this.bossMana>=r.Cost2){
-        this.rainCooldown=r.Cool2;this.bossMana-=r.Cost2;
+      if(gap<=r.Rng2&&this.rainCooldown<=0&&u.mana>=r.Cost2){
+        this.rainCooldown=r.Cool2;u.mana-=r.Cost2;
         this.pulses.push({point:{x:player.x,z:player.z},hostile:true,area:r.Area2,
           damage:r.DataB2,every:r.Cast2,left:r.DataA2,next:r.Cast2});
         g.notice('Mưa lửa · Rời khỏi vùng đỏ');
@@ -712,12 +855,21 @@ export class Battle {
       return;
     }
     if(u.cd>0||u.ethereal>0)return;
-    const kind=attacks[u.row.atkType1!]!,raw=(this.roll(u.row)+u.bonus)*(u.weakened?1-u.reduction:1);
+    const kind=attacks[u.row.atkType1!]!;
+    let raw=(this.roll(u.row)+u.bonus)*(u.weakened?1-u.reduction:1)*(1+u.auraDamage);
+    const survival=u.zone==='survival'&&g.rules.extreme;
+    if(survival)raw*=1+enemySkills.ACac[0].DataA;
+    if(u.code==='H001'&&g.rules.extreme&&this.rng.float()*100<enemySkills.AOcr[3].DataA)raw*=enemySkills.AOcr[3].DataB;
+    const leech=(amount:number)=>{
+      if(survival&&g.rules.value>3&&u.hp>0)u.hp=Math.min(u.max,u.hp+amount*enemySkills.ACvp[0].DataA);
+    };
     u.attack=1;u.cd+=u.row.cool1;
     if(victim&&victim!==this.castle){
       if(victim.pet?.evasion&&this.rng.float()<victim.pet.evasion)return;
       const armor=victim.armor+(victim.innerFire?summonSpells.ACif.DataB:0);
-      this.applyHit(victim,damage(raw,kind,defenses[victim.row.defType]!,armor),false,u);
+      const dealt=damage(raw,kind,defenses[victim.row.defType]!,armor);
+      if(!victim.structure)leech(Math.min(victim.hp,dealt));
+      this.applyHit(victim,dealt,false,u);
     }else if(!victim&&seesHero){
       const p=this.power;
       const h=this.hero;
@@ -726,7 +878,9 @@ export class Battle {
       const resist=h.ability('A04W')??h.ability('A03D')??h.ability('A01H');
       if(kind==='Magic'&&(h.form?.code==='AHav'||h.ability('A027'))){this.defense={caster:h.id,blocked:true};return;}
       const factor=(resist?.DataB??1)*(u.row.weapTp1==='normal'?1:h.ability('A02C')?.DataA??1);
-      h.wounds+=damage(raw,kind,'Hero',p.armor)*factor;
+      const dealt=damage(raw,kind,'Hero',p.armor)*factor;
+      leech(Math.min(this.hp,dealt));
+      h.wounds+=dealt;
       if(h.shield&&(h.id==='Hamg'||h.id==='Ulic'))u.chill=5;
       if(u.row.weapTp1==='normal'){
         const skill=h.skills.find((s,i)=>(s.code==='AEah'||s.code==='AUts'||s.code==='A01H')&&h.rank(i));
@@ -738,7 +892,7 @@ export class Battle {
       const castle=this.castle;
       castle.hp=Math.max(0,castle.hp-damage(raw,kind,'Fortified',castle.armor));
       if(!castle.hp)g.castle(true);
-      else if(castle.hp<=castle.max*.3&&!g.rescued){
+      else if(castle.hp<=castle.max*.3&&!g.rescued&&!g.rules.extreme){
         g.castle(false);this.rescue=52;
         this.spawn('Hmbr',0,1,'home',true);
       }
@@ -778,12 +932,7 @@ export class Battle {
       if(pulse.hostile){
         const g=this.game;
         if(g.bossDead){pulse.left=0;continue;}
-        if(g.invulnerable||h.guard||h.form?.code==='AHav'||h.ability('A027')||g.antiMagic||g.gear.has('nspi')||range(this.player,pulse.point)>pulse.area)continue;
-        const shield=g.gear.slots.find(item=>item?.code==='spsh'&&!item.cooldown);
-        if(shield){shield.cooldown=40;continue;}
-        h.wounds+=damage(pulse.damage,'Spells','Hero',this.power.armor)*(h.ability('A02K')?.5:1);
-        this.player.hurt=1;
-        if(this.hp<=0)g.death();
+        if(range(this.player,pulse.point)<=pulse.area)this.spellHit(pulse.damage);
         continue;
       }
       if(pulse.drain){
@@ -865,7 +1014,7 @@ export class Battle {
       let vx=(dx*cos+dz*sin)*velocity,vz=(dz*cos-dx*sin)*velocity;
       const selected=this.selectedTarget;
       const u=held&&!dx&&!dz?selected??this.target(this.weapon.acquire):undefined;
-      if(u&&(!u.structure||g.time>=200)){
+      if(u&&(!u.structure||!g.protectedStructures)){
         this.pursuit=u;
         const gap=this.gap(u);
         if(!within(gap,this.weapon.attack)){
@@ -894,6 +1043,7 @@ export class Battle {
       if(this.rescue<=0)this.units=this.units.filter(u=>u.code!=='Hmbr'||!u.ally);
     }
     this.petSkills.tick(dt);
+    if(g.rules.extreme&&this.tick%10===0)this.darkAuras();
     for(const u of this.units){
       if(!u.hp||g.ended)continue;
       if(u.zone==='special'?g.locked:g.pausedField)continue;
@@ -910,7 +1060,13 @@ export class Battle {
       u.morph=Math.max(0,u.morph-dt);u.silence=Math.max(0,u.silence-dt);
       u.weakened=Math.max(0,u.weakened-dt);u.rooted=Math.max(0,u.rooted-dt);
       if(u.stun>0){u.stun=Math.max(0,u.stun-dt);continue;}
-      u.cd=Math.max(0,u.cd-dt*this.tempo(u));
+      if(u.animated&&(u.animated-=dt)<=0){u.hp=0;continue;}
+      if(u.laneRank||u.code==='H003'){
+        u.spellCd=Math.max(0,u.spellCd-dt);u.ultimateCd=Math.max(0,u.ultimateCd-dt);
+        u.ward=Math.max(0,u.ward-dt);u.tranquility=Math.max(0,u.tranquility-dt);
+      }
+      if(u.auraRegen)u.hp=Math.min(u.max,u.hp+u.auraRegen*dt);
+      u.cd=Math.max(0,u.cd-dt*this.tempo(u)*(1+u.auraRate));
       u.ethereal=Math.max(0,u.ethereal-dt);u.marked=Math.max(0,u.marked-dt);
       if(u.ally)this.allyTurn(u);else this.enemyTurn(u);
     }

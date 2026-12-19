@@ -42,13 +42,10 @@ export function fieldTools(hud:HTMLElement,b:Battle){
   const orders=hud.querySelector<HTMLElement>('#cp-orders')!;
   const labels={auto:'Tự đánh',follow:'Theo',hold:'Giữ',move:'Di chuyển',attack:'Tấn công'};
   const status=document.createElement('strong');
-  orders.append(status);
-  for(const mode of ['auto','follow','hold'] as const){
-    const btn=document.createElement('button');
-    btn.textContent=labels[mode];btn.dataset.mode=mode;
-    btn.onclick=()=>b.command(mode);
-    orders.append(btn);
-  }
+  const cycle=document.createElement('button');
+  const nextMode=()=>b.order==='auto'?'follow':b.order==='follow'?'hold':'auto';
+  cycle.onclick=()=>b.command(nextMode());
+  orders.append(status,cycle);
   const x=(v:number)=>12+(v-b.bounds.left)*276/(b.bounds.right-b.bounds.left);
   const z=(v:number)=>12+(v-b.bounds.top)*276/(b.bounds.bottom-b.bounds.top);
   canvas.onpointerdown=e=>{
@@ -90,9 +87,14 @@ export function fieldTools(hud:HTMLElement,b:Battle){
     const count=b.squad.length;
     orders.hidden=!count;
     if(count){
-      const text=count+' quân · '+labels[b.order];
+      const text=count+' quân';
       if(status.textContent!==text)status.textContent=text;
-      orders.querySelectorAll('button').forEach(btn=>btn.classList.toggle('on',btn.dataset.mode===b.order));
+      if(cycle.dataset.mode!==b.order){
+        cycle.dataset.mode=b.order;
+        cycle.textContent=labels[b.order]+' ↻';
+        cycle.title='Chuyển sang '+labels[nextMode()];
+        cycle.setAttribute('aria-label','Quân triệu hồi · '+labels[b.order]+'. '+cycle.title);
+      }
     }
     ctx.clearRect(0,0,300,300);
     ctx.fillStyle='#163139';ctx.fillRect(8,8,284,284);

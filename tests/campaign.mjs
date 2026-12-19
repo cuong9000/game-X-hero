@@ -29,10 +29,67 @@ try {
   const {spellbook}=await server.ssrLoadModule('/src/dual.ts');
   const {heroPower}=await server.ssrLoadModule('/src/hero-power.ts');
 
+  test('Difficulty audit: both heroes, manual/random gold, spawn clocks and capped reinforcements',()=>{
+    for(const [mode,d,bonus,seconds,heroes,bolts] of [
+      ['easy',1,50,15,0,0],['normal',1,30,15,0,0],['extreme',2,20,15,75,1],
+      ['crazy',3,20,14,70,2],['frenzy',4,10,13,65,3],['impossible',5,10,12,60,4],
+      [5,6,10,12,60,4],[11,12,10,12,60,4],[999,1000,10,12,60,4]
+    ]){
+      const g=new Campaign(undefined,mode),easy=mode==='easy',units=Math.min(12,d);
+      assert.equal(g.gear.gold,easy?100000:1000);
+      assert.equal(new Campaign(undefined,mode,true).gear.gold,easy?125000:5000);
+      assert.deepEqual(Object.values(g.dual.active.stats),[25+bonus,13+bonus,17+bonus]);
+      assert.deepEqual(Object.values(g.dual.reserve.stats),[14+bonus,17+bonus,24+bonus]);
+      assert.equal(g.bossStat,3000+d*250);
+      const strikes=[];
+      g.lightning=()=>strikes.push(g.time);
+      const first=seconds+(heroes?0:20);
+      g.advance(first-.1);assert.equal(g.troops.length,0);
+      g.advance(.1);assert.equal(count(g,'ugho'),3);
+      assert.equal(g.laneIn,10*seconds);
+      if(heroes){
+        g.advance(heroes-first-.1);assert.equal(g.troops.filter(t=>t.heroLevel).length,0);
+        g.advance(.1);assert.equal(count(g,'Uear'),1);
+        assert.equal(g.heroIn,10*heroes);
+      }
+      g.advance(350-g.time/10);
+      assert.deepEqual(strikes,Array.from({length:bolts},(_,i)=>2400+i*20));
+      assert.equal(g.troops.find(t=>t.wave===1).count,easy?6:12);
+      assert.equal(g.troops.find(t=>t.arrival==='dragon')?.count??0,2*(units-1));
+      assert.equal(count(g,'n00V'),heroes?5*units:0);
+      assert.equal(g.troops.some(t=>t.heroLevel),!!heroes);
+      g.structure('uzg1');g.structure('unpl');
+      assert.equal(count(g,'nrvd'),units);assert.equal(count(g,'nmgd'),units);
+      g.castle(false);assert.equal(g.rescued,!heroes);
+    }
+    for(const invalid of [4,5.1,1000,NaN])assert.throws(()=>new Campaign(undefined,invalid),RangeError);
+  });
+  test('Easy single player omits the second Survival army and four final guards',()=>{
+    for(const mode of ['easy','normal','frenzy']){
+      const g=new Campaign(undefined,mode);
+      g.stage='survival';g.advance(15);
+      assert.equal(count(g,'u000'),10);
+      assert.equal(count(g,'n000'),mode==='easy'?0:10);
+      g.structure('ndt2',0);g.structure('ndt2',1);
+      g.advance(74);
+      for(const code of ['Ubal','Nbbc','Eevi','Hapm'])assert.equal(count(g,code),mode==='easy'?0:1);
+    }
+  });
+  test('Extreme raids stop after five groups and the four late lane power-ups are bounded',()=>{
+    const g=new Campaign(undefined,'crazy');
+    g.eventIn=null;
+    g.advance(1800);
+    assert.deepEqual(g.troops.filter(t=>t.arrival==='dragon').map(t=>t.code),['nrdr','nser','nthr','nadr','ubdd']);
+    assert.deepEqual(g.troops.filter(t=>t.arrival==='ambush').map(t=>t.code),['n00V','n00T','n00U','n00R','n00S']);
+    g.queued.push(1);g.advance(200);
+    assert.equal(g.creepLevel,4);
+    g.advance(1500);assert.equal(g.powerUps,4);
+  });
+
   test('Normal starts with one open lane, both heroes and one transferable bag',()=>{
     const g=new Campaign(),{active:a,reserve:r}=g.dual;
     assert.equal(g.stage,'lane');
-    assert.equal(g.gear.gold,5000);
+    assert.equal(g.gear.gold,1000);
     assert.equal(g.lanes.length,8);
     assert.deepEqual(g.lanes.map(l=>l.active),[true,false,false,false,false,false,false,false]);
     assert.deepEqual([a.id,r.id,a.paused,r.paused],['Hpal','Hamg',false,true]);
@@ -190,7 +247,7 @@ try {
     assert(!h.alive&&g.locked&&!g.swap());assert.equal(h.xp,0);
     g.advance(14.9);assert(!h.alive);assert.equal(g.dual.revive,1);
     g.advance(.1);assert(h.alive);
-    assert.deepEqual([g.positionVersion,h.wounds,h.spent,g.gear.gold],[pos+1,0,0,5000]);
+    assert.deepEqual([g.positionVersion,h.wounds,h.spent,g.gear.gold],[pos+1,0,0,1000]);
   });
 
   test('Special 8 survives 120 s, pauses field, then Special 1 starts after a fresh 750 s',()=>{
@@ -200,8 +257,8 @@ try {
     const timers=[g.laneIn,g.waveIn,g.creepIn];
     g.advance(9);assert.equal(g.side.left,1200);
     g.defeatSide(0);assert.equal(g.side.foes.length,1);
-    g.advance(119.9);assert.equal(g.gear.gold,5000);
-    g.advance(.1);assert.equal(g.gear.gold,55000);
+    g.advance(119.9);assert.equal(g.gear.gold,1000);
+    g.advance(.1);assert.equal(g.gear.gold,51000);
     g.advance(10);
     assert.deepEqual([g.laneIn,g.waveIn,g.creepIn],timers);
     assert.deepEqual([g.side,g.eventIn],[null,7500]);
@@ -233,7 +290,7 @@ try {
     g.advance(12);assert.equal(g.side.left,1800);
     g.defeatSide(0);assert.equal(g.side.id,2);
     pick(g,'I000');assert.equal(g.side,null);
-    g.countKill(false);assert.equal(g.side,null);assert.equal(g.gear.gold,86000);
+    g.countKill(false);assert.equal(g.side,null);assert.equal(g.gear.gold,82000);
   });
 
   test('Special 3: separate H003 book and H001 sword, sword can leave H003 alive',()=>{

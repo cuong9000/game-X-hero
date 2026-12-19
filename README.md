@@ -19,15 +19,28 @@ Bộ đếm hạ gục nằm bên phải. Bảng lệnh quân triệu hồi nằ
 
 X-Hero mở thẳng màn chọn độ khó, sau đó bạn chọn hai tướng. Tải lại trang sẽ bắt đầu lượt mới.
 
-**Chọn độ khó** trước khi chọn tướng. Dễ giảm 20% máu quái và Boss, Thường giữ máu gốc, Khó tăng 25%. Bạn có thể bấm tên độ khó trên sân chọn tướng để đổi lại trước khi vào trận. Máu của công trình, tướng và quân triệu hồi giữ nguyên.
+**Chọn độ khó** trước khi chọn tướng. Bấm tên độ khó trên sân chọn tướng để đổi lại trước khi vào trận. Mỗi tướng nhận mức cộng dưới đây cho từng chỉ số STR, AGI và INT. Hai tướng dùng chung một túi vàng.
+
+| Độ khó | Cộng mỗi chỉ số | Vàng chọn tay | Vàng ngẫu nhiên | Chu kỳ lính | Chu kỳ tướng địch | Sét mỗi 240 giây |
+|---|---:|---:|---:|---:|---:|---:|
+| Easy | +50 | 100.000 | 125.000 | 15 giây | — | — |
+| Normal | +30 | 1.000 | 5.000 | 15 giây | — | — |
+| Extreme 1 | +20 | 1.000 | 5.000 | 15 giây | 75 giây | 1 lần |
+| Crazy 2 | +20 | 1.000 | 5.000 | 14 giây | 70 giây | 2 lần |
+| Frenzy 3 | +10 | 1.000 | 5.000 | 13 giây | 65 giây | 3 lần |
+| Impossible 4 | +10 | 1.000 | 5.000 | 12 giây | 60 giây | 4 lần |
+
+**Extreme tùy chỉnh** nhận số nguyên từ 5 đến 999. Nhịp tấn công và thưởng khởi đầu giữ theo Impossible 4. Cấp N dùng hệ số D = N + 1. Quân tiếp viện khi phá trụ hoặc Necropolis giới hạn ở min(D, 12). Magtheridon nhận 3.000 + 250 × D cho từng chỉ số trong trận một người. Easy và Normal cùng dùng D = 1.
+
+**Ngẫu nhiên** chọn hai tướng khác nhau khi cả hai ô đang trống. Có thể đổi vị trí hai tướng. Thay thành viên sẽ chuyển về mức vàng chọn tay.
 
 **Chọn hai tướng** trên sân 3D hoặc mở **Danh sách** để xem chân dung. Xem kỹ năng của từng tướng trước khi chọn. Chạm tướng đầu tiên để chọn tướng ra trận, tướng thứ hai để chọn dự bị. Chạm lại để bỏ chọn. Nếu đã chọn đủ hai tướng, chọn tướng mới sẽ thay dự bị. Dùng nút ⇄ để đảo thứ tự rồi bấm **Vào trận**. Đồng hồ chỉ chạy sau khi xác nhận.
 
-Bản trích xuất v1.0 ghi nhận 30 tướng, trong đó 27 tướng xuất hiện trên sân chọn thường, gồm cả Rifleman. Storm, Earth và Fire là các dạng nguyên tố của Partition. Tên tướng và kỹ năng giữ tiếng Anh. Hai Archmage được phân biệt bằng tên riêng Jaina và Antonidas. Mỗi tướng có chỉ số và vũ khí theo dữ liệu map, cộng 30 vào từng thuộc tính khởi điểm theo luật chiến dịch. Điểm học, hồi chiêu và mana của hai tướng được theo dõi riêng. Chế độ Jaina 12 đợt giữ nguyên.
+Bản trích xuất v1.0 ghi nhận 30 tướng, trong đó 27 tướng xuất hiện trên sân chọn thường, gồm cả Rifleman. Storm, Earth và Fire là các dạng nguyên tố của Partition. Tên tướng và kỹ năng giữ tiếng Anh. Hai Archmage được phân biệt bằng tên riêng Jaina và Antonidas. Điểm học, hồi chiêu và mana của hai tướng được theo dõi riêng.
 
 Trong màn chọn, nhấn **K** hoặc chạm **Kỹ năng** để xem hình lớn của tướng cùng các chiêu trong chiến dịch. Chân dung ở danh sách, hai ô đội hình và góc trái trong trận dùng cùng ảnh theo mã tướng. [Tra bộ kỹ năng và cấp học của 27 tướng](docs/hero-skills.md)
 
-Mỗi lượt chiến dịch bắt đầu với **5.000 vàng**. Thanh đỏ trên đầu quân địch thể hiện máu còn lại. Mục tiêu hiện tại có viền vàng và hiện số máu ở phía trên màn hình. Lượng máu địch mất hiện bằng số màu vàng cho đòn đánh thường và màu xanh lam cho phép.
+Thanh đỏ trên đầu quân địch thể hiện máu còn lại. Trên desktop, mục tiêu hiện tại có viền vàng và hiện số máu ở phía trên màn hình. Lượng máu địch mất hiện bằng số màu vàng cho đòn đánh thường và màu xanh lam cho phép.
 
 | Thao tác | Phím hoặc nút |
 | --- | --- |
@@ -75,11 +88,17 @@ Các mốc phổ biến gồm 90–128 cho cận chiến, 225–300 cho tầm ng
 
 ### Diễn biến trận
 
-Quân đường xuất hiện từ giây 35 rồi mỗi 15 giây. Đợt đặc biệt có đồng hồ riêng. Bảo vệ Castle và phá Necropolis trên các đường mở để đến Survival 1. Phá cả hai tháp băng để kích hoạt đợt cuối. Khi có thể điều khiển lại, qua cổng để gặp Magtheridon. Sau lượt Ankh cuối cùng, hạ boss và dọn quân trong đấu trường để mở Survival 2. Đây là điểm dừng đã chọn cho chặng này.
+Easy và Normal có 20 giây chuẩn bị, lính xuất hiện lần đầu ở giây 35. Easy giảm một nửa quân trong 12 đợt đặc biệt, bỏ một nhóm quân ở Survival 1 và bốn tướng phụ ở đợt cuối. Magtheridon có một lượt Ankh trên Easy và ba lượt ở các mức còn lại.
+
+Từ Extreme 1, lính bắt đầu sau một chu kỳ và Muradin không cứu thành. Rồng xuất hiện mỗi 320 giây từ hai phía, sát thủ mỗi 350 giây, tối đa năm lần mỗi loại. Các lần sét trong cùng đợt cách nhau hai giây. Đợt đặc biệt có đồng hồ riêng.
+
+Bảo vệ Castle và phá Necropolis trên các đường mở để đến Survival 1. Phá cả hai tháp băng để kích hoạt đợt cuối. Khi có thể điều khiển lại, qua cổng để gặp Magtheridon. Sau lượt Ankh cuối cùng, hạ boss và dọn quân trong đấu trường để mở Survival 2. Đây là điểm dừng đã chọn cho chặng này.
 
 Cả hai tướng dùng chung sáu ô đồ. Tướng chính nhận XP, tướng dự bị đồng bộ cấp. Cấp tối đa 30 và kỹ năng D mở ở cấp 20. Khi hết Ankh, tướng hồi sinh miễn phí sau 15 giây theo quyết định của người chơi. Các đấu trường tự chọn vẫn để quân ngoài thành tấn công. Trang bị rơi cần nhặt trong **B → Đồ rơi**.
 
 ### Nguồn và giới hạn
+
+Các quy tắc độ khó dựa trên XHERO Difficulty Analysis v1.0 và war3map.normalized.j. Game dùng ô nhập cấp trước trận thay cho lệnh chat. Chỉ số và lịch xuất quân được kiểm thử trong mô phỏng Three.js. AI chọn mục tiêu, thời điểm thi triển và sát thương thực tế có thể khác Warcraft III. Các quy tắc nhiều người và các chặng sau khi mở Survival 2 nằm ngoài phạm vi chiến dịch hiện tại.
 
 Các bảng trong `src/campaign-source.ts` lấy từ ZIP audit v0.3 của X Hero Siege 3.33. Chạy `python scripts/extract-campaign.py <đường-dẫn-ZIP>` để tạo lại bảng. Tên, mã và chỉ số cụ thể lấy từ map. Công thức TFT, hệ số chỉ số Hero, XP, thời gian hồi sinh và mốc quân đường dùng các lựa chọn đã chốt cho bản 3D.
 
