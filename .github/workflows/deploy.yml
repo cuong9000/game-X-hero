@@ -1,0 +1,48 @@
+name: Deploy X-Hero
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vietnix-game
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+          npm ci
+          npm run build
+          test -s dist/index.html
+      - name: Publish via explicit FTPS
+        env:
+          LFTP_PASSWORD: ${{ secrets.XHERO_FTP_PASSWORD }}
+        run: |
+          if [ -z "$LFTP_PASSWORD" ]; then
+            echo "::warning::Build only. Set XHERO_FTP_PASSWORD and rerun."
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y lftp
+          lftp <<'END'
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
+          open --env-password -u xherodeploy@cuongnm.click ftp://host68.vietnix.vn
+          mirror -R --parallel=3 --exclude-glob index.html dist/ ./
+          put dist/index.html -o index.html
+          bye
+          END
