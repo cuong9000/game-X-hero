@@ -58,7 +58,7 @@ try {
       assert.equal(await page.locator('#cp-controls kbd').count(),touch?0:7);
       assert.equal(await page.locator('#field-bag kbd').count(),touch?0:3);
       assert.match(await page.locator('#cp-wallet').innerText(),/5\.000/);
-      await click('#cp-learn');
+      await click(touch?'#cp-vitals':'#cp-stats');
       await capture('stats',()=>document.querySelector('.cp-weapon-stats')?.textContent.includes('Cận chiến (Normal)'));
       assert.match(await page.locator('.cp-weapon-stats').innerText(),/Tầm đánh 100 · Tự nhận mục tiêu 500/);
       await click('#cp-close');
@@ -206,7 +206,7 @@ try {
       await capture('holding',()=>document.querySelector('#cp-fire[data-hold="1s"]'));
       await page.waitForSelector('#cp-fire[aria-pressed="true"]');
       await release();
-      await click('#cp-learn');
+      await click(touch?'#cp-vitals':'#cp-stats');
       await click('#cp-close');
       assert.equal(await fire.getAttribute('aria-pressed'),'true');
       await page.evaluate(()=>{

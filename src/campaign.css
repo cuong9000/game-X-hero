@@ -99,6 +99,23 @@ body.campaign{--gold:#f0c77e;--jade:#87f8e5;--metal:linear-gradient(165deg,#2433
 #cp-spells button:nth-child(6){bottom:.16em;right:.17em}
 #cp-spells svg{width:100%;height:100%;border-radius:50%}
 #cp-spells .dim svg{opacity:.55}
+#cp-vitals{position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;translate:-50% 0;width:clamp(120px,24vw,230px);padding:3px 5px 5px;background:#08101de6;border:1px solid #af8a51;border-radius:6px;font-size:14px}
+#cp-vitals .cp-meter{height:1.08em;transform:none;border-radius:2px}
+#cp-vitals .cp-meter span{transform:none;line-height:1.32}
+#cp-vitals .active-hp i{background-color:#148b46}
+#cp-vitals .active-mp i{background-color:#166acb}
+@media(orientation:portrait),(max-width:565px){
+ #cp-vitals{left:auto;right:2%;translate:none;top:max(124px,calc(env(safe-area-inset-top) + 118px));width:min(49vw,200px)}
+}
+#cp-learn[aria-pressed=true]{outline:2px solid #ffdf8c;box-shadow:0 0 15px #ff9933}
+#cp-learn[aria-pressed=true] span{rotate:45deg}
+#cp-spells.upgrading button:disabled{filter:grayscale(.8);opacity:.8}
+#cp-spells.upgrading button.cp-learn{border-color:#ffeb99;box-shadow:0 0 0 3px #bf741c,0 0 14px #ffce58}
+#cp-spells.upgrading .cp-learn svg{opacity:1}
+#cp-spells.upgrading b{background:#15141de6;border-radius:5px;padding:1px 3px;font-size:max(10px,.22em)}
+#cp-spells.upgrading .cp-learn b{background:#c71a23;color:white;font:bold max(18px,.44em)/1 Arial;border-radius:50%;width:1.08em}
+#cp-spells.upgrading i{color:white;background:#442b1a}
+#cp-spells.upgrading .learned i{background:#08543f;color:#aaffce}
 #cp-controls kbd,#cp-spells b{position:absolute;color:#fff4cf;font:800 max(11px,.235em)/1.14 "Segoe UI",sans-serif;text-shadow:0 1px 3px #000}
 #cp-controls kbd{top:-.34em;left:-.21em;background:#0b1521;border:1px solid #a48d67;min-width:1.42em;border-radius:4px}
 #cp-spells b{font-size:max(12px,.27em)}

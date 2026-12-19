@@ -86,7 +86,7 @@ for(const mode of ['desktop','mobile']){
    assert.deepEqual(labels.slice(0,5),catalog[id].slots.map(code=>spells[code].name));
  };
  await verify(first);
- await act('#cp-learn');await snap('first');
+ await act(mobile?'#cp-vitals':'#cp-stats');await snap('first');
  await act('[data-act=learn0]');await act('#cp-close');
  await act('#cp-spells button:first-child');await snap('spell');
  await page.waitForTimeout(250);await snap('after');
@@ -111,9 +111,9 @@ for(const mode of ['desktop','mobile']){
  if(dev&&mobile){
    await page.waitForSelector('#cp-spells [data-skill="A03B"]');
    assert.deepEqual(await page.locator('#cp-spells button').evaluateAll(bs=>bs.slice(0,5).map(b=>b.dataset.skill)),upgrades);
-   await act('#cp-learn');await snap('upgraded');await act('#cp-close');
+   await act(mobile?'#cp-vitals':'#cp-stats');await snap('upgraded');await act('#cp-close');
  }else if(!mobile){
-   await act('#cp-learn');await act('[data-act=learn0]');await act('#cp-close');
+   await act(mobile?'#cp-vitals':'#cp-stats');await act('[data-act=learn0]');await act('#cp-close');
    await page.keyboard.press('q');await snap('wave');
  }
  await page.close();

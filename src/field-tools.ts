@@ -1,7 +1,7 @@
 import type {Battle} from './battle.js';
 import {items} from './gear.js';
 import {emblem} from './gear-ui.js';
-import {desktopHint} from './campaign-skill-icon.js';
+import {desktopHint,touchUI} from './campaign-skill-icon.js';
 import './field-tools.css';
 import {castle,roads,boss,ice} from './world.js';
 
@@ -12,8 +12,28 @@ export function fieldTools(hud:HTMLElement,b:Battle){
   box.innerHTML='<canvas width="300" height="300" aria-label="Bản đồ khu vực"></canvas><div id="field-stage"></div>';
   bar.setAttribute('role','group');
   bar.setAttribute('aria-label','Hòm đồ');
-  hud.querySelector('.cp-profile')!.append(bar);
-  hud.querySelector('#cp-party')!.prepend(box);
+  const profile=hud.querySelector<HTMLElement>('.cp-profile')!;
+  const party=hud.querySelector<HTMLElement>('#cp-party')!;
+  if(touchUI){
+    hud.classList.add('touch-hud');
+    const tabs=document.createElement('div');
+    tabs.id='field-switch';
+    tabs.innerHTML='<button aria-controls="field-radar">Bản đồ</button><button aria-controls="field-info">Thông tin</button>';
+    profile.id='field-info';
+    party.prepend(tabs,box,profile);
+    hud.append(bar,profile.querySelector('#cp-buffs')!);
+    const buttons=tabs.querySelectorAll('button');
+    function showInfo(info:boolean){
+      box.hidden=info;
+      profile.hidden=!info;
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(info===(i===1))));
+    }
+    buttons.forEach((button,i)=>button.onclick=()=>showInfo(i===1));
+    showInfo(false);
+  }else{
+    profile.append(bar);
+    party.prepend(box);
+  }
   const canvas=box.querySelector('canvas')!,ctx=canvas.getContext('2d')!;
   const overview=document.createElement('button');
   overview.id='world-view';overview.title='Toàn cảnh'+desktopHint(' · V');overview.textContent='⛶';

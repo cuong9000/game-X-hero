@@ -56,8 +56,12 @@ try{
   assert.equal(await page.textContent('#cp-learn b'),'1');
   assert.equal(await page.textContent('#cp-swap b'),'1');
   await page.tap('#cp-learn');
-  await page.tap('[data-act=learn0]');
-  await page.tap('#cp-close');
+  await page.waitForSelector('#cp-spells.upgrading button.cp-learn');
+  await page.screenshot({path:dir+'/upgrade.png'});
+  assert.equal(await page.isVisible('#cp-panel'),false);
+  assert(await page.isDisabled('#cp-spells button:last-child'));
+  await page.tap('#cp-spells button:first-child');
+  await page.waitForSelector('#cp-spells:not(.upgrading) button.learned');
   await page.waitForSelector('#cp-learn b',{state:'hidden'});
   await page.evaluate(()=>{
     const btn=document.querySelector('#cp-spells [data-skill=AOwk]');
@@ -98,7 +102,7 @@ try{
     const problems=await page.evaluate(()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect();
       const controls=['#field-radar','#cp-orders','#cp-swap','#cp-kills','#cp-goal','#cp-castle',
-        '#cp-tabs','#cp-stick','#cp-wallet','.cp-profile','#cp-buffs','#cp-learn','#cp-fire',
+        '#cp-vitals','#cp-tabs','#cp-stick','#cp-wallet','#field-bag','#cp-buffs','#cp-learn','#cp-fire',
         ...Array.from({length:6},(_,i)=>'#cp-spells button:nth-child('+(i+1)+')')];
       const problems=[];
       if(box('#cp-goal').left<innerWidth/2||box('#cp-goal').top<box('#cp-tabs').bottom)problems.push('countdown placement');
@@ -110,13 +114,21 @@ try{
           if(a.left<c.right&&a.right>c.left&&a.top<c.bottom&&a.bottom>c.top)problems.push(s+' overlaps '+t);
         }
       }
-      if(box('#field-radar').left>innerWidth*.04||box('#field-radar').top>innerHeight*.04||
-        box('#cp-swap').top<box('#field-radar').bottom||box('#cp-buffs').bottom>box('.cp-profile').top)problems.push('placement');
+      if(box('#field-radar').left>innerWidth*.04||box('#field-switch').top>innerHeight*.04||
+        box('#cp-swap').top<box('#field-radar').bottom||box('#cp-buffs').bottom>box('#field-bag').top)problems.push('placement');
       for(const el of document.querySelectorAll('#cp-hero .cp-meter span,.cp-values,#cp-kills,#cp-goal,#field-stage,#cp-castle .wall span')){
         if(el.scrollWidth>el.clientWidth+1)problems.push('overflow '+el.textContent.trim()+' by '+(el.scrollWidth-el.clientWidth));
       }
       return problems;
     });
+    await page.tap('[aria-controls="field-info"]');
+    assert(await page.isVisible('#field-info')&&!await page.isVisible('#field-radar'));
+    await page.screenshot({path:dir+'/info-'+width+'.png'});
+    const slots=await page.locator('#field-bag button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+    assert.equal(slots.length,6);
+    assert.equal(new Set(slots).size,1);
+    await page.tap('[aria-controls="field-radar"]');
+    assert(await page.isVisible('#field-radar')&&!await page.isVisible('#field-info'));
     console.log(width,problems);issues.push(...problems);
   }
   await page.evaluate(()=>{
@@ -146,7 +158,8 @@ try{
   const mark=await page.locator('.cp-hp:not([hidden])').evaluateAll(bars=>
     bars.map(n=>n.getBoundingClientRect()).sort((a,b)=>b.x-a.x)[0].toJSON());
   await page.touchscreen.tap(mark.x+mark.width/2,mark.y+3);
-  await page.waitForSelector('#cp-unselect:visible');
+  await page.waitForSelector('#cp-unselect:not([hidden])',{state:'attached'});
+  assert.equal(await page.isVisible('#cp-target'),false);
   assert(await page.evaluate(()=>b.displayTarget()===far&&b.target()!==far&&far.max===563));
   await page.screenshot({path:dir+'/selected.png'});
   await page.tap('#cp-spells [data-skill=A003]');
@@ -158,7 +171,7 @@ try{
   await page.click('#cp-kills');
   assert.match(await page.textContent('#cp-body'),/Jacky · 1 quái đã hạ/);
   await page.click('#cp-close');
-  await page.click('#cp-learn');
+  await page.click('#cp-vitals');
   assert.equal(await page.locator('.cp-kill-credit').count(),0);
   await page.click('#cp-close');
   await page.evaluate(()=>{
@@ -181,21 +194,8 @@ try{
   for(const [width,height] of [[1366,768],[844,390],[568,320],[360,720],[320,720]]){
     await page.setViewportSize({width,height});
     await page.screenshot({path:dir+'/boss-'+width+'.png'});
-    const fits=await page.evaluate(()=>{
-      const target=document.querySelector('#cp-target').getBoundingClientRect();
-      const tabs=document.querySelector('#cp-tabs').getBoundingClientRect();
-      const hp=document.querySelector('.enemy-hp span');
-      const right=document.querySelector('#cp-right').getBoundingClientRect();
-      const map=document.querySelector('#field-radar').getBoundingClientRect();
-      return Math.abs(target.left+target.width/2-innerWidth/2)<1&&target.top<10&&
-        (target.bottom<=Math.min(tabs.top,map.top)||(target.left>map.right&&target.right<right.left))&&
-        hp.scrollHeight<=hp.clientHeight+1&&hp.scrollWidth<=hp.clientWidth+1;
-    });
-    if(!fits)issues.push('Boss stats at '+width);
+    assert.equal(await page.isVisible('#cp-target'),false);
   }
-  await page.tap('#cp-target-effects [data-effect=ankh]');
-  assert.match(await page.innerText('#cp-effect-tip'),/3 lượt hồi sinh/);
-  await page.screenshot({path:dir+'/ankh-tip.png'});
   assert.deepEqual(errors,[]);
   assert.deepEqual(issues,[]);
 }finally{await browser.close();}

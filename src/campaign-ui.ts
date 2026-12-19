@@ -100,6 +100,7 @@ export function campaignUI(b:Battle,clear:()=>void){
         <span id="cp-phase"></span><span id="cp-lane"></span><span id="cp-wave"></span>
       </button>
     </div>
+    ${touchUI?'<button id="cp-vitals" data-tab="4" aria-label="Máu và mana · Thông số tướng">'+bar('active-hp')+bar('active-mp')+'</button>':''}
     <div id="cp-target" hidden>
       <strong></strong>${bar('enemy-hp')}
       <button id="cp-unselect" aria-label="Bỏ chọn mục tiêu" title="Bỏ chọn mục tiêu" hidden>×</button>
@@ -112,7 +113,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     <div id="cp-wallet"></div>
     <div id="cp-controls">
       <div id="cp-spells"></div>
-      <button id="cp-learn" data-tab="4" aria-keyshortcuts="K"><span aria-hidden="true"></span><b class="cp-count"></b></button>
+      <button id="cp-learn" aria-pressed="false"><span aria-hidden="true"></span><b class="cp-count"></b></button>
       <button id="cp-fire" aria-label="${attackHint}" aria-pressed="false" aria-keyshortcuts="A"></button>
     </div>
     <dialog id="cp-panel">
@@ -232,6 +233,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <div class="cp-row">${button('back','Tiếp tục')}<a class="cp-btn" href="./">Chơi lại</a></div>`;
   }
   function open(i:number){
+    upgrading=false;
     clear();audio.quiet();
     current=i;
     set('#cp-panel h1',g.ended?g.goal:tabs[i]!);
@@ -274,6 +276,11 @@ export function campaignUI(b:Battle,clear:()=>void){
   const tools=fieldTools(hud,b);
   const updateTargetEffects=targetEffects(b,el('cp-target-effects'),el('cp-effect-tip'));
   const learn=el<HTMLButtonElement>('cp-learn'),reserve=el<HTMLButtonElement>('cp-swap');
+  let upgrading=false;
+  learn.onclick=()=>{
+    if(!b.hero.points){open(4);return;}
+    upgrading=!upgrading;
+  };
   const buffTray=el('cp-buffs');
   const buffNodes=new Map<string,HTMLElement>();
   const owlBuff=abilities.Hvwd.find(s=>s.code==='A02N')!;
@@ -322,7 +329,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     set('#cp-learn b',points?String(points):'');
     set('#cp-swap b',spare?String(spare):'');
     set('#cp-swap .cp-lock',g.dual.lock?String(Math.ceil(g.dual.lock/10)):'');
-    const hint='Kỹ năng'+desktopHint(' · K')+' · '+points+' điểm chưa dùng';
+    const hint=(upgrading?'Hủy nâng kỹ năng':points?'Nâng kỹ năng':'Thông tin kỹ năng')+' · '+points+' điểm chưa dùng';
     const swapHint='Đổi sang '+names[other.id]+desktopHint(' · Tab')+' · '+Math.ceil(hp)+'/'+Math.ceil(p.hp)+' HP · '+
       Math.ceil(mp)+'/'+Math.ceil(p.mana)+' MP · '+spare+' điểm kỹ năng';
     if(learn.title!==hint){learn.title=hint;learn.setAttribute('aria-label',hint);}
@@ -346,6 +353,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     const h=b.hero,p=b.power;
     // Rifleman's weapon upgrade replaces his spell list without a hero swap.
     if(hero!==h.id||displayedSkills!==h.skills){
+      upgrading=false;
       hero=h.id;
       displayedSkills=h.skills;
       const weaponArt=icon(rosterWeapon(h.id));
@@ -364,7 +372,13 @@ export function campaignUI(b:Battle,clear:()=>void){
         const name=escapeText(skill.name);
         return `<button data-skill="${escapeText(skill.code)}" title="${name}" aria-label="${name}" aria-keyshortcuts="${spellKeys[i]}">${skillIcon(skill)}${desktopHint('<kbd>'+spellKeys[i]+'</kbd>')}<b></b><i></i></button>`;
       }).join('');
-      el('cp-spells').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>b.hero.rank(i)?b.cast(i):open(4));
+      el('cp-spells').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+        if(!upgrading){if(b.hero.rank(i))b.cast(i);else open(4);return;}
+        if(b.hero===h&&h.learn(i)){
+          upgrading=false;
+          audio.play('counter');
+        }
+      });
     }
     const row=heroRows[h.id];
     const factor=h.frenzy?3:1;
@@ -375,6 +389,13 @@ export function campaignUI(b:Battle,clear:()=>void){
     set('#cp-str',stat(p.str));set('#cp-agi',stat(p.agi));set('#cp-int',stat(p.int));
     updateParty();
     meter('life',b.hp,p.hp);meter('mana',b.mp,p.mana);
+    if(touchUI){
+      meter('active-hp',b.hp,p.hp,'HP  '+Math.round(b.hp)+' / '+Math.round(p.hp));
+      meter('active-mp',b.mp,p.mana,'MP  '+Math.round(b.mp)+' / '+Math.round(p.mana));
+    }
+    if(!h.points)upgrading=false;
+    learn.setAttribute('aria-pressed',String(upgrading));
+    el('cp-spells').classList.toggle('upgrading',upgrading);
     const xp=threshold(h.level);
     const cap=h.level===30,earned=h.xp-xp,needed=threshold(h.level+1)-xp;
     meter('exp',cap?1:earned,cap?1:needed,'Cấp '+h.level+' · '+(cap?'Tối đa':stat(earned)+' / '+money(needed)+' XP'));
@@ -408,7 +429,13 @@ export function campaignUI(b:Battle,clear:()=>void){
       btn.classList.toggle('cp-learn',ready);
       const dots='●'.repeat(h.rank(i))+'○'.repeat(skill.levels-h.rank(i));
       if(btn.querySelector('i')!.textContent!==dots)btn.querySelector('i')!.textContent=dots;
-      const val=locked?'C'+skill.reqLevel:!h.rank(i)?'+':cd>0?String(Math.ceil(cd)):skill.passive?'∞':'';
+      const rank=h.rank(i),req=i===5?skill.reqLevel:h.required(i);
+      const status=ready?'+':rank>=skill.levels?'MAX':'C'+req;
+      const val=upgrading?status:locked?'C'+skill.reqLevel:!rank?'+':cd>0?String(Math.ceil(cd)):skill.passive?'∞':'';
+      btn.classList.toggle('learned',rank>0);
+      btn.disabled=upgrading&&!ready;
+      const label=skill.name+' · '+(rank?'Bậc '+rank+'/'+skill.levels:'Chưa học')+(upgrading?' · '+(ready?'Nâng cấp':status):'');
+      if(btn.title!==label){btn.title=label;btn.setAttribute('aria-label',label);}
       const node=btn.querySelector('b')!;
       if(node.textContent!==val)node.textContent=val;
     });
