@@ -123,6 +123,9 @@ body.campaign{--gold:#f0c77e;--jade:#87f8e5;--metal:linear-gradient(165deg,#2433
 #cp-spells b{font-size:max(12px,.27em)}
 #cp-stick{display:none;left:4%;bottom:17%;border:2px solid #ffdfaa80;border-radius:50%;width:clamp(82px,13vw,140px);aspect-ratio:1;background:#11213488;touch-action:none;place-items:center}
 #cp-stick i{width:42%;aspect-ratio:1;border:2px solid #f2d797;border-radius:50%;background:radial-gradient(#7993acaa,#17182c)}
+#cp.touch-hud #cp-stick{display:grid;pointer-events:none}
+#cp #cp-stick.floating,#cp.touch-hud #cp-stick.floating{display:grid;bottom:auto;translate:-50% -50%;pointer-events:none;border-color:#ffe2a5c9;box-shadow:inset 0 0 12px #0008,0 0 8px #0d171f80}
+#cp-stick.floating i{background:radial-gradient(#b9eae6,#32616d);box-shadow:0 0 7px #87f8e566}
 #cp-panel{width:min(900px,95vw);height:min(720px,93dvh);background:radial-gradient(ellipse at 20% 0%,#213842,#0e151e 60%);color:#f4eee1;border:var(--rim);border-radius:8px;padding:0;box-shadow:var(--bevel),0 16px 60px #000a;font:500 15px/1.45 var(--font-ui);overflow:hidden}
 #cp-panel[open]{display:flex;flex-direction:column}
 #cp-panel::backdrop{background:#06080eba}

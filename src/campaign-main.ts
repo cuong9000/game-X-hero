@@ -35,7 +35,8 @@ export async function bootCampaign(){
   const keysLight:T.DirectionalLight[]=[];
   scene.traverse(o=>{if(o instanceof T.DirectionalLight)keysLight.push(o);});
   let chamber='';
-  const keys=new Set<string>(),stick={id:-1,x:0,z:0},look={id:-1,x:0,y:0,firing:false};
+  const keys=new Set<string>(),look={id:-1,x:0,y:0,firing:false};
+  const stick={id:-1,x:0,z:0,cx:0,cy:0,radius:0,floating:false,moved:false};
   const attack=new CampaignAttack();
   const signalController=new AbortController(),{signal}=signalController;
   const startZoom=4.35,startPitch=.14;
@@ -62,17 +63,17 @@ export async function bootCampaign(){
   },{passive:false,signal});
   let firePointer=-1,acc=0,last=performance.now(),pitch=startPitch,time=0;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let selected:Battle['units'][number]|undefined;
+  let selected:Battle['units'][number]|undefined,stickTarget:typeof selected;
   let drag=0;
   function clear(){
     selected=undefined;
     fingers.clear();pinch=0;
-    keys.clear();firePointer=stick.id=look.id=-1;stick.x=stick.z=0;
+    keys.clear();firePointer=look.id=-1;resetStick();
     look.firing=false;attack.clearHolds();
-    $('cp-stick').firstElementChild?.removeAttribute('style');
     ui.attackState(attack.attacking,attack.auto?1:0);
   }
   const ui=campaignUI(battle,clear);
+  const fire=$('cp-fire'),stickEl=$('cp-stick'),thumb=stickEl.firstElementChild as HTMLElement;
   const toggleOverview=()=>{
     clear();
     overview=!overview;
@@ -83,6 +84,7 @@ export async function bootCampaign(){
   $('world-view').onclick=toggleOverview;
   const enemies=enemyHud($('cp'));
   function resize(){
+    if(stick.id!==-1)resetStick();
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2350000/(innerWidth*innerHeight))));
     renderer.setSize(innerWidth,innerHeight,false);
@@ -108,7 +110,6 @@ export async function bootCampaign(){
     if(e.code==='KeyA')attack.release('key',e.timeStamp);
     keys.delete(e.code.replace(/^Key/,''));
   },{signal});
-  const fire=$('cp-fire'),stickEl=$('cp-stick');
   fire.onpointerdown=e=>{
     if(e.button!==0||firePointer!==-1||ui.paused)return;
     fire.setPointerCapture(e.pointerId);firePointer=e.pointerId;
@@ -119,8 +120,56 @@ export async function bootCampaign(){
     const [a,b]=fingers.values();
     return a&&b?Math.max(12,distance(a,b)):0;
   }
+  function resetStick(){
+    stick.id=-1;stick.x=stick.z=0;stickTarget=undefined;
+    stickEl.classList.remove('floating');
+    stickEl.style.removeProperty('left');stickEl.style.removeProperty('top');
+    thumb.style.removeProperty('transform');
+  }
+  function positionStick(){
+    stickEl.style.left=stick.cx+'px';
+    stickEl.style.top=stick.cy+'px';
+  }
+  function startStick(e:PointerEvent){
+    if(ui.paused||stick.id!==-1||e.button!==0)return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    stick.id=e.pointerId;stick.moved=false;
+    stick.floating=e.pointerType==='touch';
+    stickEl.classList.toggle('floating',stick.floating);
+    const r=stickEl.getBoundingClientRect();
+    stick.radius=Math.max(18,r.width*.28);
+    if(stick.floating){
+      stick.cx=e.clientX;stick.cy=e.clientY;
+      positionStick();
+      if(!overview)stickTarget=enemies.pick(stick.cx,stick.cy);
+    }else{
+      stick.cx=r.left+r.width/2;stick.cy=r.top+r.height/2;
+      stickMove(e);
+    }
+  }
+  function stickMove(e:PointerEvent){
+    if(e.pointerId!==stick.id)return;
+    const x=e.clientX-stick.cx,z=e.clientY-stick.cy,d=Math.hypot(x,z);
+    const dead=stick.floating?5:0;
+    if(d>dead)stick.moved=true;
+    // Keep the pad within thumb reach so a long swipe can reverse immediately.
+    if(stick.floating&&d>stick.radius){
+      stick.cx=e.clientX-x/d*stick.radius;
+      stick.cy=e.clientY-z/d*stick.radius;
+      positionStick();
+    }
+    const strength=T.MathUtils.clamp((d-dead)/(stick.radius-dead),0,1);
+    stick.x=d?x/d*strength:0;stick.z=d?z/d*strength:0;
+    thumb.style.transform='translate('+stick.x*68+'%,'+stick.z*68+'%)';
+  }
+  stickEl.onpointerdown=startStick;
+  stickEl.onpointermove=stickMove;
   canvas.onpointerdown=e=>{
-    if(ui.paused||overview)return;
+    if(ui.paused)return;
+    if(e.pointerType==='touch'&&e.clientX<innerWidth/2){
+      startStick(e);return;
+    }
+    if(overview)return;
     if(e.pointerType==='touch'&&fingers.size<2&&(look.id===-1||fingers.has(look.id))){
       fingers.set(e.pointerId,{x:e.clientX,z:e.clientY});
       if(fingers.size===2){
@@ -138,6 +187,7 @@ export async function bootCampaign(){
   };
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointermove=e=>{
+    if(e.pointerId===stick.id){stickMove(e);return;}
     const touch=fingers.get(e.pointerId);
     if(touch){
       touch.x=e.clientX;touch.z=e.clientY;
@@ -154,15 +204,6 @@ export async function bootCampaign(){
     pitch=T.MathUtils.clamp(pitch+(e.clientY-look.y)*.004,-.35,.7);
     look.x=e.clientX;look.y=e.clientY;
   };
-  const stickMove=(e:PointerEvent)=>{
-    if(e.pointerId!==stick.id)return;
-    const r=stickEl.getBoundingClientRect(),x=e.clientX-r.x-r.width/2,z=e.clientY-r.y-r.height/2;
-    const d=Math.max(.28*r.width,Math.hypot(x,z));
-    stick.x=x/d;stick.z=z/d;
-    (stickEl.firstElementChild as HTMLElement).style.transform='translate('+stick.x*68+'%,'+stick.z*68+'%)';
-  };
-  stickEl.onpointerdown=e=>{stickEl.setPointerCapture(e.pointerId);stick.id=e.pointerId;stickMove(e);};
-  stickEl.onpointermove=stickMove;
   for(const name of ['pointerup','pointercancel','lostpointercapture'] as const){
     window.addEventListener(name,e=>{
       if(fingers.delete(e.pointerId)&&pinch){
@@ -179,7 +220,10 @@ export async function bootCampaign(){
         if(name==='pointerup'&&e.button===0&&drag<=8&&!ui.paused)battle.selectTarget(selected);
         look.id=-1;look.firing=false;selected=undefined;
       }
-      if(stick.id===e.pointerId){stick.id=-1;stick.x=stick.z=0;stickEl.firstElementChild?.removeAttribute('style');}
+      if(stick.id===e.pointerId){
+        if(name==='pointerup'&&stick.floating&&!stick.moved&&!ui.paused&&!overview)battle.selectTarget(stickTarget);
+        resetStick();
+      }
     },{signal});
   }
   const key=(code:string)=>Number(keys.has('Arrow'+code));
