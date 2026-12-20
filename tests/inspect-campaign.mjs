@@ -58,7 +58,7 @@ try {
       await capture('paladin',()=>window.testBattle?.hero.id==='Hpal'&&testBattle.game.time>3);
       assert.equal(await page.locator('#cp-controls kbd').count(),touch?0:7);
       assert.equal(await page.locator('#field-bag kbd').count(),touch?0:3);
-      assert.match(await page.locator('#cp-wallet').innerText(),/1\.000/);
+      assert.match(await page.locator('#cp-wallet').innerText(),/5\.000/);
       await click(touch?'#cp-vitals':'#cp-stats');
       await capture('stats',()=>document.querySelector('.cp-weapon-stats')?.textContent.includes('Cận chiến (Normal)'));
       assert.match(await page.locator('.cp-weapon-stats').innerText(),/Tầm đánh 100 · Tự nhận mục tiêu 500/);
@@ -72,7 +72,7 @@ try {
       await capture('bag',()=>document.querySelector('.gr-panel'));
       await click('[data-gr="tab-goblin"]');
       await click('[data-gr="buy"]');
-      assert.deepEqual(await page.evaluate(()=>[testBattle.game.gear.gold,testBattle.game.gear.slots[3].code]),[800,'pghe']);
+      assert.deepEqual(await page.evaluate(()=>[testBattle.game.gear.gold,testBattle.game.gear.slots[3].code]),[4800,'pghe']);
       await click('#cp-close');
       if(touch)await click('#cp-swap');else await page.keyboard.press('Tab');
       await capture('archmage',()=>document.querySelector('#cp').dataset.hero==='Hamg');

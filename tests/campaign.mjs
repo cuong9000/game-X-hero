@@ -36,7 +36,7 @@ try {
       [5,6,10,12,60,4],[11,12,10,12,60,4],[999,1000,10,12,60,4]
     ]){
       const g=new Campaign(undefined,mode),easy=mode==='easy',units=Math.min(12,d);
-      assert.equal(g.gear.gold,easy?100000:1000);
+      assert.equal(g.gear.gold,easy?100000:5000);
       assert.equal(new Campaign(undefined,mode,true).gear.gold,easy?125000:5000);
       assert.deepEqual(Object.values(g.dual.active.stats),[25+bonus,13+bonus,17+bonus]);
       assert.deepEqual(Object.values(g.dual.reserve.stats),[14+bonus,17+bonus,24+bonus]);
@@ -89,7 +89,7 @@ try {
   test('Normal starts with one open lane, both heroes and one transferable bag',()=>{
     const g=new Campaign(),{active:a,reserve:r}=g.dual;
     assert.equal(g.stage,'lane');
-    assert.equal(g.gear.gold,1000);
+    assert.equal(g.gear.gold,5000);
     assert.equal(g.lanes.length,8);
     assert.deepEqual(g.lanes.map(l=>l.active),[true,false,false,false,false,false,false,false]);
     assert.deepEqual([a.id,r.id,a.paused,r.paused],['Hpal','Hamg',false,true]);
@@ -247,7 +247,7 @@ try {
     assert(!h.alive&&g.locked&&!g.swap());assert.equal(h.xp,0);
     g.advance(14.9);assert(!h.alive);assert.equal(g.dual.revive,1);
     g.advance(.1);assert(h.alive);
-    assert.deepEqual([g.positionVersion,h.wounds,h.spent,g.gear.gold],[pos+1,0,0,1000]);
+    assert.deepEqual([g.positionVersion,h.wounds,h.spent,g.gear.gold],[pos+1,0,0,g.startingGold]);
   });
 
   test('Special 8 survives 120 s, pauses field, then Special 1 starts after a fresh 750 s',()=>{
@@ -257,8 +257,8 @@ try {
     const timers=[g.laneIn,g.waveIn,g.creepIn];
     g.advance(9);assert.equal(g.side.left,1200);
     g.defeatSide(0);assert.equal(g.side.foes.length,1);
-    g.advance(119.9);assert.equal(g.gear.gold,1000);
-    g.advance(.1);assert.equal(g.gear.gold,51000);
+    g.advance(119.9);assert.equal(g.gear.gold,g.startingGold);
+    g.advance(.1);assert.equal(g.gear.gold,g.startingGold+50000);
     g.advance(10);
     assert.deepEqual([g.laneIn,g.waveIn,g.creepIn],timers);
     assert.deepEqual([g.side,g.eventIn],[null,7500]);
@@ -290,7 +290,7 @@ try {
     g.advance(12);assert.equal(g.side.left,1800);
     g.defeatSide(0);assert.equal(g.side.id,2);
     pick(g,'I000');assert.equal(g.side,null);
-    g.countKill(false);assert.equal(g.side,null);assert.equal(g.gear.gold,82000);
+    g.countKill(false);assert.equal(g.side,null);assert.equal(g.gear.gold,g.startingGold+81000);
   });
 
   test('Special 3: separate H003 book and H001 sword, sword can leave H003 alive',()=>{

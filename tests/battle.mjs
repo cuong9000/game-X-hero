@@ -332,7 +332,7 @@ try{
   step(mortal,revive/10+.1);
   assert(mortal.hero.alive);
   assert.equal(mortal.player.z,0);
-  assert.equal(mortal.game.gear.gold,1000);
+  assert.equal(mortal.game.gear.gold,mortal.game.startingGold);
   console.log('PASS lethal tower attacks and free resurrection');
   // Fixtures are test-only. Exercise actual movement, target selection, damage,
   // item charges, timers, teleport and attack loops with a late-game inventory.

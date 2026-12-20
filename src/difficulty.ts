@@ -21,7 +21,7 @@ export function difficultyRules(mode:Difficulty){
     name:custom?'Extreme '+level:difficulties[mode].name,
     easy,value,extreme:level>0,units:Math.min(value,12),
     bonus:easy?50:level===0?30:level<=2?20:10,
-    gold:easy?100000:1000,randomGold:easy?125000:5000,
+    gold:easy?100000:5000,randomGold:easy?125000:5000,
     laneSeconds:Math.min(15,16-schedule),heroSeconds:schedule?80-5*schedule:0,
     lightning:schedule,ankhs:easy?1:3,
     // In AttackStart the 20 s preparation is inside the non-Extreme branch.

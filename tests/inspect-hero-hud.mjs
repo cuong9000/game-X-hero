@@ -51,6 +51,7 @@ try{
   await page.evaluate(()=>window.leaveDisplay());
   assert.deepEqual(await page.evaluate(()=>window.displayRequests),['fullscreen','landscape','unlock']);
   assert.equal(await page.locator('[data-difficulty]').count(),6);
+  assert.match(await page.innerText('[data-difficulty="normal"]'),/5\.000 vàng/);
   for(const [width,height] of [[1366,768],[360,720],[320,568],[568,320],[844,390]]){
     await page.setViewportSize({width,height});
     await page.screenshot({path:dir+'/difficulty-'+width+'.png'});
@@ -93,6 +94,7 @@ try{
   await page.tap('#draft-book button');
   await page.waitForFunction(()=>document.querySelector('#draft-field button')&&document.querySelector('#loading').hidden);
   for(const id of ['Obla','Hamg'])await page.tap('#draft-field [data-id="'+id+'"]');
+  assert.equal(await page.textContent('#draft-action span'),'5.000 vàng');
   await page.tap('#draft-action button');
   await page.waitForSelector('#cp-reserve .hero-icon');
   assert.equal(await page.textContent('#field-stage'),'Necropolis');
@@ -105,7 +107,7 @@ try{
   assert.deepEqual(await page.locator('#cp-tabs button').evaluateAll(nodes=>nodes.map(n=>n.dataset.tab)),['2','5']);
   assert.equal(await page.locator('#cp kbd').count(),0);
   assert.equal(await page.evaluate(()=>b.difficulty),'extreme');
-  assert.equal(await page.evaluate(()=>b.game.startingGold),1000);
+  assert.equal(await page.evaluate(()=>b.game.startingGold),5000);
   await page.tap('#cp-tabs [data-tab="5"]');
   assert.doesNotMatch(await page.innerText('#cp-body'),/\b(Tab|Home|Esc|Q W E|Giữ A)\b/);
   await page.fill('#cp-player-name','');
