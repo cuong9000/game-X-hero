@@ -28,6 +28,7 @@ try {
     });
     const click=selector=>touch?page.tap(selector):page.click(selector);
     const choosePair=async()=>{
+      if(touch)await click('#display-continue');
       await click('[data-difficulty="normal"]');
       for(const id of ['Hpal','Hamg'])await click('#draft-field [data-id="'+id+'"]');
       await click('#draft-action button');
@@ -50,7 +51,8 @@ try {
     };
     try{
       await page.goto(url,{waitUntil:'networkidle'});
-      await page.waitForSelector('#draft-difficulty:modal');
+      await page.waitForSelector(touch?'#mobile-display:modal':'#draft-difficulty:modal');
+      if(!touch)assert.equal(await page.locator('#mobile-display').count(),0);
       if(!touch)await page.screenshot({path:dir+'/entry.png'});
       await choosePair();
       await capture('paladin',()=>window.testBattle?.hero.id==='Hpal'&&testBattle.game.time>3);

@@ -171,7 +171,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     </div><div>
       <h2>Đường ${g.lane+1} · Cấp ${g.here.level}</h2>
       <p>${g.here.alive?'Necropolis còn đứng':'Đã phá Necropolis'} · Tháp hồn ${g.here.towers}/3</p>
-      <p>Đường màu cam đang sinh quân. Chọn số để đổi đường. Phá nhà chính địch trên mọi đường đang mở để vào Survival 1.</p>
+      <p>Quân địch xuất hiện trên các đường màu cam. Chọn số để đổi đường. Phá Necropolis trên tất cả các đường đang mở để vào Survival 1.</p>
       <div class="cp-row">${button('open','Mở đường',!g.lanes.some(l=>!l.active&&l.alive)||!!g.side||g.stage!=='lane')}${button('stop','Đóng đường',!g.lanes.slice(4).some(l=>l.active)||!!g.side||g.stage!=='lane')}</div>
       <p>Chỉ đóng được đường 5–8. Cổng đã mở vẫn cho qua.</p>
       <h2>${g.goal}</h2>
@@ -182,13 +182,13 @@ export function campaignUI(b:Battle,clear:()=>void){
     const pos=routeIndex[g.stage];
     return `<div class="cp-route">${route.map((v,i)=>`<b class="${i===pos?'now':i<pos?'done':''}">${i<pos?'✓ ':''}${v}</b>`).join('')}</div>
       <h2>${g.goal}</h2>
-      <p>Giữ thành. Hai tháp băng phải đổ để bắt đầu đếm ngược đợt cuối. Qua cổng ngay khi được phép. Hạ Magtheridon và dọn hết quân trong đấu trường để mở Survival 2.</p>
+      <p>Bảo vệ nhà chính và phá cả hai tháp băng để bắt đầu đếm ngược đến đợt cuối. Khi cổng mở, hãy vào đấu trường, hạ Magtheridon và tiêu diệt toàn bộ quân địch để mở Survival 2.</p>
       <div class="cp-columns"><div>
       <h2>Nhịp tấn công</h2>
-      ${g.stage==='lane'?`<p>Quân đường sau ${stamp(g.laneIn)} · Chu kỳ ${g.rules.laneSeconds} giây</p>`:''}
+      ${g.stage==='lane'?`<p>Đợt quân tiếp theo sau ${stamp(g.laneIn)} · Chu kỳ ${g.rules.laneSeconds} giây</p>`:''}
       ${g.rules.extreme&&g.field?`<p>${g.stage==='lane'?'Tướng địch sau '+stamp(g.heroIn)+' · ':''}Rồng mỗi 320 giây · Sát thủ mỗi 350 giây · ${g.rules.lightning} lần sét mỗi 240 giây</p>`:''}
       <p>${g.waveIn?'Đợt đặc biệt sau '+stamp(g.waveIn):'Đã dừng đợt đặc biệt'} · Rune ${g.runes}/5</p>
-      ${source.waves.map((code,i)=>`<div class="cp-line ${g.wave===i+1?'active':''}"><span>${i+1}. ${unitName[code]??code}</span><span>${directions[i%4]} · ${g.waveSize(i+1)} quân</span></div>`).join('')}
+      ${source.waves.map((code,i)=>`<div class="cp-line ${g.wave===i+1?'active':''}"><span>${i+1}. ${unitName[code]??'Quân đặc biệt'}</span><span>${directions[i%4]} · ${g.waveSize(i+1)} quân</span></div>`).join('')}
       </div><div><h2>Chiến tích · ${g.kills} mạng · ${g.waveKills} đặc biệt</h2>
         <p>${escapeText(playerName)} · ${money(b.monstersKilled)} quái đã hạ</p>
         <p>Thưởng theo tổng mạng / mạng đợt đặc biệt</p>
@@ -198,13 +198,13 @@ export function campaignUI(b:Battle,clear:()=>void){
   }
   function side(){
     return `<h2>${g.side?g.goal:'Đấu trường tự chọn'}</h2>
-      <p>Trong bốn đấu trường tự chọn, quân ngoài thành vẫn tấn công. Ảnh của ta và Tám ảo ảnh chỉ vào được một lần. Nhặt đồ rơi trong Trang bị.</p>
+      <p>Quân địch vẫn tấn công thành khi bạn tham gia đấu trường tự chọn. Bạn chỉ được vào mỗi đấu trường “Ảnh của ta” và “Tám ảo ảnh” một lần. Mở Trang bị → Đồ rơi để nhặt chiến lợi phẩm.</p>
       <div class="cp-grid">${[4,5,6,7].map((n,i)=>`<article><h2>${challenges[n as 4|5|6|7]}</h2><p>${['Ảnh gấp 4 lần chỉ số · Hai tướng +100 mỗi chỉ số','Hạ cả tám để nhận dây chuyền kháng phép','Hạ Linh thú để nhận Khiên bất diệt','Hạ Quỷ băng để nhận Chìa khóa tam nguyệt'][i]}</p>${button('side'+n,g.used.has(n as 4)?'Đã tham gia':'Vào đấu trường',!!g.side||!g.field||g.locked||g.used.has(n as 4))}</article>`).join('')}</div>
       <h2>Thử thách theo thời gian</h2>
       <p>${g.eventIn&&g.field?'Kế tiếp · '+challenges[g.nextEvent]+' sau '+stamp(g.eventIn):g.goal}</p>
-      <p>Trụ 120 giây trước Muradin để nhận 50.000 vàng. Sau khi sự kiện kết thúc 750 giây, đợt săn quái kéo dài 180 giây.</p>
+      <p>Trụ vững trước Muradin trong 120 giây để nhận 50.000 vàng. Đợt săn quái bắt đầu 750 giây sau khi sự kiện kết thúc và kéo dài 180 giây.</p>
       <h2>Đấu trường theo chiến tích</h2>
-      <p>${g.kills}/2.000 mạng · Nhẫn tối thượng &nbsp; / &nbsp; ${g.waveKills}/80 quân đặc biệt · Kiếm sét và sách +100. Thời hạn mỗi lượt 180 giây.</p>`;
+      <p>${g.kills}/2.000 mạng · ${challenges[2]} &nbsp; / &nbsp; ${g.waveKills}/80 quân đặc biệt · ${challenges[3]} và sách Tri thức +100. Mỗi lượt kéo dài 180 giây.</p>`;
   }
   function stats(){
     const h=b.hero,p=b.power,row=heroRows[h.id],w=b.weapon;
@@ -225,7 +225,7 @@ export function campaignUI(b:Battle,clear:()=>void){
       <p>${touchUI?'Di chuyển bằng cần trái. Kéo để xoay, chụm và tách hai ngón để thu phóng. Chạm ⛶ trên mini map để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p>
       <p>Giữ ${desktopHint('A hoặc ')}nút vũ khí để áp sát và đánh mục tiêu đã chọn hoặc địch gần nhất. Giữ đủ ${holdToAutoSeconds} giây để bật tự đánh. Bấm lần nữa để tắt.</p>
       <p>Quân triệu hồi tự dùng kỹ năng khi đủ mana, hết hồi chiêu và có mục tiêu phù hợp. Lệnh Giữ cho phép dùng chiêu tại chỗ.</p>
-      <p>Chọn địch hoặc thanh máu để xem máu và đánh một lần nếu trong tầm. Kỹ năng nhắm vào địch đã chọn. Bấm × bên thanh máu để bỏ chọn. Tự di chuyển để ngừng áp sát.</p>
+      <p>Chọn kẻ địch hoặc thanh máu của chúng để xem lượng máu và đánh một lần nếu mục tiêu ở trong tầm. Kỹ năng sẽ nhắm vào mục tiêu đã chọn.${desktopHint(' Bấm × cạnh thanh máu để bỏ chọn.')} Di chuyển tướng để ngừng áp sát.</p>
       <p>Khoảng cách tính từ mép va chạm của hai bên. Đòn cận chiến thường có tầm 90–128, tầm ngắn 225–300 và tầm trung 400–500. Vũ khí Normal luôn là cận chiến, kể cả ở tầm 250.</p>
       <p>Bấm ${desktopHint('Tab hoặc ')}nút đổi tướng để chuyển giữa ${escapeText(names[b.hero.id])} và ${escapeText(names[g.dual.reserve.id])}.${desktopHint(' Dùng Q W E R S D cho kỹ năng.')}</p>
       <p>Khởi đầu với ${money(g.startingGold)} vàng, +${g.rules.bonus} STR/AGI/INT cho mỗi tướng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p>
@@ -241,7 +241,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     el('cp-sound').hidden=i!==5||g.ended;
     if(g.ended){
       panel.classList.add('cp-end');
-      body.innerHTML=`<h2>${g.stage==='lost'?'Castle đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row"><a class="cp-btn" href="./">Chơi lại</a></div>`;
+      body.innerHTML=`<h2>${g.stage==='lost'?'Nhà chính đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row"><a class="cp-btn" href="./">Chơi lại</a></div>`;
     }else if(i===2)renderGear(body,g);
     else body.innerHTML=[map,missions,()=>'',side,stats,pause][i]!();
     body.scrollTop=0;

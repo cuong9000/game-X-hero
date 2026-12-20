@@ -58,9 +58,14 @@ for(const mode of ['desktop','mobile']){
    assert(ok,JSON.stringify(info));
  }
  await page.goto(url);
+ if(mobile)await act('#display-continue');
  await act('[data-difficulty="normal"]');
  await page.waitForSelector('#draft-field button');
  await page.waitForFunction(()=>document.querySelector('#loading').hidden);
+ await page.evaluate(()=>document.fonts.ready.then(()=>true));
+ for(const selector of ['body','#draft-mode','#extreme-level']){
+   assert.match(await page.locator(selector).evaluate(el=>getComputedStyle(el).fontFamily),/^Roboto\b/);
+ }
  const count=await page.evaluate(()=>[...document.querySelectorAll('#draft-field button')].filter(b=>{
    const r=b.getBoundingClientRect();return b===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
  }).length);assert.equal(count,27);

@@ -12,6 +12,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4195"
   },
   "dependencies": {
+    "@fontsource-variable/roboto": "5.3.1",
     "pixelfx": "github:patch-gg/pixelfx",
     "three": "0.177.0"
   },

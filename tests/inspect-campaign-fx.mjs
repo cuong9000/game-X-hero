@@ -61,6 +61,7 @@ try{
     });
     const act=selector=>mobile?page.tap(selector):page.click(selector);
     await page.goto(url);
+    if(mobile)await act('#display-continue');
     await act('[data-difficulty="normal"]');
     await page.waitForSelector('#draft-field button');
     await page.waitForFunction(()=>document.getElementById('loading').hidden);

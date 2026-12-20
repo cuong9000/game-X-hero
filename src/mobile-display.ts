@@ -31,11 +31,10 @@ async function enterLandscape(hint:HTMLElement){
         document.addEventListener('fullscreenchange',release);
         document.addEventListener('webkitfullscreenchange',release);
       }
-    }
+    }else hint.classList.add('manual-rotation');
   }catch{
-    // Portrait remains playable. CSS hides the tip once the device rotates.
+    hint.classList.add('manual-rotation');
   }
-  hint.classList.add('display-ready');
 }
 
 export function showMobileDisplay(draft:HTMLElement,modes:HTMLDialogElement){
@@ -58,12 +57,12 @@ export function showMobileDisplay(draft:HTMLElement,modes:HTMLDialogElement){
       <path d="M127 45v8" stroke="#affef2" stroke-width="2"/>
     </svg>
     <h2 id="display-title">Sẵn sàng vào trận</h2>
-    <p id="display-description">Để chơi X-Hero tốt nhất, hãy dùng <strong>màn hình ngang</strong> và bật <strong>toàn màn hình</strong>.</p>
+    <p id="display-description">Để chơi X-Hero thoải mái hơn, hãy <strong>xoay ngang</strong> thiết bị và bật chế độ <strong>toàn màn hình</strong>.</p>
     <button type="button" id="display-continue" autofocus>Tiếp tục <span aria-hidden="true">›</span></button>`;
   const hint=document.createElement('div');
   hint.id='display-tip';
   hint.setAttribute('role','status');
-  hint.innerHTML='<span>Bật tự động xoay và xoay ngang thiết bị.</span> <span>Nếu có, hãy chọn toàn màn hình trong menu trình duyệt.</span>';
+  hint.innerHTML='<span>Bật tính năng tự động xoay rồi xoay ngang thiết bị.</span> <span>Thử bật chế độ toàn màn hình trong menu trình duyệt.</span>';
   modes.append(hint);
   draft.append(intro);
   function proceed(){

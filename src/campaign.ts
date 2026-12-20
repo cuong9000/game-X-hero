@@ -1,4 +1,4 @@
-import {Gear,type GearHost} from './gear.js';
+import {Gear,items,type GearHost} from './gear.js';
 import {threshold,xpFor} from './combat-rules.js';
 import {Dual,names,type Id,type Pair} from './dual.js';
 import {spells} from './hero-catalog.js';
@@ -9,7 +9,7 @@ import {difficultyRules,type Difficulty} from './difficulty.js';
 export type Stage='lane'|'open'|'survival'|'wait'|'final'|'boss'|'survival2'|'lost';
 export type Special=1|2|3|4|5|6|7|8;
 export const challenges={
-  1:'Săn quái',2:'Nhẫn tối thượng',3:'Kiếm sét',4:'Ảnh của ta',
+  1:'Săn quái',2:items.I000!.label,3:items.I003!.label,4:'Ảnh của ta',
   5:'Tám ảo ảnh',6:'Linh thú',7:'Quỷ băng',8:'Trụ vững trước Muradin'
 };
 export const directions=['Tây','Bắc','Đông','Nam'];
@@ -114,7 +114,7 @@ export class Campaign implements GearHost {
     if(s){
       if(s.returnIn)return 'Trở về căn cứ · '+stamp(s.returnIn);
       if(s.intro)return challenges[s.id]+' · '+stamp(s.intro);
-      if(s.won)return s.id===2||s.id===3?'Nhặt chiến lợi phẩm trong Túi':'Quay về qua cổng';
+      if(s.won)return s.id===2||s.id===3?'Nhặt chiến lợi phẩm trong Trang bị → Đồ rơi':'Quay về qua cổng';
       return challenges[s.id]+(s.left===null?'':' · '+stamp(s.left));
     }
     switch(this.stage){
@@ -278,7 +278,7 @@ export class Campaign implements GearHost {
     if(this.stage!=='boss'||this.side||this.locked)return;
     if(event==='death'){
       this.bossDead=true;
-      this.record('Đã ghi nhận Nmag chết sau hồi sinh · Kiểm tra quân Player(9)');
+      this.record('Đã hạ Magtheridon · Tiêu diệt quân địch còn lại trong đấu trường');
     }else if(this.bossDead){
       this.bossClear=true;this.score+=750;
       this.enter('survival2');
@@ -288,7 +288,7 @@ export class Campaign implements GearHost {
     if(this.ended||this.pausedField||this.stage==='boss')return;
     if(destroyed){this.side=null;this.enter('lost');return;}
     if(this.rules.extreme||this.rescued)return;
-    this.rescued=true;this.record('Castle còn tối đa 30% · Muradin cứu viện một lần');
+    this.rescued=true;this.record('Máu nhà chính còn 30% hoặc thấp hơn · Muradin đến cứu viện');
   }
   death(){
     if(this.locked)return;
@@ -361,7 +361,7 @@ export class Campaign implements GearHost {
     }
     if(s.id===2||s.id===3){
       const loot=s.id===2?'I000':code==='H003'?'I00C':'I003';
-      this.gear.dropLoot(loot);this.record('Vật phẩm trên đất · '+loot);
+      this.gear.dropLoot(loot);this.record('Vật phẩm rơi ra · '+items[loot]!.label);
       if(code==='H001')s.won=true;
       return;
     }
@@ -372,7 +372,7 @@ export class Campaign implements GearHost {
     }else{
       this.used.add(s.id);
       const loot=s.id===5?'nspi':s.id===6?'I008':'I009';
-      this.gear.dropLoot(loot);this.record('Vật phẩm trên đất · '+loot);
+      this.gear.dropLoot(loot);this.record('Vật phẩm rơi ra · '+items[loot]!.label);
     }
     s.won=true;
   }
@@ -403,7 +403,7 @@ export class Campaign implements GearHost {
       l.level=Math.max(n,l.level);
       if(l.active)this.spawn(dragons[n-2]!,this.rules.units,i);
     });
-    this.record('Quân đường đạt cấp '+n);
+    this.record('Quân địch trên các đường đạt cấp '+n);
   }
   private timeline(){
     if(!this.pausedField&&this.waveIn&&--this.waveIn===0){
@@ -417,7 +417,7 @@ export class Campaign implements GearHost {
       else if(!this.pausedField){
         const code=source.waves[this.wave-1]!,count=this.waveSize(this.wave);
         this.spawn(code,count,-1,this.wave);
-        this.record(code+' × '+count+' · Đợt '+this.wave);
+        this.record('Đợt đặc biệt '+this.wave+' · '+count+' quân địch xuất hiện');
         this.spawnIn=null;
       }
     }

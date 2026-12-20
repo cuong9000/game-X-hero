@@ -59,6 +59,7 @@ try{
     assert(ok);
   }
   await p.goto(process.env.XHERO_URL||'http://127.0.0.1:4194/');
+  if(touch)await act('#display-continue');
   await p.waitForSelector('#draft-field button');
   await act('[data-difficulty="normal"]');
   await snap('court');

@@ -23,6 +23,7 @@ try{
     const bars=n=>page.waitForFunction(n=>document.querySelectorAll('.cp-hp.summon:not([hidden])').length===n,n);
     const snap=name=>page.screenshot({path:dir+'/'+mode+'-'+name+'.png'});
     await page.goto(process.argv[2]??'http://127.0.0.1:4194/');
+    if(mobile)await click('#display-continue');
     await click('[data-difficulty="normal"]');
     await page.waitForFunction(()=>document.querySelector('#draft-field button')&&document.querySelector('#loading').hidden);
     for(const id of ['Nbst','Obla'])await click('#draft-field [data-id="'+id+'"]');

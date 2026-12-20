@@ -15,7 +15,41 @@ try{
     await route.fulfill({response,body:(await response.text()).replace('new Battle(pair, difficulty, random)','(window.b = new Battle(pair, difficulty, random))')});
   });
   await page.goto(process.argv[2]??'http://127.0.0.1:4194/');
+  await page.waitForSelector('#mobile-display:modal');
+  const fonts=await page.evaluate(async()=>{
+    const faces=await document.fonts.load('700 18px Roboto','Tiếp tục · Đổi tướng · Kỹ năng · Sẵn sàng vào trận');
+    return faces.map(face=>face.status);
+  });
+  assert.deepEqual(fonts,['loaded','loaded'],'Roboto Latin and Vietnamese must both load');
+  assert.match(await page.innerText('#display-continue'),/Tiếp tục/);
+  for(const selector of ['#display-title','#display-description','#display-continue']){
+    assert.match(await page.locator(selector).evaluate(el=>getComputedStyle(el).fontFamily),/^Roboto\b/);
+  }
+  assert.equal(await page.isVisible('#draft-difficulty'),false);
+  for(const [width,height] of [[320,568],[390,844],[568,320],[844,390]]){
+    await page.setViewportSize({width,height});
+    await page.screenshot({path:dir+'/display-'+width+'.png'});
+    assert(await page.locator('#mobile-display').evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.scrollWidth<=n.clientWidth+1));
+  }
+  await page.evaluate(()=>{
+    window.displayRequests=[];
+    const root=document.documentElement;
+    let element=null;
+    Object.defineProperty(document,'fullscreenElement',{get:()=>element});
+    root.requestFullscreen=async()=>{
+      displayRequests.push('fullscreen');
+      await Promise.resolve();
+      element=root;
+    };
+    screen.orientation.lock=async mode=>displayRequests.push(element===root?mode:'early');
+    screen.orientation.unlock=()=>displayRequests.push('unlock');
+    window.leaveDisplay=()=>{element=null;document.dispatchEvent(new Event('fullscreenchange'));};
+  });
+  await page.tap('#display-continue');
   await page.waitForSelector('#draft-difficulty:modal');
+  assert.deepEqual(await page.evaluate(()=>window.displayRequests),['fullscreen','landscape']);
+  await page.evaluate(()=>window.leaveDisplay());
+  assert.deepEqual(await page.evaluate(()=>window.displayRequests),['fullscreen','landscape','unlock']);
   assert.equal(await page.locator('[data-difficulty]').count(),6);
   for(const [width,height] of [[1366,768],[360,720],[320,568],[568,320],[844,390]]){
     await page.setViewportSize({width,height});
@@ -40,6 +74,17 @@ try{
   await page.waitForSelector('#cp-reserve .hero-icon');
   assert.deepEqual(await page.evaluate(()=>[b.difficulty,b.game.gear.gold,b.game.rules.units,b.game.bossStat]),[999,5000,12,253000]);
   await page.reload();
+  await page.waitForSelector('#mobile-display:modal');
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{
+    document.documentElement.requestFullscreen=async()=>{throw new DOMException('Denied','NotAllowedError');};
+    screen.orientation.lock=async()=>{throw new DOMException('Unavailable','NotSupportedError');};
+  });
+  await page.tap('#display-continue');
+  await page.waitForSelector('#display-tip span:first-child:visible');
+  assert(await page.isVisible('#display-tip span:last-child'));
+  await page.setViewportSize({width:844,height:390});
+  assert.equal(await page.isVisible('#display-tip span:first-child'),false);
   await page.tap('[data-difficulty="normal"]');
   await page.tap('#draft-mode');
   await page.tap('[data-difficulty="extreme"]');
