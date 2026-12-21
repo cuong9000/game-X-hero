@@ -1,4 +1,5 @@
 import type {Id} from './dual.js';
+import {heroImages} from './war3x-icons.js';
 
 // Framing in the supplied atlas. Each comparison sheet is measured at
 // 480 × 270. Wide turnarounds and single frames use their own dimensions.
@@ -51,5 +52,7 @@ export function heroFigure(id:Id){
 }
 
 export function heroIcon(id:Id){
+  const image=heroImages[id];
+  if(image)return `<span class="hero-icon" aria-hidden="true" style="background-image:url('${image}');background-size:cover"></span>`;
   return `<span class="hero-icon" aria-hidden="true" style="${referenceStyle(references[id],false)}"></span>`;
 }

@@ -2,6 +2,7 @@ import type {Battle} from './battle.js';
 import {items} from './gear.js';
 import {emblem} from './gear-ui.js';
 import {desktopHint,touchUI} from './campaign-skill-icon.js';
+import {enterLandscape} from './mobile-display.js';
 import './field-tools.css';
 import {castle,roads,boss,ice} from './world.js';
 
@@ -16,6 +17,19 @@ export function fieldTools(hud:HTMLElement,b:Battle){
   const party=hud.querySelector<HTMLElement>('#cp-party')!;
   if(touchUI){
     hud.classList.add('touch-hud');
+    const fullscreen=hud.querySelector<HTMLButtonElement>('#cp-fullscreen')!;
+    const hint=document.createElement('div');
+    hint.id='cp-display-tip';hint.setAttribute('role','status');
+    hint.innerHTML='<span>Bật tự động xoay rồi xoay ngang thiết bị.</span> <span>Bật toàn màn hình trong menu trình duyệt.</span>';
+    hud.append(hint);
+    fullscreen.onclick=()=>{
+      hint.classList.remove('manual-rotation','manual-fullscreen');
+      const webkitDocument=document as Document & {webkitFullscreenElement?:Element;webkitExitFullscreen?:()=>Promise<void>|void};
+      if(document.fullscreenElement||webkitDocument.webkitFullscreenElement){
+        const exit=document.exitFullscreen??webkitDocument.webkitExitFullscreen;
+        if(exit)void Promise.resolve(exit.call(document)).catch(()=>hint.classList.add('manual-fullscreen'));
+      }else void enterLandscape(hint);
+    };
     const tabs=document.createElement('div');
     tabs.id='field-switch';
     tabs.innerHTML='<button aria-controls="field-radar">Bản đồ</button><button aria-controls="field-info">Thông tin</button>';

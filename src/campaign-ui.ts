@@ -32,6 +32,7 @@ const icons={
   ring:'M24 5a19 19 0 1 1 0 38a19 19 0 1 1 0-38 M24 13a11 11 0 1 1 0 22a11 11 0 1 1 0-22 M9 9 16 16 M32 32 39 39',
   gun:'M6 12H42V22H23L17 42H7L12 22H6Z M20 30H29V22 M35 12V22 M13 7H21',
   bag:'M8 44V21Q8 12 16 12H32Q40 12 40 21V44Z M16 12Q16 -1 32 12 M9 23Q24 32 39 23 M22 26V32H26V26',
+  fullscreen:'M5 18V5H18 M30 5H43V18 M43 30V43H30 M18 43H5V30',
   map:'M4 10 17 5 31 11 44 6V37L31 42 17 36 4 41Z M17 5V36M31 11V42',
   book:'M24 13Q15 6 4 8V37Q15 35 24 41Q34 35 44 37V8Q33 6 24 13V41',
   arena:'M5 4 13 6 39 33 33 39 6 12Z M33 40 41 32M37 37 44 44 M29 13 37 5 44 4 42 12 34 20M16 28 4 42 M6 33 16 43',
@@ -94,7 +95,7 @@ export function campaignUI(b:Battle,clear:()=>void){
         <span>Hạ gục <b id="cp-total-kills"></b></span>
       </button>
       <button id="cp-castle" data-tab="0" title="Nhà chính · Bản đồ${desktopHint(' (M)')}"><b></b>${bar('wall')}</button>
-      <div id="cp-tabs">${shortcuts.map(([i,key])=>`<button title="${tabs[i]}${desktopHint(' · '+commands[i])}" aria-label="${tabs[i]}" data-tab="${i}">${icon(key)}</button>`).join('')}</div>
+      <div id="cp-tabs">${shortcuts.map(([i,key])=>`<button title="${tabs[i]}${desktopHint(' · '+commands[i])}" aria-label="${tabs[i]}" data-tab="${i}">${icon(key)}</button>${touchUI&&key==='bag'?`<button id="cp-fullscreen" type="button" title="Xoay ngang và toàn màn hình" aria-label="Xoay ngang và toàn màn hình">${icon('fullscreen')}</button>`:''}`).join('')}</div>
       <button id="cp-goal" data-tab="1" aria-label="Nhiệm vụ${desktopHint(' (J)')}">
         <span id="cp-phase"></span><span id="cp-lane"></span><span id="cp-wave"></span>
       </button>
@@ -172,8 +173,8 @@ export function campaignUI(b:Battle,clear:()=>void){
       <h2>Đường ${g.lane+1} · Cấp ${g.here.level}</h2>
       <p>${g.here.alive?'Necropolis còn đứng':'Đã phá Necropolis'} · Tháp hồn ${g.here.towers}/3</p>
       <p>Quân địch xuất hiện trên các đường màu cam. Chọn số để đổi đường. Phá Necropolis trên tất cả các đường đang mở để vào Survival 1.</p>
-      <div class="cp-row">${button('open','Mở đường',!g.lanes.some(l=>!l.active&&l.alive)||!!g.side||g.stage!=='lane')}${button('stop','Đóng đường',!g.lanes.slice(4).some(l=>l.active)||!!g.side||g.stage!=='lane')}</div>
-      <p>Chỉ đóng được đường 5–8. Cổng đã mở vẫn cho qua.</p>
+      <div class="cp-row">${button('open','Mở đường',!g.lanes.some(l=>!l.active&&l.alive)||!!g.side||g.stage!=='lane')}${button('stop','Đóng đường',!g.lanes.slice(1).some(l=>l.active)||!!g.side||g.stage!=='lane')}</div>
+      <p>Đóng được đường 2–8; đường 1 luôn mở. Cổng đã mở vẫn cho qua.</p>
       <h2>${g.goal}</h2>
       ${g.portal?button('cross','Đi qua cổng',g.locked):button('back','Trở lại chiến trường')}
     </div></div>`;
@@ -222,7 +223,7 @@ export function campaignUI(b:Battle,clear:()=>void){
   function pause(){
     return `<h2>Phòng thủ căn cứ · Độ khó ${g.rules.name}</h2>
       <label>Tên người chơi <input id="cp-player-name" maxlength="18" autocomplete="nickname" placeholder="${defaultName}" value="${escapeText(playerName)}"></label>
-      <p>${touchUI?'Chạm và kéo ở nửa trái màn hình để di chuyển. Thả tay để dừng. Ở nửa phải, kéo để xoay góc nhìn hoặc dùng hai ngón để thu phóng. Chạm ⛶ trên bản đồ nhỏ để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p>
+      <p>${touchUI?'Chạm và kéo trong 1/4 màn hình bên trái để di chuyển. Thả tay để dừng. Kéo ở phần còn lại để xoay góc nhìn hoặc dùng hai ngón để thu phóng. Chạm ⛶ trên bản đồ nhỏ để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p>
       <p>Giữ ${desktopHint('A hoặc ')}nút vũ khí để áp sát và đánh mục tiêu đã chọn hoặc địch gần nhất. Giữ đủ ${holdToAutoSeconds} giây để bật tự đánh. Bấm lần nữa để tắt.</p>
       <p>Quân triệu hồi tự dùng kỹ năng khi đủ mana, hết hồi chiêu và có mục tiêu phù hợp. Lệnh Giữ cho phép dùng chiêu tại chỗ.</p>
       <p>Chọn kẻ địch hoặc thanh máu của chúng để xem lượng máu và đánh một lần nếu mục tiêu ở trong tầm. Kỹ năng sẽ nhắm vào mục tiêu đã chọn.${desktopHint(' Bấm × cạnh thanh máu để bỏ chọn.')} Di chuyển tướng để ngừng áp sát.</p>

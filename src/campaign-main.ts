@@ -166,7 +166,7 @@ export async function bootCampaign(){
   stickEl.onpointermove=stickMove;
   canvas.onpointerdown=e=>{
     if(ui.paused)return;
-    if(e.pointerType==='touch'&&e.clientX<innerWidth/2){
+    if(e.pointerType==='touch'&&e.clientX<innerWidth/4){
       startStick(e);return;
     }
     if(overview)return;

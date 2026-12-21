@@ -147,6 +147,9 @@ body.campaign{--gold:#f0c77e;--jade:#87f8e5;--metal:linear-gradient(165deg,#2433
 .cp-grid article{background:#ffffff06;border-left:2px solid #a5865e;padding:.4em 1em .8em}
 .skill-heading{display:flex;align-items:center;gap:.8em;color:#a4d4d9;font-size:.9em;line-height:1.45}
 .skill-heading svg{width:3.45em;flex:none;border:1px solid #bd9a5e;border-radius:.35em}
+.partition-team{display:flex;flex-wrap:wrap;gap:.7em;margin-top:.6em;color:#ffdb95;font-size:.9em}
+.partition-team span{display:flex;align-items:center;gap:.32em}
+.partition-team img{width:2.35em;aspect-ratio:1;border:1px solid #bd9a5e;border-radius:.32em}
 .skill-heading strong{font:bold 1.23em var(--font-ui);color:#ffe9bb}
 .skill-heading span{color:var(--gold);white-space:nowrap}
 #cp-body [data-skill],#draft-book article{min-width:0;overflow-wrap:anywhere}

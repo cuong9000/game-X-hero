@@ -1,0 +1,190 @@
+﻿Hero,Hero ID,Slot,Code,Name,XHERO Art,XHERO ResearchArt,War3x PNG,Source
+Paladin,Hpal,Avatar,Hpal,Paladin,ReplaceableTextures\CommandButtons\BTNHeroPaladin.blp,,,Existing art
+Paladin,Hpal,Q,A00M,Healing Wave,ReplaceableTextures\CommandButtons\BTNResurrection.blp,ReplaceableTextures\CommandButtons\BTNResurrection.blp,BTNHealingWave.png,War3x ability name
+Paladin,Hpal,W,A00H,Howl of Terror,ReplaceableTextures\CommandButtons\BTNCripple.blp,ReplaceableTextures\CommandButtons\BTNCripple.blp,BTNHowlOfTerror.png,War3x ability name
+Paladin,Hpal,E,A00A,Fan of Light,ReplaceableTextures\CommandButtons\BTNLifeDrain.blp,ReplaceableTextures\CommandButtons\BTNLifeDrain.blp,BTNLifeDrain.png,XHERO icon path
+Paladin,Hpal,R,A00Y,Pure Light,ReplaceableTextures\CommandButtons\BTNUsedSoulGem.blp,ReplaceableTextures\CommandButtons\BTNUsedSoulGem.blp,,Existing art
+Paladin,Hpal,S,AHad,Devotion Aura,ReplaceableTextures\PassiveButtons\PASBTNDevotion.blp,ReplaceableTextures\CommandButtons\BTNDevotion.blp,,Existing art
+Paladin,Hpal,D,A010,Light Frenzy,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp,,Existing art
+Blademaster,Obla,Avatar,Obla,Blademaster,ReplaceableTextures\CommandButtons\BTNHeroBlademaster.blp,,,Existing art
+Blademaster,Obla,Q,AOwk,Wind Walk,ReplaceableTextures\CommandButtons\BTNWindWalkOn.blp,ReplaceableTextures\CommandButtons\BTNWindWalkOn.blp,,Existing art
+Blademaster,Obla,W,AOcr,Critical Strike,ReplaceableTextures\PassiveButtons\PASBTNCriticalStrike.blp,ReplaceableTextures\CommandButtons\BTNCriticalStrike.blp,,Existing art
+Blademaster,Obla,E,AOmi,Mirror Image,ReplaceableTextures\CommandButtons\BTNMirrorImage.blp,ReplaceableTextures\CommandButtons\BTNMirrorImage.blp,,Existing art
+Blademaster,Obla,R,AOww,Bladestorm,ReplaceableTextures\CommandButtons\BTNWhirlwind.blp,ReplaceableTextures\CommandButtons\BTNWhirlwind.blp,,Existing art
+Blademaster,Obla,S,A045,War Drums Aura,ReplaceableTextures\PassiveButtons\PASBTNDrum.blp,ReplaceableTextures\CommandButtons\BTNDrum.blp,,Existing art
+Blademaster,Obla,D,A01F,Partition,ReplaceableTextures\CommandButtons\BTNStormEarth&Fire.blp,ReplaceableTextures\CommandButtons\BTNStormEarth&Fire.blp,BTNStormEarth&Fire.png,XHERO icon path
+Shadow Hunter,Oshd,Avatar,Oshd,Shadow Hunter,ReplaceableTextures\CommandButtons\BTNShadowHunter.blp,,BTNShadowHunter.png,XHERO icon path
+Shadow Hunter,Oshd,Q,A01U,Bomb Trap,ReplaceableTextures\CommandButtons\BTNSentryWard.blp,ReplaceableTextures\CommandButtons\BTNSentryWard.blp,,Existing art
+Shadow Hunter,Oshd,W,Arsw,Serpent Ward,ReplaceableTextures\CommandButtons\BTNSerpentWard.blp,ReplaceableTextures\CommandButtons\BTNSerpentWard.blp,BTNSerpentWard.png,XHERO icon path
+Shadow Hunter,Oshd,E,A00F,Feedback,ReplaceableTextures\PassiveButtons\PASBTNLiquidFire.blp,ReplaceableTextures\CommandButtons\BTNLiquidFire.blp,PASBTNLiquidFire.png,XHERO icon path
+Shadow Hunter,Oshd,R,A01X,Laser Trap,ReplaceableTextures\CommandButtons\BTNStasisTrap.blp,ReplaceableTextures\CommandButtons\BTNStasisTrap.blp,,Existing art
+Shadow Hunter,Oshd,S,A01I,Voodoo Eyes,ReplaceableTextures\PassiveButtons\PASBTNMagicalSentry.blp,ReplaceableTextures\CommandButtons\BTNMagicalSentry.blp,,Existing art
+Shadow Hunter,Oshd,D,A03F,Hex,ReplaceableTextures\CommandButtons\BTNBigBadVoodooSpell.blp,ReplaceableTextures\CommandButtons\BTNBigBadVoodooSpell.blp,BTNBigBadVoodooSpell.png,XHERO icon path
+Tauren Chieftain,Otch,Avatar,Otch,Tauren Chieftain,ReplaceableTextures\CommandButtons\BTNHeroTaurenChieftain.blp,,,Existing art
+Tauren Chieftain,Otch,Q,AOsh,Shockwave,ReplaceableTextures\CommandButtons\BTNShockWave.blp,ReplaceableTextures\CommandButtons\BTNShockWave.blp,,Existing art
+Tauren Chieftain,Otch,W,AOws,War Stomp,ReplaceableTextures\CommandButtons\BTNWarStomp.blp,ReplaceableTextures\CommandButtons\BTNWarStomp.blp,,Existing art
+Tauren Chieftain,Otch,E,A00W,Pulverize,ReplaceableTextures\PassiveButtons\PASBTNSmash.blp,ReplaceableTextures\CommandButtons\BTNSmash.blp,,Existing art
+Tauren Chieftain,Otch,R,A00E,Lightning Stroke,ReplaceableTextures\CommandButtons\BTNHealingWave.blp,ReplaceableTextures\CommandButtons\BTNHealingWave.blp,BTNHealingWave.png,XHERO icon path
+Tauren Chieftain,Otch,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp,,Existing art
+Tauren Chieftain,Otch,D,A03Q,Battle Roar,ReplaceableTextures\CommandButtons\BTNBattleRoar.blp,,,Existing art
+Priestess of the Moon,Emoo,Avatar,Emoo,Priestess of the Moon,ReplaceableTextures\CommandButtons\BTNPriestessOfTheMoon.blp,,,Existing art
+Priestess of the Moon,Emoo,Q,AOcl,Chain Lightning,ReplaceableTextures\CommandButtons\BTNChainLightning.blp,ReplaceableTextures\CommandButtons\BTNChainLightning.blp,,Existing art
+Priestess of the Moon,Emoo,W,ANwm,Watery Minion,ReplaceableTextures\CommandButtons\BTNMurgulTideWarrior.blp,ReplaceableTextures\CommandButtons\BTNMurgulTideWarrior.blp,BTNMurgulTideWarrior.png,XHERO icon path
+Priestess of the Moon,Emoo,E,ANfl,Forked Lightning,ReplaceableTextures\CommandButtons\BTNMonsoon.blp,ReplaceableTextures\CommandButtons\BTNMonsoon.blp,BTNMonsoon.png,XHERO icon path
+Priestess of the Moon,Emoo,R,A01M,Monsoon,ReplaceableTextures\CommandButtons\BTNManaFlare.blp,ReplaceableTextures\CommandButtons\BTNManaFlare.blp,BTNManaFlare.png,XHERO icon path
+Priestess of the Moon,Emoo,S,AEar,Trueshot Aura,ReplaceableTextures\PassiveButtons\PASBTNTrueShot.blp,ReplaceableTextures\CommandButtons\BTNTrueShot.blp,,Existing art
+Priestess of the Moon,Emoo,D,A02U,Lightning Chaos,ReplaceableTextures\CommandButtons\BTNAbsorbMagic.blp,ReplaceableTextures\CommandButtons\BTNAbsorbMagic.blp,BTNAbsorbMagic.png,XHERO icon path
+Knight,Harf,Avatar,Harf,Knight,ReplaceableTextures\CommandButtons\BTNArthas.blp,,,Existing art
+Knight,Harf,Q,A01S,Holy Light,ReplaceableTextures\CommandButtons\BTNHolyBolt.blp,ReplaceableTextures\CommandButtons\BTNHolyBolt.blp,,Existing art
+Knight,Harf,W,A02J,Divine Shield,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp,,Existing art
+Knight,Harf,E,A011,Frostmourne,ReplaceableTextures\PassiveButtons\PASBTNBash.blp,ReplaceableTextures\CommandButtons\BTNBash.blp,,Existing art
+Knight,Harf,R,A012,Light Roar,ReplaceableTextures\CommandButtons\BTNBarkskin.blp,ReplaceableTextures\CommandButtons\BTNBarkskin.blp,,Existing art
+Knight,Harf,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp,,Existing art
+Knight,Harf,D,A01H,Knight's Armor,ReplaceableTextures\PassiveButtons\PASBTNThickFur.blp,ReplaceableTextures\PassiveButtons\PASBTNThickFur.blp,PASBTNThickFur.png,XHERO icon path
+Beastmaster,Nbst,Avatar,Nbst,Beastmaster,ReplaceableTextures\CommandButtons\BTNBeastMaster.blp,,BTNBeastMaster.png,XHERO icon path
+Beastmaster,Nbst,Q,ANsg,Summon Bear,ReplaceableTextures\CommandButtons\BTNFrostBear.blp,ReplaceableTextures\CommandButtons\BTNFrostBear.blp,BTNFrostBear.png,XHERO icon path
+Beastmaster,Nbst,W,ACs7,Feral Spirit,ReplaceableTextures\CommandButtons\BTNTimberWolf.blp,ReplaceableTextures\CommandButtons\BTNTimberWolf.blp,,Existing art
+Beastmaster,Nbst,E,ANsw,Summon Hawk,ReplaceableTextures\CommandButtons\BTNWarEagle.blp,ReplaceableTextures\CommandButtons\BTNWarEagle.blp,BTNWarEagle.png,XHERO icon path
+Beastmaster,Nbst,R,Arsp,Stampede,ReplaceableTextures\CommandButtons\BTNStampede.blp,ReplaceableTextures\CommandButtons\BTNStampede.blp,BTNStampede.png,XHERO icon path
+Beastmaster,Nbst,S,AEah,Thorns Aura,ReplaceableTextures\PassiveButtons\PASBTNThorns.blp,ReplaceableTextures\CommandButtons\BTNThorns.blp,,Existing art
+Beastmaster,Nbst,D,A02W,Terror Wolf,ReplaceableTextures\CommandButtons\BTNDireWolf.blp,ReplaceableTextures\CommandButtons\BTNDireWolf.blp,,Existing art
+Dreadlord,Udre,Avatar,Udre,Dreadlord,ReplaceableTextures\CommandButtons\BTNHeroDreadLord.blp,,,Existing art
+Dreadlord,Udre,Q,AUcs,Carrion Swarm,ReplaceableTextures\CommandButtons\BTNCarrionSwarm.blp,ReplaceableTextures\CommandButtons\BTNCarrionSwarm.blp,,Existing art
+Dreadlord,Udre,W,A01P,Chaos,ReplaceableTextures\CommandButtons\BTNDarkSummoning.blp,ReplaceableTextures\CommandButtons\BTNDarkSummoning.blp,,Existing art
+Dreadlord,Udre,E,A01R,Death Coil,ReplaceableTextures\CommandButtons\BTNSacrificialSkull.blp,ReplaceableTextures\CommandButtons\BTNSacrificialSkull.blp,BTNSacrificialSkull.png,XHERO icon path
+Dreadlord,Udre,R,AUin,Inferno,ReplaceableTextures\CommandButtons\BTNInfernal.blp,ReplaceableTextures\CommandButtons\BTNInfernal.blp,,Existing art
+Dreadlord,Udre,S,A034,Aura of Blight,ReplaceableTextures\PassiveButtons\PASBTNRegenerationAura.blp,ReplaceableTextures\CommandButtons\BTNRegenerationAura.blp,PASBTNRegenerationAura.png,XHERO icon path
+Dreadlord,Udre,D,A00X,Rain of Chaos,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp,,Existing art
+Lich,Ulic,Avatar,Ulic,Lich,ReplaceableTextures\CommandButtons\BTNLichVersion2.blp,,BTNLichVersion2.png,XHERO icon path
+Lich,Ulic,Q,AUfn,Frost Nova,ReplaceableTextures\CommandButtons\BTNGlacier.blp,ReplaceableTextures\CommandButtons\BTNGlacier.blp,,Existing art
+Lich,Ulic,W,A04C,Breath of Frost,ReplaceableTextures\CommandButtons\BTNBreathOfFrost.blp,ReplaceableTextures\CommandButtons\BTNBreathOfFrost.blp,BTNBreathOfFrost.png,XHERO icon path
+Lich,Ulic,E,ANfa,Frost Arrows,ReplaceableTextures\CommandButtons\BTNColdArrowsOn.blp,ReplaceableTextures\CommandButtons\BTNColdArrows.blp,,Existing art
+Lich,Ulic,R,A035,Summon Frost Beast,ReplaceableTextures\CommandButtons\BTNIceShard.blp,ReplaceableTextures\CommandButtons\BTNIceShard.blp,BTNIceShard.png,XHERO icon path
+Lich,Ulic,S,AUfu,Frost Armor,ReplaceableTextures\CommandButtons\BTNFrostArmorOn.blp,ReplaceableTextures\CommandButtons\BTNFrostArmor.blp,BTNFrostArmorOn.png,XHERO icon path
+Lich,Ulic,D,A006,Frost Chaos,ReplaceableTextures\CommandButtons\BTNDarkRitual.blp,ReplaceableTextures\CommandButtons\BTNDarkRitual.blp,,Existing art
+Crypt Lord,Ucrl,Avatar,Ucrl,Crypt Lord,ReplaceableTextures\CommandButtons\BTNHeroCryptLord.blp,,BTNHeroCryptLord.png,XHERO icon path
+Crypt Lord,Ucrl,Q,AUim,Impale,ReplaceableTextures\CommandButtons\BTNImpale.blp,ReplaceableTextures\CommandButtons\BTNImpale.blp,BTNImpale.png,XHERO icon path
+Crypt Lord,Ucrl,W,AUts,Spiked Carapace,ReplaceableTextures\PassiveButtons\PASBTNThornShield.blp,ReplaceableTextures\CommandButtons\BTNThornShield.blp,PASBTNThornShield.png,XHERO icon path
+Crypt Lord,Ucrl,E,AUcb,Carrion Beetles,ReplaceableTextures\CommandButtons\BTNCarrionScarabsOn.blp,ReplaceableTextures\CommandButtons\BTNCarrionScarabs.blp,BTNCarrionScarabsOn.png,XHERO icon path
+Crypt Lord,Ucrl,R,AUls,Locust Swarm,ReplaceableTextures\CommandButtons\BTNLocustSwarm.blp,ReplaceableTextures\CommandButtons\BTNLocustSwarm.blp,BTNLocustSwarm.png,XHERO icon path
+Crypt Lord,Ucrl,S,A020,Poison Sting,ReplaceableTextures\PassiveButtons\PASBTNExhumeCorpses.blp,ReplaceableTextures\CommandButtons\BTNExhumeCorpses.blp,PASBTNExhumeCorpses.png,XHERO icon path
+Crypt Lord,Ucrl,D,A00Q,Burrow Impale,ReplaceableTextures\CommandButtons\BTNQuillSprayOff.blp,ReplaceableTextures\CommandButtons\BTNQuillSprayOff.blp,BTNQuillSprayOff.png,XHERO icon path
+Pit Lord,Nplh,Avatar,Nplh,Pit Lord,ReplaceableTextures\CommandButtons\BTNPitLord.blp,,,Existing art
+Pit Lord,Nplh,Q,ANrf,Rain of Fire,ReplaceableTextures\CommandButtons\BTNFire.blp,ReplaceableTextures\CommandButtons\BTNFire.blp,,Existing art
+Pit Lord,Nplh,W,AOw2,War Stomp,ReplaceableTextures\CommandButtons\BTNSeaGiantWarStomp.blp,ReplaceableTextures\CommandButtons\BTNSeaGiantWarStomp.blp,BTNSeaGiantWarStomp.png,XHERO icon path
+Pit Lord,Nplh,E,ANca,Cleaving Attack,ReplaceableTextures\PassiveButtons\PASBTNCleavingAttack.blp,ReplaceableTextures\CommandButtons\BTNCleavingAttack.blp,PASBTNCleavingAttack.png,XHERO icon path
+Pit Lord,Nplh,R,ANdo,Doom,ReplaceableTextures\CommandButtons\BTNDoom.blp,ReplaceableTextures\CommandButtons\BTNDoom.blp,BTNDoom.png,XHERO icon path
+Pit Lord,Nplh,S,AUau,Unholy Aura,ReplaceableTextures\PassiveButtons\PASBTNUnholyAura.blp,ReplaceableTextures\CommandButtons\BTNUnholyAura.blp,,Existing art
+Pit Lord,Nplh,D,A019,Finger of Death,ReplaceableTextures\CommandButtons\BTNCorpseExplode.blp,ReplaceableTextures\CommandButtons\BTNCorpseExplode.blp,,Existing art
+Ghost,N00W,Avatar,N00W,Ghost,ReplaceableTextures\CommandButtons\BTNShade.blp,,,Existing art
+Ghost,N00W,Q,A03T,Death Coil,ReplaceableTextures\CommandButtons\BTNDeathCoil.blp,ReplaceableTextures\CommandButtons\BTNDeathCoil.blp,,Existing art
+Ghost,N00W,W,A04G,Permanent Immolation,ReplaceableTextures\PassiveButtons\PASBTNImmolation.blp,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp,,Existing art
+Ghost,N00W,E,AOcr,Critical Strike,ReplaceableTextures\PassiveButtons\PASBTNCriticalStrike.blp,ReplaceableTextures\CommandButtons\BTNCriticalStrike.blp,,Existing art
+Ghost,N00W,R,A03P,Hail of Death,ReplaceableTextures\CommandButtons\BTNAnimateDead.blp,ReplaceableTextures\CommandButtons\BTNAnimateDead.blp,,Existing art
+Ghost,N00W,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp,,Existing art
+Ghost,N00W,D,A00X,Rain of Chaos,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp,,Existing art
+Pandaren Brewmaster,Npbm,Avatar,Npbm,Pandaren Brewmaster,ReplaceableTextures\CommandButtons\BTNPandarenBrewmaster.blp,,BTNPandarenBrewmaster.png,XHERO icon path
+Pandaren Brewmaster,Npbm,Q,Acdh,Drunken Haze,ReplaceableTextures\CommandButtons\BTNStrongDrink.blp,ReplaceableTextures\CommandButtons\BTNStrongDrink.blp,BTNStrongDrink.png,XHERO icon path
+Pandaren Brewmaster,Npbm,W,ANbf,Breath of Fire,ReplaceableTextures\CommandButtons\BTNBreathOfFire.blp,ReplaceableTextures\CommandButtons\BTNBreathOfFire.blp,BTNBreathOfFire.png,XHERO icon path
+Pandaren Brewmaster,Npbm,E,ANdb,Drunken Brawler,ReplaceableTextures\PassiveButtons\PASBTNDrunkenDodge.blp,ReplaceableTextures\CommandButtons\BTNDrunkenDodge.blp,PASBTNDrunkenDodge.png,XHERO icon path
+Pandaren Brewmaster,Npbm,R,AOeq,Earthquake,ReplaceableTextures\CommandButtons\BTNEarthquake.blp,ReplaceableTextures\CommandButtons\BTNEarthquake.blp,,Existing art
+Pandaren Brewmaster,Npbm,S,A03J,Permanent Immolation,ReplaceableTextures\PassiveButtons\PASBTNImmolation.blp,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp,,Existing art
+Pandaren Brewmaster,Npbm,D,ANto,Tornado,ReplaceableTextures\CommandButtons\BTNTornado.blp,ReplaceableTextures\CommandButtons\BTNTornado.blp,BTNTornado.png,XHERO icon path
+Warlock,Nklj,Avatar,Nklj,Warlock,ReplaceableTextures\CommandButtons\BTNKiljaedin.blp,,BTNKiljaedin.png,XHERO icon path
+Warlock,Nklj,Q,ACs8,Spirit Beast,ReplaceableTextures\CommandButtons\BTNZergling.blp,ReplaceableTextures\CommandButtons\BTNZergling.blp,,Existing art
+Warlock,Nklj,W,A00J,Dark Portal,ReplaceableTextures\CommandButtons\BTNPortal.blp,ReplaceableTextures\CommandButtons\BTNPortal.blp,BTNPortal.png,XHERO icon path
+Warlock,Nklj,E,A03L,Warlock Archimonde,ReplaceableTextures\CommandButtons\BTNArchimonde.blp,ReplaceableTextures\CommandButtons\BTNArchimonde.blp,,Existing art
+Warlock,Nklj,R,A03G,Gargoyle Swarm,ReplaceableTextures\CommandButtons\BTNGargoyle.blp,ReplaceableTextures\CommandButtons\BTNGargoyle.blp,,Existing art
+Warlock,Nklj,S,Acdb,Evasion & Critical Strike,ReplaceableTextures\PassiveButtons\PASBTNDrunkenDodge.blp,ReplaceableTextures\CommandButtons\BTNDrunkenDodge.blp,PASBTNDrunkenDodge.png,XHERO icon path
+Warlock,Nklj,D,A03O,Infernal Fall,ReplaceableTextures\CommandButtons\BTNAntiMagicShell.blp,ReplaceableTextures\CommandButtons\BTNAntiMagicShell.blp,,Existing art
+Archmage,Hamg,Avatar,Hamg,Archmage,ReplaceableTextures\CommandButtons\BTNHeroArchMage.blp,,,Existing art
+Archmage,Hamg,Q,AHbz,Blizzard,ReplaceableTextures\CommandButtons\BTNBlizzard.blp,ReplaceableTextures\CommandButtons\BTNBlizzard.blp,,Existing art
+Archmage,Hamg,W,AHwe,Summon Water Elemental,ReplaceableTextures\CommandButtons\BTNSummonWaterElemental.blp,ReplaceableTextures\CommandButtons\BTNSummonWaterElemental.blp,,Existing art
+Archmage,Hamg,E,A003,Frost Bolt,ReplaceableTextures\CommandButtons\BTNFrostBolt.blp,ReplaceableTextures\CommandButtons\BTNFrostBolt.blp,BTNFrostBolt.png,XHERO icon path
+Archmage,Hamg,R,AEsf,Starfall,ReplaceableTextures\CommandButtons\BTNWispSplode.blp,ReplaceableTextures\CommandButtons\BTNWispSplode.blp,,Existing art
+Archmage,Hamg,S,A00P,Debilitation Aura,ReplaceableTextures\PassiveButtons\PASBTNFreezingBreath.blp,ReplaceableTextures\CommandButtons\BTNFreezingBreath.blp,,Existing art
+Archmage,Hamg,D,A02Y,Water Shield,ReplaceableTextures\CommandButtons\BTNNeutralManaShield.blp,,BTNNeutralManaShield.png,XHERO icon path
+Marine,H002,Avatar,H002,Marine,ReplaceableTextures\CommandButtons\BTNMarine.tga,,,Existing art
+Marine,H002,Q,A00V,Hurl Bomb,ReplaceableTextures\CommandButtons\BTNHumanMissileUpThree.blp,ReplaceableTextures\CommandButtons\BTNHumanMissileUpThree.blp,,Existing art
+Marine,H002,W,A00U,Fan of Rockets,ReplaceableTextures\CommandButtons\BTNFlakCannons.blp,ReplaceableTextures\CommandButtons\BTNFlakCannons.blp,BTNFlakCannons.png,XHERO icon path
+Marine,H002,E,A008,Metal Armor,ReplaceableTextures\PassiveButtons\PASBTNResistantSkin.blp,ReplaceableTextures\CommandButtons\BTNResistantSkin.blp,PASBTNResistantSkin.png,XHERO icon path
+Marine,H002,R,A00T,Clone,ReplaceableTextures\CommandButtons\BTNWand.blp,ReplaceableTextures\CommandButtons\BTNWand.blp,,Existing art
+Marine,H002,S,A03Y,Life Regeneration Aura,ReplaceableTextures\PassiveButtons\PASBTNLifeRegenerationAura.tga,ReplaceableTextures\CommandButtons\BTNHeal.blp,,Existing art
+Marine,H002,D,A02T,Cluster Rockets,ReplaceableTextures\CommandButtons\BTNClusterRockets.blp,ReplaceableTextures\CommandButtons\BTNClusterRockets.blp,,Existing art
+Druid of the Claw,O00B,Avatar,O00B,Druid of the Claw,ReplaceableTextures\CommandButtons\BTNDruidOfTheClaw.blp,,,Existing art
+Druid of the Claw,O00B,Q,AEer,Entangling Roots,ReplaceableTextures\CommandButtons\BTNEntanglingRoots.blp,ReplaceableTextures\CommandButtons\BTNEntanglingRoots.blp,,Existing art
+Druid of the Claw,O00B,W,A026,Rejuvenation,,,BTNScrollOfRegenerationGreen.png,XHERO icon path
+Druid of the Claw,O00B,E,A04W,Hardened Skin,ReplaceableTextures\PassiveButtons\PASBTNHardenedSkin.blp,ReplaceableTextures\CommandButtons\BTNHardenedSkin.blp,PASBTNHardenedSkin.png,XHERO icon path
+Druid of the Claw,O00B,R,A02M,Bear Form,ReplaceableTextures\CommandButtons\BTNBearForm.blp,ReplaceableTextures\CommandButtons\BTNBearForm.blp,,Existing art
+Druid of the Claw,O00B,S,A055,Mark of the Claw,ReplaceableTextures\PassiveButtons\PASBTNVorpalBlades.blp,ReplaceableTextures\CommandButtons\BTNVorpalBlades.blp,PASBTNVorpalBlades.png,XHERO icon path
+Druid of the Claw,O00B,D,A04Y,Owl Scout,ReplaceableTextures\CommandButtons\BTNScout.blp,ReplaceableTextures\CommandButtons\BTNScout.blp,,Existing art
+Blood Mage,Hblm,Avatar,Hblm,Blood Mage,ReplaceableTextures\CommandButtons\BTNHeroBloodElfPrince.blp,,BTNHeroBloodElfPrince.png,XHERO icon path
+Blood Mage,Hblm,Q,A02S,Burning Oil,ReplaceableTextures\CommandButtons\BTNWallOfFire.blp,ReplaceableTextures\CommandButtons\BTNWallOfFire.blp,BTNWallOfFire.png,XHERO icon path
+Blood Mage,Hblm,W,A00I,Firebolt,ReplaceableTextures\CommandButtons\BTNFireBolt.blp,ReplaceableTextures\CommandButtons\BTNFireBolt.blp,,Existing art
+Blood Mage,Hblm,E,ANcf,Breath of Fire,ReplaceableTextures\CommandButtons\BTNBreathOfFire.blp,ReplaceableTextures\CommandButtons\BTNBreathOfFire.blp,BTNBreathOfFire.png,XHERO icon path
+Blood Mage,Hblm,R,AHpx,Phoenix,ReplaceableTextures\CommandButtons\BTNMarkOfFire.blp,ReplaceableTextures\CommandButtons\BTNMarkOfFire.blp,BTNMarkOfFire.png,XHERO icon path
+Blood Mage,Hblm,S,ANic,Incinerate,ReplaceableTextures\PassiveButtons\PASBTNIncinerate.blp,ReplaceableTextures\CommandButtons\BTNIncinerate.blp,,Existing art
+Blood Mage,Hblm,D,A00S,Rain of Fire,ReplaceableTextures\CommandButtons\BTNFarSight.blp,ReplaceableTextures\CommandButtons\BTNFarSight.blp,,Existing art
+Ranger,Hvwd,Avatar,Hvwd,Ranger,ReplaceableTextures\CommandButtons\BTNSylvanusWindrunner.blp,,,Existing art
+Ranger,Hvwd,Q,A02N,Inner Fire,ReplaceableTextures\CommandButtons\BTNInnerFireOn.blp,ReplaceableTextures\CommandButtons\BTNInnerFire.blp,,Existing art
+Ranger,Hvwd,W,AHfa,Searing Arrows,ReplaceableTextures\CommandButtons\BTNSearingArrowsOn.blp,ReplaceableTextures\CommandButtons\BTNSearingArrows.blp,,Existing art
+Ranger,Hvwd,E,A000,Critical Arrows,ReplaceableTextures\PassiveButtons\PASBTNVorpalBlades.blp,ReplaceableTextures\CommandButtons\BTNVorpalBlades.blp,PASBTNVorpalBlades.png,XHERO icon path
+Ranger,Hvwd,R,A015,Exploding Arrows,ReplaceableTextures\CommandButtons\BTNDryadDispelMagicOn.blp,ReplaceableTextures\CommandButtons\BTNDryadDispelMagic.blp,,Existing art
+Ranger,Hvwd,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp,,Existing art
+Ranger,Hvwd,D,A013,Rocket Hail,ReplaceableTextures\CommandButtons\BTNScatterRockets.blp,ReplaceableTextures\CommandButtons\BTNScatterRockets.blp,BTNScatterRockets.png,XHERO icon path
+Warden,Ewar,Avatar,Ewar,Warden,ReplaceableTextures\CommandButtons\BTNHeroWarden.blp,,BTNHeroWarden.png,XHERO icon path
+Warden,Ewar,Q,AEfk,Fan of Knives,ReplaceableTextures\CommandButtons\BTNFanOfKnives.blp,ReplaceableTextures\CommandButtons\BTNFanOfKnives.blp,BTNFanOfKnives.png,XHERO icon path
+Warden,Ewar,W,AEsh,Shadow Strike,ReplaceableTextures\CommandButtons\BTNShadowStrike.blp,ReplaceableTextures\CommandButtons\BTNShadowStrike.blp,BTNShadowStrike.png,XHERO icon path
+Warden,Ewar,E,ANsi,Silence,ReplaceableTextures\CommandButtons\BTNSilence.blp,ReplaceableTextures\CommandButtons\BTNSilence.blp,BTNSilence.png,XHERO icon path
+Warden,Ewar,R,AEsv,Vengeance,ReplaceableTextures\CommandButtons\BTNSpiritOfVengeance.blp,ReplaceableTextures\CommandButtons\BTNSpiritOfVengeance.blp,BTNSpiritOfVengeance.png,XHERO icon path
+Warden,Ewar,S,A00N,Attribute Bonus,ReplaceableTextures\PassiveButtons\PASBTNUpgradeMoonGlaive.blp,ReplaceableTextures\CommandButtons\BTNUpgradeMoonGlaive.blp,PASBTNStatUp.png,War3x ability name
+Warden,Ewar,D,A023,Morph,ReplaceableTextures\CommandButtons\BTNAmbush.blp,ReplaceableTextures\CommandButtons\BTNAmbush.blp,,Existing art
+Demon Hunter,Edem,Avatar,Edem,Demon Hunter,ReplaceableTextures\CommandButtons\BTNHeroDemonHunter.blp,,,Existing art
+Demon Hunter,Edem,Q,AUav,Vampiric Aura,ReplaceableTextures\PassiveButtons\PASBTNVampiricAura.blp,ReplaceableTextures\CommandButtons\BTNVampiricAura.blp,,Existing art
+Demon Hunter,Edem,W,AEim,Immolation,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp,,Existing art
+Demon Hunter,Edem,E,A00K,Negative Energy,ReplaceableTextures\CommandButtons\BTNManaBurn.blp,ReplaceableTextures\CommandButtons\BTNManaBurn.blp,,Existing art
+Demon Hunter,Edem,R,AEev,Evasion,ReplaceableTextures\PassiveButtons\PASBTNEvasion.blp,ReplaceableTextures\CommandButtons\BTNEvasion.blp,,Existing art
+Demon Hunter,Edem,S,AEme,Metamorphosis,ReplaceableTextures\CommandButtons\BTNMetamorphosis.blp,ReplaceableTextures\CommandButtons\BTNMetamorphosis.blp,,Existing art
+Demon Hunter,Edem,D,A02K,Resistant Skin,ReplaceableTextures\PassiveButtons\PASBTNShadeTrueSight.blp,,PASBTNResistantSkin.png,War3x ability name
+Huntress,H000,Avatar,H000,Huntress,ReplaceableTextures\CommandButtons\BTNHuntress.blp,,,Existing art
+Huntress,H000,Q,A02B,Owl Lightning,ReplaceableTextures\CommandButtons\BTNSentinel.blp,ReplaceableTextures\CommandButtons\BTNSentinel.blp,,Existing art
+Huntress,H000,W,A02H,Forked Lightning,ReplaceableTextures\CommandButtons\BTNCharm.blp,ReplaceableTextures\CommandButtons\BTNCharm.blp,BTNCharm.png,XHERO icon path
+Huntress,H000,E,A02C,Elune's Grace',ReplaceableTextures\PassiveButtons\PASBTNElunesBlessing.blp,ReplaceableTextures\CommandButtons\BTNElunesBlessing.blp,,Existing art
+Huntress,H000,R,A02G,Moon Explosion,ReplaceableTextures\CommandButtons\BTNTranquility.blp,ReplaceableTextures\CommandButtons\BTNTranquility.blp,,Existing art
+Huntress,H000,S,A004,Command Aura,ReplaceableTextures\PassiveButtons\PASBTNGnollCommandAura.blp,ReplaceableTextures\CommandButtons\BTNGnollCommandAura.tga,,Existing art
+Huntress,H000,D,A007,Neutralisation,ReplaceableTextures\CommandButtons\BTNFaerieFire.blp,ReplaceableTextures\CommandButtons\BTNFaerieFire.blp,,Existing art
+Dryad,H007,Avatar,H007,Dryad,ReplaceableTextures\CommandButtons\BTNDryad.blp,,,Existing art
+Dryad,H007,Q,A028,Evasion,ReplaceableTextures\PassiveButtons\PASBTNEvasion.blp,ReplaceableTextures\CommandButtons\BTNEvasion.blp,,Existing art
+Dryad,H007,W,A02A,Multiple Arrows,ReplaceableTextures\PassiveButtons\PASBTNEnvenomedSpear.blp,ReplaceableTextures\CommandButtons\BTNEnvenomedSpear.blp,,Existing art
+Dryad,H007,E,A000,Critical Arrows,ReplaceableTextures\PassiveButtons\PASBTNVorpalBlades.blp,ReplaceableTextures\CommandButtons\BTNVorpalBlades.blp,PASBTNVorpalBlades.png,XHERO icon path
+Dryad,H007,R,A029,Trueshot Aura,ReplaceableTextures\PassiveButtons\PASBTNTrueShot.blp,ReplaceableTextures\CommandButtons\BTNTrueShot.blp,,Existing art
+Dryad,H007,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp,,Existing art
+Dryad,H007,D,A027,Spell Immunity,ReplaceableTextures\PassiveButtons\PASBTNMagicImmunity.blp,,,Existing art
+Archmage,Hjai,Avatar,Hjai,Archmage,ReplaceableTextures\CommandButtons\BTNJaina.blp,,,Existing art
+Archmage,Hjai,Q,A00G,Crushing Wave,ReplaceableTextures\CommandButtons\BTNCrushingWave.blp,ReplaceableTextures\CommandButtons\BTNCrushingWave.blp,BTNCrushingWave.png,XHERO icon path
+Archmage,Hjai,W,A01B,Summon Sea Elemental,ReplaceableTextures\CommandButtons\BTNSeaElemental.blp,ReplaceableTextures\CommandButtons\BTNSeaElemental.blp,BTNSeaElemental.png,XHERO icon path
+Archmage,Hjai,E,AHdr,Drain Life & Mana,ReplaceableTextures\CommandButtons\BTNManaDrain.blp,ReplaceableTextures\CommandButtons\BTNManaDrain.blp,BTNManaDrain.png,XHERO icon path
+Archmage,Hjai,R,A04R,Elemental Wave,ReplaceableTextures\CommandButtons\BTNNagaMyrmidon.blp,ReplaceableTextures\CommandButtons\BTNNagaMyrmidon.blp,BTNNagaMyrmidon.png,XHERO icon path
+Archmage,Hjai,S,A02O,Frost Paralysis,ReplaceableTextures\PassiveButtons\PASBTNFrost.blp,ReplaceableTextures\CommandButtons\BTNFrost.blp,PASBTNFrost.png,XHERO icon path
+Archmage,Hjai,D,A022,Rain of Eis,ReplaceableTextures\CommandButtons\BTNHornOfFog.blp,ReplaceableTextures\CommandButtons\BTNHornOfFog.blp,BTNHornOfFog.png,XHERO icon path
+Sorceress,H009,Avatar,H009,Sorceress,ReplaceableTextures\CommandButtons\BTNSorceress.blp,,,Existing art
+Sorceress,H009,Q,A03K,Phase Shift,ReplaceableTextures\CommandButtons\BTNPossession.blp,ReplaceableTextures\CommandButtons\BTNPossession.blp,BTNPhaseShift.png,War3x ability name
+Sorceress,H009,W,ANmo,Monsoon,ReplaceableTextures\CommandButtons\BTNManaFlare.blp,ReplaceableTextures\CommandButtons\BTNManaFlare.blp,BTNManaFlare.png,XHERO icon path
+Sorceress,H009,E,A03I,Permanent Lightning,ReplaceableTextures\PassiveButtons\PASBTNResistantSkin.blp,ReplaceableTextures\CommandButtons\BTNResistantSkin.blp,PASBTNResistantSkin.png,XHERO icon path
+Sorceress,H009,R,A03H,Lightning Shock,ReplaceableTextures\CommandButtons\BTNControlMagic.blp,ReplaceableTextures\CommandButtons\BTNControlMagic.blp,BTNControlMagic.png,XHERO icon path
+Sorceress,H009,S,A03Y,Life Regeneration Aura,ReplaceableTextures\PassiveButtons\PASBTNLifeRegenerationAura.tga,ReplaceableTextures\CommandButtons\BTNHeal.blp,,Existing art
+Sorceress,H009,D,A00B,Lightning Attack,ReplaceableTextures\PassiveButtons\PASBTNGenericSpellImmunity.blp,,PASBTNGenericSpellImmunity.png,XHERO icon path
+Mountain King,Hmkg,Avatar,Hmkg,Mountain King,ReplaceableTextures\CommandButtons\BTNHeroMountainKing.blp,,,Existing art
+Mountain King,Hmkg,Q,AHtb,Storm Bolt,ReplaceableTextures\CommandButtons\BTNStormBolt.blp,ReplaceableTextures\CommandButtons\BTNStormBolt.blp,,Existing art
+Mountain King,Hmkg,W,AHtc,Thunder Clap,ReplaceableTextures\CommandButtons\BTNThunderclap.blp,ReplaceableTextures\CommandButtons\BTNThunderclap.blp,,Existing art
+Mountain King,Hmkg,E,AHbh,Bash,ReplaceableTextures\PassiveButtons\PASBTNBash.blp,ReplaceableTextures\CommandButtons\BTNBash.blp,,Existing art
+Mountain King,Hmkg,R,AHav,Avatar,ReplaceableTextures\CommandButtons\BTNAvatarOn.blp,ReplaceableTextures\CommandButtons\BTNAvatar.blp,,Existing art
+Mountain King,Hmkg,S,A005,Muradin's Hammer,ReplaceableTextures\PassiveButtons\PASBTNStormHammer.blp,ReplaceableTextures\CommandButtons\BTNStormHammer.blp,,Existing art
+Mountain King,Hmkg,D,A017,Lightning Shield,ReplaceableTextures\CommandButtons\BTNPurge.blp,ReplaceableTextures\CommandButtons\BTNPurge.blp,,Existing art
+Rifleman,H008,Avatar,H008,Rifleman,ReplaceableTextures\CommandButtons\BTNRifleman.blp,,,Existing art
+Rifleman,H008,Q,A01J,Rocket Launcher,ReplaceableTextures\CommandButtons\BTNTheBlackArrowOnOff.blp,ReplaceableTextures\CommandButtons\BTNTheBlackArrow.blp,BTNTheBlackArrowOnOff.png,XHERO icon path
+Rifleman,H008,W,A036,Plasma Rifle,ReplaceableTextures\CommandButtons\BTNSlowOn.blp,ReplaceableTextures\CommandButtons\BTNSlow.blp,,Existing art
+Rifleman,H008,E,A03D,Shield,ReplaceableTextures\CommandButtons\PASBTNEngineeringUpgrade.blp,ReplaceableTextures\CommandButtons\BTNEngineeringUpgrade.blp,,Existing art
+Rifleman,H008,R,A038,Laser,ReplaceableTextures\CommandButtons\BTNWispHealOn.blp,ReplaceableTextures\CommandButtons\BTNWispHeal.tga,,Existing art
+Rifleman,H008,S,AEar,Trueshot Aura,ReplaceableTextures\PassiveButtons\PASBTNTrueShot.blp,ReplaceableTextures\CommandButtons\BTNTrueShot.blp,,Existing art
+Rifleman,H008,D,A039,Weapons Upgrade,ReplaceableTextures\PassiveButtons\PASBTNFlakCannons.blp,,PASBTNFlakCannons.png,XHERO icon path

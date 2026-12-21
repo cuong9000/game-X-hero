@@ -9,30 +9,47 @@
 #field-bag button:hover,#field-radar button.on{border-color:#ffe183;background:#305856}
 #field-radar{position:relative;grid-column:1/-1;text-align:center;font:bold 11px/1.5 var(--font-ui);color:#ffe299}
 #field-radar canvas{width:100%;display:block;pointer-events:auto;touch-action:none;cursor:crosshair}
-#cp.touch-hud{--slot:min(48px,6vw,11vh);--bag-edge:max(6px,env(safe-area-inset-bottom))}
+#cp.touch-hud{--slot:min(48px,6vw,11vh);--bag-slot:min(32px,4vw,7.3333vh);--bag-edge:max(6px,env(safe-area-inset-bottom))}
 #cp.touch-hud #cp-target{display:none}
 #cp.touch-hud :is(#cp-party,#cp-right){margin-top:0!important}
+#cp.touch-hud #cp-castle{display:none}
+#cp.touch-hud #cp-right{width:max-content;max-width:48vw;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#cp.touch-hud #cp-right::before{display:none}
+#cp.touch-hud #cp-goal{display:grid;order:0;gap:1px;max-width:min(48vw,190px);padding:3px 6px;border:1px solid #8c754d66;border-radius:4px;background:#07141c99;font-size:10px;line-height:1.15;box-shadow:none}
+#cp.touch-hud #cp-right #cp-kills{order:1;display:flex;align-items:center;gap:5px;max-width:min(48vw,190px);padding:3px 6px;font-size:10px;line-height:1.15;background:#07141cbb;border:1px solid #8c754d88;box-shadow:none;text-shadow:none}
+#cp.touch-hud #cp-player{flex:1 1 auto;min-width:0;max-width:9em;font-size:1em}
+#cp.touch-hud #cp-kills span{flex:none;gap:3px;flex-wrap:nowrap;white-space:nowrap}
+#cp.touch-hud #cp-tabs button{width:clamp(30px,4vw,36px)}
+#cp.touch-hud #cp-fullscreen{border-color:#73bcb4;color:#bafff0}
+#cp-display-tip{display:none;position:absolute;right:max(1.2%,env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 70px);z-index:4;max-width:190px;padding:5px 7px;border:1px solid #73bcb4;border-radius:5px;background:#07141ced;color:#dbfff4;font:600 11px/1.3 var(--font-ui);pointer-events:none}
+#cp-display-tip span{display:none}
+#cp-display-tip.manual-fullscreen,#cp-display-tip.manual-rotation{display:block}
+#cp-display-tip.manual-fullscreen span:last-child{display:inline}
+#cp-display-tip.manual-rotation span:first-child{display:inline}
 #field-switch{display:flex;grid-column:1/-1;background:#09121cf2;border:1px solid #ac8450;border-radius:6px;overflow:hidden;width:max(100%,112px)}
 #field-switch button{flex:1;min-height:30px;font:bold 11px var(--font-ui);color:#d9c8a6}
 #field-switch [aria-pressed=true]{color:#fff3c7;background:linear-gradient(#76512c,#392718);box-shadow:inset 0 -2px #ffd576}
 #cp #field-info{position:relative;grid-column:1/-1;inset:auto;translate:none;width:21em;grid-template-columns:5.4em 1fr;font-size:clamp(10px,1.4vw,14px)}
-#cp.touch-hud #field-bag{bottom:var(--bag-edge);gap:3px}
-#cp.touch-hud #field-bag button{width:var(--slot);height:var(--slot)}
-#cp.touch-hud #cp-buffs{left:50%;transform:translateX(-50%);bottom:calc(var(--bag-edge) + var(--slot) + 15px);max-width:38vw;flex-wrap:wrap;justify-content:center}
+#cp.touch-hud #field-bag{bottom:var(--bag-edge);gap:2px;padding:2.6667px;border-radius:4.6667px}
+#cp.touch-hud #field-bag button{width:var(--bag-slot);height:var(--bag-slot)}
+#cp.touch-hud #field-bag kbd{font-size:.84em}
+#cp.touch-hud #field-bag small{font-size:8px}
+#cp.touch-hud #cp-buffs{left:50%;transform:translateX(-50%);bottom:calc(var(--bag-edge) + var(--bag-slot) + 15px);max-width:38vw;flex-wrap:wrap;justify-content:center}
 @media(orientation:landscape){
  #cp.touch-hud #cp-stick{bottom:6px;left:2%}
- #cp.touch-hud #cp-wallet{right:calc(50% + 3 * var(--slot) + 18px);left:auto;bottom:var(--bag-edge);font-size:10px;padding:4px;max-width:13vw;white-space:normal;text-align:center}
+ #cp.touch-hud #cp-wallet{right:calc(50% + 3 * var(--bag-slot) + 18px);left:auto;bottom:var(--bag-edge);font-size:10px;padding:4px;max-width:13vw;white-space:normal;text-align:center}
 }
 @media(orientation:portrait){
- #cp.touch-hud{--slot:min(48px,14vw)}
+ #cp.touch-hud{--slot:min(48px,14vw);--bag-slot:min(32px,9.3333vw)}
+ #cp.touch-hud #cp-tabs button{width:34px}
  #cp #field-info{width:100%;grid-template-columns:1fr;font-size:clamp(10px,2.7vw,12px)}
  #field-info #cp-hero{width:6em;justify-self:center}
  #field-info .cp-values{grid-template-columns:1fr;font-size:1em}
  #field-info .cp-combat{grid-template-columns:1fr 1fr}
  #field-info .cp-combat i{display:none}
  #cp.touch-hud #cp-buffs{max-width:90vw}
- #cp.touch-hud #cp-controls,#cp.touch-hud #cp-stick{bottom:calc(var(--bag-edge) + var(--slot) + 68px)}
- #cp.touch-hud #cp-wallet{bottom:calc(var(--bag-edge) + var(--slot) + 156px)}
+ #cp.touch-hud #cp-controls,#cp.touch-hud #cp-stick{bottom:calc(var(--bag-edge) + var(--bag-slot) + 68px)}
+ #cp.touch-hud #cp-wallet{bottom:calc(var(--bag-edge) + var(--bag-slot) + 156px)}
 }
 #field-stage{font:700 1.13em/1.25 var(--font-ui);text-wrap:balance;padding-top:2px}
 #field-radar strong{display:block;color:#fff}

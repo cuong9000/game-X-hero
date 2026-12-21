@@ -3,13 +3,16 @@ type WebkitRoot = HTMLElement & {webkitRequestFullscreen?:()=>void|Promise<void>
 
 // Start the fullscreen request directly in the tap handler. A browser may
 // require it to finish before accepting an orientation lock.
-async function enterLandscape(hint:HTMLElement){
+export function fullscreenActive(){
+  return !!(document.fullscreenElement||
+    (document as Document & {webkitFullscreenElement?:Element}).webkitFullscreenElement||
+    matchMedia('(display-mode: fullscreen)').matches);
+}
+
+export async function enterLandscape(hint:HTMLElement){
   const root=document.documentElement as WebkitRoot;
   const fullscreen=root.requestFullscreen??root.webkitRequestFullscreen;
-  const active=()=>document.fullscreenElement||
-    (document as Document & {webkitFullscreenElement?:Element}).webkitFullscreenElement||
-    matchMedia('(display-mode: fullscreen)').matches;
-  if(!active()){
+  if(!fullscreenActive()){
     try{
       if(fullscreen)await fullscreen.call(root);
       else hint.classList.add('manual-fullscreen');
@@ -21,9 +24,9 @@ async function enterLandscape(hint:HTMLElement){
   try{
     if(orientation?.lock){
       await orientation.lock('landscape');
-      if(active()){
+      if(fullscreenActive()){
         const release=()=>{
-          if(active())return;
+          if(fullscreenActive())return;
           document.removeEventListener('fullscreenchange',release);
           document.removeEventListener('webkitfullscreenchange',release);
           orientation.unlock?.();

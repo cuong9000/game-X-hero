@@ -1,4 +1,5 @@
 import type {Kind,Skill} from './hero-skills.js';
+import {heroImages,skillImages} from './war3x-icons.js';
 
 export const spellKeys=['Q','W','E','R','S','D'];
 export const touchUI=typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse), (hover: none)').matches;
@@ -63,6 +64,8 @@ const special:Record<string,string>={
 
 let sequence=0;
 export function skillIcon(skill:Pick<Skill,'code'|'color'|'kind'>){
+  const image=skillImages[skill.code];
+  if(image)return `<svg viewBox="0 0 64 64" aria-hidden="true"><image href="${image}" width="64" height="64"/></svg>`;
   const id='cp-ink-'+(++sequence),color=ink(skill.color);
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs>
     <radialGradient id="${id}" cx=".45" cy=".38" r=".59">
@@ -81,7 +84,10 @@ export function skillSummary(skill:Skill,slot:number,rank?:number){
   const v=skill.ranks[Math.max(0,(rank??0)-1)]!;
   const cost=skill.passive?'Nội tại':v.Cost+' mana · Hồi '+v.Cool+' giây';
   const badge=rank===undefined?'':`<span>${rank}/${skill.levels}</span>`;
+  const trio=skill.code==='A01F'?'<div class="partition-team">'+
+    [['H00C','Storm'],['O008','Earth'],['O007','Fire']].map(([id,name])=>
+      `<span><img src="${heroImages[id!]}" alt="">${name}</span>`).join('')+'</div>':'';
   return `<div class="skill-heading">${skillIcon(skill)}
     <div><strong>${desktopHint(spellKeys[slot]+' · ')}${escapeText(skill.name)}</strong> ${badge}
-    <div>Cấp ${skill.reqLevel} · ${cost}</div></div></div><p>${escapeText(skill.description)}</p>`;
+    <div>Cấp ${skill.reqLevel} · ${cost}</div></div></div><p>${escapeText(skill.description)}</p>${trio}`;
 }

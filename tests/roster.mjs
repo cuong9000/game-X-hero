@@ -14,12 +14,18 @@ try{
   assert.deepEqual(ids,[...source.images,'H008']);
   const {rosterModel,rosterActor}=await server.ssrLoadModule('/src/roster-model.ts');
   const {heroIcon,heroFigure}=await server.ssrLoadModule('/src/hero-icon.ts');
+  const {heroImages,skillImages}=await server.ssrLoadModule('/src/war3x-icons.ts');
+  for(const png of [...Object.values(heroImages),...Object.values(skillImages)]){
+    assert((png.startsWith('/siege/war3x/')||png.startsWith('/siege/installer-127/')||png.startsWith('/siege/xhero-map/'))&&existsSync('public'+png),png);
+  }
   const portraits=new Set();
   const silhouettes=new Set();
   for(const id of ids){
     const portrait=heroIcon(id),figure=heroFigure(id);
-    const path=portrait.match(/url\('(\/siege\/heroes\/[a-z0-9_]+\.(?:jpg|webp))'\)/)?.[1];
-    assert(path&&existsSync('public'+path)&&figure.includes(path),id);
+    const figurePath=figure.match(/url\('(\/siege\/heroes\/[a-z0-9_]+\.(?:jpg|webp))'\)/)?.[1];
+    assert(figurePath&&existsSync('public'+figurePath),id);
+    const path=heroImages[id]??figurePath;
+    assert(portrait.includes(path),id);
     assert(!/NaN|Infinity|undefined/.test(portrait+figure),id);
     portraits.add(path);
     const model=rosterModel(id);

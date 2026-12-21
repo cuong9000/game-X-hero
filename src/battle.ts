@@ -53,7 +53,7 @@ function make(code:string,x:number,z:number,zone:string,ally=false){
   const hp=row.HP+(str?25*str:0);
   return {...pose(x,z),code,zone,row,level,hp,max:hp,armor:(row.def??0)+(str?5+.1*(bosses[code]?str:row.AGI??0):0),
     bonus:bosses[code]?str!:str?(row.Primary==='INT'?row.INT!:row.Primary==='AGI'?row.AGI!:str):0,cd:0,structure:buildings.includes(code),
-    wave:0,slot:0,ally,summon:false,ethereal:0,marked:0,stun:0,morph:0,silence:0,chill:0,rooted:0,weakened:0,reduction:0,armorLoss:0,
+    wave:0,slot:0,ally,summon:false,ethereal:0,marked:0,stun:0,morph:0,hexed:false,silence:0,chill:0,rooted:0,weakened:0,reduction:0,armorLoss:0,
     lifetime:undefined as Campaign['summons'][number]|undefined,
     pet:undefined as SummonMagic|undefined,innerFire:0,faerieFire:0,tornadoSlow:0,
     mana:row.manaN??10*(row.INT??0),owner:undefined as Id|undefined,yaw:Math.PI,charges:0,
@@ -561,6 +561,7 @@ export class Battle {
         (cast.recipients??=[]).push({x:u.x,z:u.z});
       }break;
       case 'A023':case 'A03F':
+        target!.hexed=code==='A03F';
         target!.morph=duration;target!.stun=Math.max(target!.stun,duration);break;
       case 'A00K':case 'A019':deal(target!,c);break;
       case 'A03T':deal(target!,a/2);break;

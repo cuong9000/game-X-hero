@@ -1,0 +1,107 @@
+Hero,Hero ID,Slot,Code,Name,XHERO Art,XHERO ResearchArt
+Paladin,Hpal,Avatar,Hpal,Paladin,ReplaceableTextures\CommandButtons\BTNHeroPaladin.blp,
+Paladin,Hpal,R,A00Y,Pure Light,ReplaceableTextures\CommandButtons\BTNUsedSoulGem.blp,ReplaceableTextures\CommandButtons\BTNUsedSoulGem.blp
+Paladin,Hpal,S,AHad,Devotion Aura,ReplaceableTextures\PassiveButtons\PASBTNDevotion.blp,ReplaceableTextures\CommandButtons\BTNDevotion.blp
+Paladin,Hpal,D,A010,Light Frenzy,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp
+Blademaster,Obla,Avatar,Obla,Blademaster,ReplaceableTextures\CommandButtons\BTNHeroBlademaster.blp,
+Blademaster,Obla,Q,AOwk,Wind Walk,ReplaceableTextures\CommandButtons\BTNWindWalkOn.blp,ReplaceableTextures\CommandButtons\BTNWindWalkOn.blp
+Blademaster,Obla,W,AOcr,Critical Strike,ReplaceableTextures\PassiveButtons\PASBTNCriticalStrike.blp,ReplaceableTextures\CommandButtons\BTNCriticalStrike.blp
+Blademaster,Obla,E,AOmi,Mirror Image,ReplaceableTextures\CommandButtons\BTNMirrorImage.blp,ReplaceableTextures\CommandButtons\BTNMirrorImage.blp
+Blademaster,Obla,R,AOww,Bladestorm,ReplaceableTextures\CommandButtons\BTNWhirlwind.blp,ReplaceableTextures\CommandButtons\BTNWhirlwind.blp
+Blademaster,Obla,S,A045,War Drums Aura,ReplaceableTextures\PassiveButtons\PASBTNDrum.blp,ReplaceableTextures\CommandButtons\BTNDrum.blp
+Shadow Hunter,Oshd,Q,A01U,Bomb Trap,ReplaceableTextures\CommandButtons\BTNSentryWard.blp,ReplaceableTextures\CommandButtons\BTNSentryWard.blp
+Shadow Hunter,Oshd,R,A01X,Laser Trap,ReplaceableTextures\CommandButtons\BTNStasisTrap.blp,ReplaceableTextures\CommandButtons\BTNStasisTrap.blp
+Shadow Hunter,Oshd,S,A01I,Voodoo Eyes,ReplaceableTextures\PassiveButtons\PASBTNMagicalSentry.blp,ReplaceableTextures\CommandButtons\BTNMagicalSentry.blp
+Tauren Chieftain,Otch,Avatar,Otch,Tauren Chieftain,ReplaceableTextures\CommandButtons\BTNHeroTaurenChieftain.blp,
+Tauren Chieftain,Otch,Q,AOsh,Shockwave,ReplaceableTextures\CommandButtons\BTNShockWave.blp,ReplaceableTextures\CommandButtons\BTNShockWave.blp
+Tauren Chieftain,Otch,W,AOws,War Stomp,ReplaceableTextures\CommandButtons\BTNWarStomp.blp,ReplaceableTextures\CommandButtons\BTNWarStomp.blp
+Tauren Chieftain,Otch,E,A00W,Pulverize,ReplaceableTextures\PassiveButtons\PASBTNSmash.blp,ReplaceableTextures\CommandButtons\BTNSmash.blp
+Tauren Chieftain,Otch,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp
+Tauren Chieftain,Otch,D,A03Q,Battle Roar,ReplaceableTextures\CommandButtons\BTNBattleRoar.blp,
+Priestess of the Moon,Emoo,Avatar,Emoo,Priestess of the Moon,ReplaceableTextures\CommandButtons\BTNPriestessOfTheMoon.blp,
+Priestess of the Moon,Emoo,Q,AOcl,Chain Lightning,ReplaceableTextures\CommandButtons\BTNChainLightning.blp,ReplaceableTextures\CommandButtons\BTNChainLightning.blp
+Priestess of the Moon,Emoo,S,AEar,Trueshot Aura,ReplaceableTextures\PassiveButtons\PASBTNTrueShot.blp,ReplaceableTextures\CommandButtons\BTNTrueShot.blp
+Knight,Harf,Avatar,Harf,Knight,ReplaceableTextures\CommandButtons\BTNArthas.blp,
+Knight,Harf,Q,A01S,Holy Light,ReplaceableTextures\CommandButtons\BTNHolyBolt.blp,ReplaceableTextures\CommandButtons\BTNHolyBolt.blp
+Knight,Harf,W,A02J,Divine Shield,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp,ReplaceableTextures\CommandButtons\BTNDivineIntervention.blp
+Knight,Harf,E,A011,Frostmourne,ReplaceableTextures\PassiveButtons\PASBTNBash.blp,ReplaceableTextures\CommandButtons\BTNBash.blp
+Knight,Harf,R,A012,Light Roar,ReplaceableTextures\CommandButtons\BTNBarkskin.blp,ReplaceableTextures\CommandButtons\BTNBarkskin.blp
+Knight,Harf,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp
+Beastmaster,Nbst,W,ACs7,Feral Spirit,ReplaceableTextures\CommandButtons\BTNTimberWolf.blp,ReplaceableTextures\CommandButtons\BTNTimberWolf.blp
+Beastmaster,Nbst,S,AEah,Thorns Aura,ReplaceableTextures\PassiveButtons\PASBTNThorns.blp,ReplaceableTextures\CommandButtons\BTNThorns.blp
+Beastmaster,Nbst,D,A02W,Terror Wolf,ReplaceableTextures\CommandButtons\BTNDireWolf.blp,ReplaceableTextures\CommandButtons\BTNDireWolf.blp
+Dreadlord,Udre,Avatar,Udre,Dreadlord,ReplaceableTextures\CommandButtons\BTNHeroDreadLord.blp,
+Dreadlord,Udre,Q,AUcs,Carrion Swarm,ReplaceableTextures\CommandButtons\BTNCarrionSwarm.blp,ReplaceableTextures\CommandButtons\BTNCarrionSwarm.blp
+Dreadlord,Udre,W,A01P,Chaos,ReplaceableTextures\CommandButtons\BTNDarkSummoning.blp,ReplaceableTextures\CommandButtons\BTNDarkSummoning.blp
+Dreadlord,Udre,R,AUin,Inferno,ReplaceableTextures\CommandButtons\BTNInfernal.blp,ReplaceableTextures\CommandButtons\BTNInfernal.blp
+Dreadlord,Udre,D,A00X,Rain of Chaos,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp
+Lich,Ulic,Q,AUfn,Frost Nova,ReplaceableTextures\CommandButtons\BTNGlacier.blp,ReplaceableTextures\CommandButtons\BTNGlacier.blp
+Lich,Ulic,E,ANfa,Frost Arrows,ReplaceableTextures\CommandButtons\BTNColdArrowsOn.blp,ReplaceableTextures\CommandButtons\BTNColdArrows.blp
+Lich,Ulic,D,A006,Frost Chaos,ReplaceableTextures\CommandButtons\BTNDarkRitual.blp,ReplaceableTextures\CommandButtons\BTNDarkRitual.blp
+Pit Lord,Nplh,Avatar,Nplh,Pit Lord,ReplaceableTextures\CommandButtons\BTNPitLord.blp,
+Pit Lord,Nplh,Q,ANrf,Rain of Fire,ReplaceableTextures\CommandButtons\BTNFire.blp,ReplaceableTextures\CommandButtons\BTNFire.blp
+Pit Lord,Nplh,S,AUau,Unholy Aura,ReplaceableTextures\PassiveButtons\PASBTNUnholyAura.blp,ReplaceableTextures\CommandButtons\BTNUnholyAura.blp
+Pit Lord,Nplh,D,A019,Finger of Death,ReplaceableTextures\CommandButtons\BTNCorpseExplode.blp,ReplaceableTextures\CommandButtons\BTNCorpseExplode.blp
+Ghost,N00W,Avatar,N00W,Ghost,ReplaceableTextures\CommandButtons\BTNShade.blp,
+Ghost,N00W,Q,A03T,Death Coil,ReplaceableTextures\CommandButtons\BTNDeathCoil.blp,ReplaceableTextures\CommandButtons\BTNDeathCoil.blp
+Ghost,N00W,W,A04G,Permanent Immolation,ReplaceableTextures\PassiveButtons\PASBTNImmolation.blp,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp
+Ghost,N00W,E,AOcr,Critical Strike,ReplaceableTextures\PassiveButtons\PASBTNCriticalStrike.blp,ReplaceableTextures\CommandButtons\BTNCriticalStrike.blp
+Ghost,N00W,R,A03P,Hail of Death,ReplaceableTextures\CommandButtons\BTNAnimateDead.blp,ReplaceableTextures\CommandButtons\BTNAnimateDead.blp
+Ghost,N00W,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp
+Ghost,N00W,D,A00X,Rain of Chaos,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp,ReplaceableTextures\CommandButtons\BTNHeartOfSearinox.blp
+Pandaren Brewmaster,Npbm,R,AOeq,Earthquake,ReplaceableTextures\CommandButtons\BTNEarthquake.blp,ReplaceableTextures\CommandButtons\BTNEarthquake.blp
+Pandaren Brewmaster,Npbm,S,A03J,Permanent Immolation,ReplaceableTextures\PassiveButtons\PASBTNImmolation.blp,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp
+Warlock,Nklj,Q,ACs8,Spirit Beast,ReplaceableTextures\CommandButtons\BTNZergling.blp,ReplaceableTextures\CommandButtons\BTNZergling.blp
+Warlock,Nklj,E,A03L,Warlock Archimonde,ReplaceableTextures\CommandButtons\BTNArchimonde.blp,ReplaceableTextures\CommandButtons\BTNArchimonde.blp
+Warlock,Nklj,R,A03G,Gargoyle Swarm,ReplaceableTextures\CommandButtons\BTNGargoyle.blp,ReplaceableTextures\CommandButtons\BTNGargoyle.blp
+Warlock,Nklj,D,A03O,Infernal Fall,ReplaceableTextures\CommandButtons\BTNAntiMagicShell.blp,ReplaceableTextures\CommandButtons\BTNAntiMagicShell.blp
+Archmage,Hamg,Avatar,Hamg,Archmage,ReplaceableTextures\CommandButtons\BTNHeroArchMage.blp,
+Archmage,Hamg,Q,AHbz,Blizzard,ReplaceableTextures\CommandButtons\BTNBlizzard.blp,ReplaceableTextures\CommandButtons\BTNBlizzard.blp
+Archmage,Hamg,W,AHwe,Summon Water Elemental,ReplaceableTextures\CommandButtons\BTNSummonWaterElemental.blp,ReplaceableTextures\CommandButtons\BTNSummonWaterElemental.blp
+Archmage,Hamg,R,AEsf,Starfall,ReplaceableTextures\CommandButtons\BTNWispSplode.blp,ReplaceableTextures\CommandButtons\BTNWispSplode.blp
+Archmage,Hamg,S,A00P,Debilitation Aura,ReplaceableTextures\PassiveButtons\PASBTNFreezingBreath.blp,ReplaceableTextures\CommandButtons\BTNFreezingBreath.blp
+Marine,H002,Avatar,H002,Marine,ReplaceableTextures\CommandButtons\BTNMarine.tga,
+Marine,H002,Q,A00V,Hurl Bomb,ReplaceableTextures\CommandButtons\BTNHumanMissileUpThree.blp,ReplaceableTextures\CommandButtons\BTNHumanMissileUpThree.blp
+Marine,H002,R,A00T,Clone,ReplaceableTextures\CommandButtons\BTNWand.blp,ReplaceableTextures\CommandButtons\BTNWand.blp
+Druid of the Claw,O00B,Avatar,O00B,Druid of the Claw,ReplaceableTextures\CommandButtons\BTNDruidOfTheClaw.blp,
+Druid of the Claw,O00B,Q,AEer,Entangling Roots,ReplaceableTextures\CommandButtons\BTNEntanglingRoots.blp,ReplaceableTextures\CommandButtons\BTNEntanglingRoots.blp
+Druid of the Claw,O00B,R,A02M,Bear Form,ReplaceableTextures\CommandButtons\BTNBearForm.blp,ReplaceableTextures\CommandButtons\BTNBearForm.blp
+Druid of the Claw,O00B,D,A04Y,Owl Scout,ReplaceableTextures\CommandButtons\BTNScout.blp,ReplaceableTextures\CommandButtons\BTNScout.blp
+Blood Mage,Hblm,W,A00I,Firebolt,ReplaceableTextures\CommandButtons\BTNFireBolt.blp,ReplaceableTextures\CommandButtons\BTNFireBolt.blp
+Blood Mage,Hblm,D,A00S,Rain of Fire,ReplaceableTextures\CommandButtons\BTNFarSight.blp,ReplaceableTextures\CommandButtons\BTNFarSight.blp
+Ranger,Hvwd,Avatar,Hvwd,Ranger,ReplaceableTextures\CommandButtons\BTNSylvanusWindrunner.blp,
+Ranger,Hvwd,Q,A02N,Inner Fire,ReplaceableTextures\CommandButtons\BTNInnerFireOn.blp,ReplaceableTextures\CommandButtons\BTNInnerFire.blp
+Ranger,Hvwd,W,AHfa,Searing Arrows,ReplaceableTextures\CommandButtons\BTNSearingArrowsOn.blp,ReplaceableTextures\CommandButtons\BTNSearingArrows.blp
+Ranger,Hvwd,R,A015,Exploding Arrows,ReplaceableTextures\CommandButtons\BTNDryadDispelMagicOn.blp,ReplaceableTextures\CommandButtons\BTNDryadDispelMagic.blp
+Ranger,Hvwd,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp
+Warden,Ewar,D,A023,Morph,ReplaceableTextures\CommandButtons\BTNAmbush.blp,ReplaceableTextures\CommandButtons\BTNAmbush.blp
+Demon Hunter,Edem,Avatar,Edem,Demon Hunter,ReplaceableTextures\CommandButtons\BTNHeroDemonHunter.blp,
+Demon Hunter,Edem,Q,AUav,Vampiric Aura,ReplaceableTextures\PassiveButtons\PASBTNVampiricAura.blp,ReplaceableTextures\CommandButtons\BTNVampiricAura.blp
+Demon Hunter,Edem,W,AEim,Immolation,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp,ReplaceableTextures\CommandButtons\BTNImmolationOn.blp
+Demon Hunter,Edem,E,A00K,Negative Energy,ReplaceableTextures\CommandButtons\BTNManaBurn.blp,ReplaceableTextures\CommandButtons\BTNManaBurn.blp
+Demon Hunter,Edem,R,AEev,Evasion,ReplaceableTextures\PassiveButtons\PASBTNEvasion.blp,ReplaceableTextures\CommandButtons\BTNEvasion.blp
+Demon Hunter,Edem,S,AEme,Metamorphosis,ReplaceableTextures\CommandButtons\BTNMetamorphosis.blp,ReplaceableTextures\CommandButtons\BTNMetamorphosis.blp
+Huntress,H000,Avatar,H000,Huntress,ReplaceableTextures\CommandButtons\BTNHuntress.blp,
+Huntress,H000,Q,A02B,Owl Lightning,ReplaceableTextures\CommandButtons\BTNSentinel.blp,ReplaceableTextures\CommandButtons\BTNSentinel.blp
+Huntress,H000,R,A02G,Moon Explosion,ReplaceableTextures\CommandButtons\BTNTranquility.blp,ReplaceableTextures\CommandButtons\BTNTranquility.blp
+Huntress,H000,S,A004,Command Aura,ReplaceableTextures\PassiveButtons\PASBTNGnollCommandAura.blp,ReplaceableTextures\CommandButtons\BTNGnollCommandAura.tga
+Huntress,H000,D,A007,Neutralisation,ReplaceableTextures\CommandButtons\BTNFaerieFire.blp,ReplaceableTextures\CommandButtons\BTNFaerieFire.blp
+Dryad,H007,Avatar,H007,Dryad,ReplaceableTextures\CommandButtons\BTNDryad.blp,
+Dryad,H007,Q,A028,Evasion,ReplaceableTextures\PassiveButtons\PASBTNEvasion.blp,ReplaceableTextures\CommandButtons\BTNEvasion.blp
+Dryad,H007,W,A02A,Multiple Arrows,ReplaceableTextures\PassiveButtons\PASBTNEnvenomedSpear.blp,ReplaceableTextures\CommandButtons\BTNEnvenomedSpear.blp
+Dryad,H007,R,A029,Trueshot Aura,ReplaceableTextures\PassiveButtons\PASBTNTrueShot.blp,ReplaceableTextures\CommandButtons\BTNTrueShot.blp
+Dryad,H007,S,AOae,Endurance Aura,ReplaceableTextures\PassiveButtons\PASBTNCommand.blp,ReplaceableTextures\CommandButtons\BTNCommand.blp
+Dryad,H007,D,A027,Spell Immunity,ReplaceableTextures\PassiveButtons\PASBTNMagicImmunity.blp,
+Archmage,Hjai,Avatar,Hjai,Archmage,ReplaceableTextures\CommandButtons\BTNJaina.blp,
+Sorceress,H009,Avatar,H009,Sorceress,ReplaceableTextures\CommandButtons\BTNSorceress.blp,
+Mountain King,Hmkg,Avatar,Hmkg,Mountain King,ReplaceableTextures\CommandButtons\BTNHeroMountainKing.blp,
+Mountain King,Hmkg,Q,AHtb,Storm Bolt,ReplaceableTextures\CommandButtons\BTNStormBolt.blp,ReplaceableTextures\CommandButtons\BTNStormBolt.blp
+Mountain King,Hmkg,W,AHtc,Thunder Clap,ReplaceableTextures\CommandButtons\BTNThunderclap.blp,ReplaceableTextures\CommandButtons\BTNThunderclap.blp
+Mountain King,Hmkg,E,AHbh,Bash,ReplaceableTextures\PassiveButtons\PASBTNBash.blp,ReplaceableTextures\CommandButtons\BTNBash.blp
+Mountain King,Hmkg,R,AHav,Avatar,ReplaceableTextures\CommandButtons\BTNAvatarOn.blp,ReplaceableTextures\CommandButtons\BTNAvatar.blp
+Mountain King,Hmkg,S,A005,Muradin's Hammer,ReplaceableTextures\PassiveButtons\PASBTNStormHammer.blp,ReplaceableTextures\CommandButtons\BTNStormHammer.blp
+Mountain King,Hmkg,D,A017,Lightning Shield,ReplaceableTextures\CommandButtons\BTNPurge.blp,ReplaceableTextures\CommandButtons\BTNPurge.blp
+Rifleman,H008,Avatar,H008,Rifleman,ReplaceableTextures\CommandButtons\BTNRifleman.blp,
+Rifleman,H008,W,A036,Plasma Rifle,ReplaceableTextures\CommandButtons\BTNSlowOn.blp,ReplaceableTextures\CommandButtons\BTNSlow.blp
+Rifleman,H008,R,A038,Laser,ReplaceableTextures\CommandButtons\BTNWispHealOn.blp,ReplaceableTextures\CommandButtons\BTNWispHeal.tga
+Rifleman,H008,S,AEar,Trueshot Aura,ReplaceableTextures\PassiveButtons\PASBTNTrueShot.blp,ReplaceableTextures\CommandButtons\BTNTrueShot.blp

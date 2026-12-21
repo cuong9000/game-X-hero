@@ -149,6 +149,18 @@ try {
     g.advance(.1);assert.equal(g.stage,'open');
   });
 
+  test('map can close lanes 2–4 after lanes 5–8 while lane 1 stays open',()=>{
+    const g=new Campaign();
+    repeat(7,()=>g.way(true));
+    assert(g.lanes.every(l=>l.active));
+    repeat(7,()=>g.way(false));
+    assert.deepEqual(g.lanes.map(l=>l.active),[true,false,false,false,false,false,false,false]);
+    g.way(false);
+    assert(g.lanes[0].active);
+    g.way(true);
+    assert(g.lanes[1].active);
+  });
+
   test('600 + 1.5 s to Level 2, then 500 unpaused seconds, Level 4 waits for Special 1',()=>{
     const g=new Campaign();
     g.advance(601.4);assert.equal(g.creepLevel,1);

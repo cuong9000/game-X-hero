@@ -5,6 +5,9 @@ import {summonSpells} from './summon-source.js';
 
 type Unit=Battle['units'][number];
 const percent=(n:number)=>Math.round(Math.abs(n)*100)+'%';
+const effectIcons:Partial<Record<string,string>>={
+  ethereal:'AHbn',silence:'ANsi',frostAura:'A02O',hex:'AOhx',burn:'Apxf',tornado:'ANto'
+};
 
 // Keep each icon in place while its timer changes, including under the pointer.
 export function targetEffects(b:Battle,tray:HTMLElement,tip:HTMLElement){
@@ -37,7 +40,7 @@ export function targetEffects(b:Battle,tray:HTMLElement,tip:HTMLElement){
       icon.type='button';
       icon.className='cp-buff'+(positive?'':' harmful');
       icon.dataset.effect=key;
-      icon.innerHTML=skillIcon({code:key,kind,color});
+      icon.innerHTML=skillIcon({code:effectIcons[key]??key,kind,color});
       icon.onpointerenter=e=>{if(e.pointerType==='mouse')reveal(icon);};
       icon.onpointerleave=e=>{if(e.pointerType==='mouse')hide(icon);};
       icon.onfocus=()=>reveal(icon);
@@ -64,7 +67,7 @@ export function targetEffects(b:Battle,tray:HTMLElement,tip:HTMLElement){
     if(u.charges)show('ankh',Infinity,'heal',0xffbe4c,'Ankh','Hồi đầy máu khi bị hạ. Còn '+u.charges+' lượt hồi sinh.',true);
     if(u.innerFire)show('innerFire',u.innerFire,'power',0xffb04a,'Inner Fire',
       'Tăng '+percent(summonSpells.ACif.DataA)+' sát thương và '+summonSpells.ACif.DataB+' giáp.',true);
-    show('morph',u.morph,'summon',0xb88aff,'Biến hình','Không thể di chuyển hay tấn công.');
+    show(u.hexed?'hex':'morph',u.morph,'summon',0xb88aff,u.hexed?'Hex':'Biến hình','Không thể di chuyển hay tấn công.');
     if(u.stun>u.morph)show('stun',u.stun,'stun',0xffbf30,'Choáng','Không thể di chuyển, tấn công hay dùng kỹ năng.');
     show('chill',u.chill,'frost',0x56dfff,'Lạnh cóng','Giảm 45% tốc độ di chuyển và tấn công.');
     show('rooted',u.rooted,'chain',0x6fe16a,'Trói chân','Không thể di chuyển.');

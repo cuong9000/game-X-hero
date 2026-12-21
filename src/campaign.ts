@@ -189,7 +189,7 @@ export class Campaign implements GearHost {
   way(open:boolean){
     if(this.stage!=='lane'||this.locked||this.side)return;
     const ordered=open?this.lanes:[...this.lanes].reverse();
-    const lane=ordered.find(l=>open?!l.active&&l.alive:l.active&&this.lanes.indexOf(l)>=4);
+    const lane=ordered.find(l=>open?!l.active&&l.alive:l.active&&this.lanes.indexOf(l)>=1);
     if(!lane)return;
     // CloseWay (11123–11205) never rebuilds a removed obstacle.
     lane.active=open;lane.gates=true;
