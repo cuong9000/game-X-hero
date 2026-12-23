@@ -23,6 +23,7 @@
   border:1px solid #cda466;border-radius:10px;box-shadow:var(--bevel),0 16px 70px #000a;overflow:auto;touch-action:pan-y}
 #draft-difficulty::backdrop,#mobile-display::backdrop{background:#010610ab;backdrop-filter:blur(4px)}
 #mobile-display{
+  --light:#ffedbc;--bevel:inset 0 0 0 2px #0a1017,inset 0 0 0 3px #ffe4a626,0 3px 8px #0007;
   width:min(90vw,410px);max-height:92dvh;margin:auto;padding:clamp(20px,4vh,32px) clamp(18px,5vw,34px);
   border:1px solid #d3ad68;border-radius:13px;text-align:center;color:var(--light);
   background:radial-gradient(ellipse at 50% 20%,#224a54,#0b1e2b 53%,#050e18);
@@ -40,7 +41,8 @@
   background:linear-gradient(#30877b,#12645f 48%,#0c4b4b 50%,#146664)}
 #display-continue span{position:absolute;right:16px;top:50%;transform:translateY(-55%);font:26px var(--font-ui)}
 #display-continue:active{filter:brightness(1.25)}
-#display-tip{color:#a5e3dc;font:500 12px/1.35 var(--font-ui)}
+#display-tip{position:fixed;z-index:310;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,410px);text-align:center;pointer-events:none;color:#a5e3dc;font:500 13px/1.4 var(--font-ui)}
+#display-tip span{background:#071821f5;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 6px}
 #display-tip span{display:none}
 #display-tip.manual-fullscreen span:last-child{display:inline}
 @media(orientation:portrait){

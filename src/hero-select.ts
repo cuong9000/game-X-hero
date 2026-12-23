@@ -1,8 +1,7 @@
 import type {WebGLRenderer} from 'three';
 import {Champion,names,type Id,type Pair} from './dual.js';
 import {abilities,heroRows,properNames,roster} from './hero-skills.js';
-import {desktopHint,escapeText,skillSummary,touchUI} from './campaign-skill-icon.js';
-import {showMobileDisplay} from './mobile-display.js';
+import {desktopHint,escapeText,skillSummary} from './campaign-skill-icon.js';
 import {heroFigure,heroIcon} from './hero-icon.js';
 import {heroCourt} from './hero-court.js';
 import {difficulties,difficultyRules,type Difficulty,type Preset} from './difficulty.js';
@@ -194,8 +193,7 @@ export function selectPair(renderer:WebGLRenderer):Promise<{pair:Pair,difficulty
   frame(0);
   renderer.setAnimationLoop(frame);
   document.getElementById('loading')!.hidden=true;
-  if(touchUI)showMobileDisplay(screen,modes);
-  else modes.showModal();
+  modes.showModal();
   function cleanup(){
     window.removeEventListener('keydown',shortcut);
     window.removeEventListener('resize',resize);window.removeEventListener('pagehide',leave);

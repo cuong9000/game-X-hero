@@ -118,8 +118,10 @@ export class Battle {
   destination:Point|undefined;
   private priority:Unit|undefined;
   private mobile(u:Unit){return u.hp>0&&this.point(u)&&speed(u)>0&&u.code!=='ohwd';}
-  get squad(){return [...this.summoned.values()].filter(u=>this.mobile(u));}
+  remoteSquad?:Unit[];
+  get squad(){return this.remoteSquad?? [...this.summoned.values()].filter(u=>this.mobile(u));}
   command(mode:'auto'|'follow'|'hold'|Point){
+    if(this.game.online){this.game.online.act('command',typeof mode==='string'?mode:{x:mode.x,z:mode.z});return}
     if(this.game.locked||!this.squad.length)return;
     this.priority=undefined;this.destination=undefined;
     if(typeof mode==='string')this.order=mode;
@@ -218,6 +220,7 @@ export class Battle {
     return this.selected;
   }
   selectTarget(u?:Unit){
+    if(this.game.online){this.game.online.act('target',(u as {id?:number})?.id);return}
     this.selected=u&&this.enemy(u)&&this.units.includes(u)?u:undefined;
     if(this.selected&&within(this.gap(this.selected),this.weapon.attack))this.strike(this.selected);
   }
@@ -255,7 +258,13 @@ export class Battle {
     }
     this.units.push(u);return u;
   }
+  team?:Battle[];
   private populate(){
+    if(!this.team||this.team[0]===this)this.populateWorld();
+    else {this.oldStage=this.game.stage;this.previousSide=this.game.side;}
+    this.populateSummons();
+  }
+  private populateWorld(){
     const g=this.game;
     if(this.oldStage!==g.stage){
       this.oldStage=g.stage;
@@ -320,6 +329,9 @@ export class Battle {
         }
       }
     }
+  }
+  private populateSummons(){
+    const g=this.game;
     for(const [s,u] of this.summoned){
       const index=g.summons.indexOf(s);
       if(index>=0&&u.hp>0&&(!s.parent||g.summons.includes(s.parent)))continue;
@@ -686,7 +698,7 @@ export class Battle {
       if(u===this.castle||u.code==='guardTower'||u.code==='Hmbr'){
         if(target.invincible||target.animated)return;
         this.applyHit(target,damage(base,attacks[u.row.atkType1!]!,defenses[target.row.defType]!,target.armor+target.auraArmor),false,u);
-        if(!target.hp&&target.level)this.game.gainXp(target.level,!!target.row.STR);
+        if(!this.team&&!target.hp&&target.level)this.game.gainXp(target.level,!!target.row.STR);
       }else this.hit(target,base,attacks[u.row.atkType1!]!,u,u.owner?{caster:u.owner}:undefined);
     }
   }
@@ -1009,7 +1021,8 @@ export class Battle {
       hero.revealed=Math.max(0,hero.revealed-dt);
       hero.spent=Math.max(0,hero.spent-dt*p.manaRegen);
       hero.shield=Math.max(0,hero.shield-dt);hero.frenzy=Math.max(0,hero.frenzy-dt);
-      for(const [k,v] of hero.cooldowns)hero.cooldowns.set(k,Math.max(0,v-dt));
+      hero.tickCooldowns(dt);
+      g.dual.reserve.tickCooldowns(dt);
       const velocity=p.speed/unitsPerMetre*dt/Math.max(1,Math.hypot(dx,dz));
       const cos=Math.cos(h.yaw),sin=Math.sin(h.yaw);
       let vx=(dx*cos+dz*sin)*velocity,vz=(dz*cos-dx*sin)*velocity;
@@ -1039,11 +1052,16 @@ export class Battle {
       if(held&&(!selected||within(this.gap(selected),this.weapon.attack)))this.strike(selected);
       this.magic();
     }
+    if(this.team)this.petSkills.tick(dt);
+    else this.worldStep();
+  }
+  worldStep(){
+    const g=this.game;
     if(this.rescue>0){
       this.rescue-=dt;
       if(this.rescue<=0)this.units=this.units.filter(u=>u.code!=='Hmbr'||!u.ally);
     }
-    this.petSkills.tick(dt);
+    if(!this.team)this.petSkills.tick(dt);
     if(g.rules.extreme&&this.tick%10===0)this.darkAuras();
     for(const u of this.units){
       if(!u.hp||g.ended)continue;
@@ -1069,7 +1087,18 @@ export class Battle {
       if(u.auraRegen)u.hp=Math.min(u.max,u.hp+u.auraRegen*dt);
       u.cd=Math.max(0,u.cd-dt*this.tempo(u)*(1+u.auraRate));
       u.ethereal=Math.max(0,u.ethereal-dt);u.marked=Math.max(0,u.marked-dt);
-      if(u.ally)this.allyTurn(u);else this.enemyTurn(u);
+      if(u.ally){
+        const owner=this.team?.find(b=>u.lifetime&&b.summoned.has(u.lifetime));
+        (owner??this).allyTurn(u);
+      }else{
+        let target:Battle=this,best=Infinity;
+        if(this.team)for(const b of this.team){
+          if(!b.hero.alive||b.hero.veiled||!b.point(u))continue;
+          const gap=b.gap(u);
+          if(gap<best){best=gap;target=b;}
+        }
+        target.enemyTurn(u);
+      }
     }
     this.units=this.units.filter(u=>u.hp>0);
     if(this.bossPending&&--this.bossPending===0){

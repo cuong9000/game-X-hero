@@ -459,8 +459,10 @@ export class Campaign implements GearHost {
       this.elapsed--;this.tick();
     }
   }
+  online?:import('./gear.js').OnlineActions;
+  teamClock=false;
   private tick(){
-    this.time++;this.phaseTime++;
+    if(!this.teamClock){this.time++;this.phaseTime++;}
     this.gear.tick(.1);
     if(this.dual.tick()){this.positionVersion++;this.record('Đã hồi sinh tại thành');}
     if(this.town&&--this.town===0)this.positionVersion++;
@@ -468,6 +470,7 @@ export class Campaign implements GearHost {
     if(this.invulnerable)this.invulnerable--;
     if(this.antiMagic)this.antiMagic--;
     for(let i=this.summons.length-1;i>=0;i--)if(--this.summons[i]!.left<=0)this.summons.splice(i,1);
+    if(this.teamClock)return;
     const wasPaused=this.pausedField;
     this.specialTick();
     if(this.field){if(!wasPaused||this.pausedField)this.timeline();}

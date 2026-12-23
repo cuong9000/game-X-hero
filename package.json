@@ -4,8 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node server/build.mjs",
+    "prepreview": "node server/build.mjs",
+    "start": "node server/start.mjs",
+    "package:cpanel": "node server/cpanel.mjs",
+    "prebuild": "node server/build.mjs",
     "dev": "vite --host 127.0.0.1 --port 4194",
-    "test": "node tests/gear.mjs && node tests/hero-power.mjs && node tests/campaign.mjs && node tests/battle.mjs && node tests/roster.mjs && node tests/summon-skills.mjs && node tests/hero-fx.mjs",
+    "pretest": "node server/build.mjs",
+    "test": "node tests/gear.mjs && node tests/hero-power.mjs && node tests/campaign.mjs && node tests/battle.mjs && node tests/roster.mjs && node tests/summon-skills.mjs && node tests/hero-fx.mjs && node tests/online.mjs",
     "bake:fx": "node scripts/bake-campaign-fx.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
@@ -13,11 +19,14 @@
   },
   "dependencies": {
     "@fontsource-variable/roboto": "5.3.1",
+    "google-auth-library": "^11.4.1",
     "pixelfx": "github:patch-gg/pixelfx",
-    "three": "0.177.0"
+    "three": "0.177.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/three": "0.177.0",
+    "esbuild": "^0.25.12",
     "typescript": "5.8.3",
     "vite": "6.3.5"
   }

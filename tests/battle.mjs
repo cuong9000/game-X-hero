@@ -4,6 +4,33 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},optimize
 const step=(b,s,attack=false,z=0)=>{for(let i=0;i<Math.round(30*s);i++)b.step(0,z,attack);};
 try{
   const {Battle}=await server.ssrLoadModule('/src/battle.ts');
+  {
+    const b=new Battle(['Hamg','Otch']);
+    const mage=b.hero,tauren=b.game.dual.reserve;
+    assert(mage.learn(0));
+    b.cast(0);
+    const duration=mage.cooldowns.get('AHbz');
+    assert(duration>4);
+    assert(b.game.swap());
+    assert(tauren.learn(0));
+    b.cast(0);
+    const shockwave=tauren.cooldowns.get('AOsh');
+    step(b,3);
+    assert(Math.abs(mage.cooldowns.get('AHbz')-(duration-3))<1e-8);
+    assert(Math.abs(tauren.cooldowns.get('AOsh')-(shockwave-3))<1e-8);
+    assert(b.game.swap());
+    const spent=mage.spent;
+    b.cast(0);
+    assert.equal(mage.spent,spent,'cannot recast while still cooling down');
+    step(b,1);
+    assert(b.game.swap());
+    step(b,duration-4);
+    assert.equal(mage.cooldowns.get('AHbz'),0);
+    assert(b.game.swap());
+    b.cast(0);
+    assert.equal(mage.cooldowns.get('AHbz'),duration);
+    console.log('PASS both heroes recover skills across swaps, including recast on expiry');
+  }
   for(const [mode,value] of [['easy',1],['normal',1],['extreme',2],['impossible',5],[999,1000]]){
     const b=new Battle(undefined,mode);
     b.game.stage='boss';b.step(0,0,false);

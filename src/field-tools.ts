@@ -78,6 +78,7 @@ export function fieldTools(hud:HTMLElement,b:Battle){
     const item=g.gear.slots[i];
     if(!item)return g.notice('Ô '+(i+1)+' trống');
     const def=items[item.code]!;
+    if(g.online){g.online.act('use',i);return}
     const ok=g.gear.use(i,g.itemEffect);
     g.notice(def.label+(ok?'':item.cooldown?' · '+Math.ceil(item.cooldown)+'s':
       def.mode==='death'?' · Tự hồi sinh':def.mode==='wear'?' · Đang trang bị':' · Chưa thể dùng'));
@@ -130,6 +131,10 @@ export function fieldTools(hud:HTMLElement,b:Battle){
       ctx.beginPath();
       if(u.structure)ctx.rect(a-6,c-6,12,12);else ctx.arc(a,c,5,0,2*Math.PI);
       ctx.fill();ctx.stroke();
+    }
+    for(const a of g.online?.allies??[]){
+      ctx.fillStyle=a.color;ctx.strokeStyle='#071423';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(x(a.x),z(a.z),9,0,Math.PI*2);ctx.fill();ctx.stroke();
     }
     if(count&&b.destination){
       ctx.strokeStyle='#fff199';ctx.lineWidth=4;ctx.beginPath();

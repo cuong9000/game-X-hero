@@ -40,7 +40,7 @@ export async function enterLandscape(hint:HTMLElement){
   }
 }
 
-export function showMobileDisplay(draft:HTMLElement,modes:HTMLDialogElement){
+export function showMobileDisplay(){
   const intro=document.createElement('dialog');
   intro.id='mobile-display';
   intro.setAttribute('aria-labelledby','display-title');
@@ -66,14 +66,14 @@ export function showMobileDisplay(draft:HTMLElement,modes:HTMLDialogElement){
   hint.id='display-tip';
   hint.setAttribute('role','status');
   hint.innerHTML='<span>Bật tính năng tự động xoay rồi xoay ngang thiết bị.</span> <span>Thử bật chế độ toàn màn hình trong menu trình duyệt.</span>';
-  modes.append(hint);
-  draft.append(intro);
+  document.body.append(intro);
   function proceed(){
     intro.close();
     intro.remove();
-    modes.showModal();
   }
   intro.querySelector('button')!.onclick=()=>{
+    document.body.append(hint);
+    window.setTimeout(()=>hint.remove(),6500);
     void enterLandscape(hint);
     // Never block game startup on browser permissions or a pending rotation.
     proceed();

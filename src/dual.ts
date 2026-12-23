@@ -74,6 +74,11 @@ export class Champion {
   frenzy=0;
   spent=0;
   cooldowns=new Map<string,number>();
+  tickCooldowns(dt:number){
+    for(const [code,left] of this.cooldowns){
+      if(left>0)this.cooldowns.set(code,left<=dt+1e-9?0:left-dt);
+    }
+  }
   ultimate=false;
   paused=true;
   alive=true;

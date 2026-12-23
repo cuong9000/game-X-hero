@@ -1,3 +1,6 @@
+import {chooseMode} from './online.js';
+import {touchUI} from './campaign-skill-icon.js';
+import {showMobileDisplay} from './mobile-display.js';
 import * as T from 'three';
 import {campaignArt} from './campaign-art.js';
 import {campaignFx} from './campaign-fx.js';
@@ -17,12 +20,14 @@ export async function bootCampaign(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   document.body.classList.add('campaign');
   $('hud').hidden=true;
-  const {pair,difficulty,random}=await selectPair(renderer);
+  if(touchUI&&matchMedia('(orientation: portrait)').matches)showMobileDisplay();
+  const online=await chooseMode(renderer);
+  const battle:Battle=online?online.battle:await selectPair(renderer).then<Battle>(({pair,difficulty,random})=>new Battle(pair,difficulty,random));
   $('hud').hidden=false;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.06,900);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
-  const hall=createField(scene),art=campaignArt(scene),battle=new Battle(pair,difficulty,random);
+  const hall=createField(scene),art=campaignArt(scene);
   const fxRoot=new T.Group(),fx=campaignFx(fxRoot);
   const light=campaignLight(renderer,scene,camera,fxRoot);
   const lighting=new Map<string,[number,number,number]>([
@@ -166,6 +171,7 @@ export async function bootCampaign(){
   stickEl.onpointermove=stickMove;
   canvas.onpointerdown=e=>{
     if(ui.paused)return;
+    if(online?.aim(e,camera))return;
     if(e.pointerType==='touch'&&e.clientX<innerWidth/4){
       startStick(e);return;
     }
@@ -270,7 +276,7 @@ export async function bootCampaign(){
       units.sort((a,b)=>d(a)-d(b));units.length=48;
     }
     enemies.update(battle,overview?[]:units,camera,time);
-    const renderUnits:{x:number,z:number,hp:number,code:string,yaw:number,hurt:number,attack:number,moving:boolean}[]=units;
+    const renderUnits:{x:number,z:number,hp:number,code:string,yaw:number,hurt:number,attack:number,moving:boolean,ally?:boolean}[]=units;
     const prop=(code:string,p:{x:number;z:number})=>renderUnits.push({code,...p,hp:1,yaw:0,hurt:0,attack:0,moving:false});
     if(g.rune&&g.room==='lane')prop('I00A',rune);
     if(!g.side&&g.stage==='lane')roads.forEach((r,i)=>{
@@ -278,6 +284,14 @@ export async function bootCampaign(){
         prop('unpl',r.base);r.towers.forEach(t=>prop('uzg1',t));
       }
     });
+    if(online){
+      online.draw(camera,performance.now());
+      online.party.forEach((p,i)=>{
+        if(i===online.room.me||!p.alive)return;
+        renderUnits.push({...p,ally:true});
+        if(overview)mark(p,g.side?.5:3,[0x6cbaff,0xff8472,0x74edaa,0xffcf62][i]!);
+      });
+    }
     const champion=battle.hero;
     const spinning=!reducedMotion.matches&&battle.areas.some(p=>p.skill?.code==='AOww'&&p.caster===champion.id);
     art.render({hero:{...h,yaw:battle.facing+(spinning?time*12:0),veiled:champion.veiled,empowered:!!champion.form},
@@ -297,12 +311,16 @@ export async function bootCampaign(){
   }
   renderer.setAnimationLoop(now=>{
     const elapsed=Math.max(0,Math.min(250,now-last));last=now;
-    if(ui.paused||document.hidden)return;
+    if((ui.paused&&!online)||document.hidden||online?.room.phase==='result')return;
     time+=elapsed/1000;acc+=elapsed;
     zoom=reducedMotion.matches?desiredZoom:T.MathUtils.damp(zoom,desiredZoom,14,elapsed/1000);
     const progress=attack.update(now);
     const held=attack.attacking||look.firing;
     ui.attackState(held,progress);
+    if(online){
+      online.move(now,ui.paused?0:stick.x+key('Right')-key('Left'),ui.paused?0:stick.z+key('Down')-key('Up'),!ui.paused&&held);
+      acc=0;
+    }
     while(acc>=STEP_MS){
       battle.step(stick.x+key('Right')-key('Left'),stick.z+key('Down')-key('Up'),held);
       acc-=STEP_MS;

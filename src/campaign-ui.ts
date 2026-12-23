@@ -123,9 +123,20 @@ export function campaignUI(b:Battle,clear:()=>void){
     </dialog>`;
   const panel=el<HTMLDialogElement>('cp-panel'),body=el('cp-body'),audio=sound(el('cp-sound'));
   const fire=el('cp-fire');
-  el('cp-player').textContent=playerName;
+  const scores=g.online?.scoreboard;
+  if(g.online)playerName=g.online.name;
+  if(scores){
+    const board=el('cp-kills');
+    board.classList.add('team-kills');
+    board.innerHTML='<span class="score-title">Người chơi<b>Hạ gục</b></span>'+scores.map((p,i)=>
+      `<span class="score-row" style="color:${p.color}"><small>P${i+1}</small><strong>${escapeText(p.name)}</strong>${p.me?'<em>Bạn</em>':''}<b>–</b></span>`
+    ).join('');
+    board.title=scores.map(p=>p.name).join(' · ')+' · Xem nhiệm vụ';
+  }else el('cp-player').textContent=playerName;
+  const counters=el('cp-kills').querySelectorAll('.score-row b');
   body.addEventListener('input',e=>{
     if(!(e.target instanceof HTMLInputElement)||e.target.id!=='cp-player-name')return;
+    if(g.online)return;
     playerName=e.target.value.trim()||defaultName;
     el('cp-player').textContent=playerName;
     try{localStorage.setItem(playerKey,playerName);}catch{/* Retain the name for this match. */}
@@ -173,7 +184,8 @@ export function campaignUI(b:Battle,clear:()=>void){
       <h2>Đường ${g.lane+1} · Cấp ${g.here.level}</h2>
       <p>${g.here.alive?'Necropolis còn đứng':'Đã phá Necropolis'} · Tháp hồn ${g.here.towers}/3</p>
       <p>Quân địch xuất hiện trên các đường màu cam. Chọn số để đổi đường. Phá Necropolis trên tất cả các đường đang mở để vào Survival 1.</p>
-      <div class="cp-row">${button('open','Mở đường',!g.lanes.some(l=>!l.active&&l.alive)||!!g.side||g.stage!=='lane')}${button('stop','Đóng đường',!g.lanes.slice(1).some(l=>l.active)||!!g.side||g.stage!=='lane')}</div>
+      <div class="cp-row">${button('open','Mở đường',g.online?.host===false||!g.lanes.some(l=>!l.active&&l.alive)||!!g.side||g.stage!=='lane')}${button('stop','Đóng đường',g.online?.host===false||!g.lanes.slice(1).some(l=>l.active)||!!g.side||g.stage!=='lane')}</div>
+      ${g.online?'<div class="cp-row">'+button('repair','Sửa 10% · 500 vàng',g.gear.gold<500||b.castle.hp>=b.castle.max)+button('upgrade','+1.000 HP · 2.000 vàng',g.gear.gold<2000)+'</div>':''}
       <p>Đóng được đường 2–8; đường 1 luôn mở. Cổng đã mở vẫn cho qua.</p>
       <h2>${g.goal}</h2>
       ${g.portal?button('cross','Đi qua cổng',g.locked):button('back','Trở lại chiến trường')}
@@ -222,7 +234,7 @@ export function campaignUI(b:Battle,clear:()=>void){
   }
   function pause(){
     return `<h2>Phòng thủ căn cứ · Độ khó ${g.rules.name}</h2>
-      <label>Tên người chơi <input id="cp-player-name" maxlength="18" autocomplete="nickname" placeholder="${defaultName}" value="${escapeText(playerName)}"></label>
+      <label>Tên người chơi <input id="cp-player-name" ${g.online?'disabled':''} maxlength="18" autocomplete="nickname" placeholder="${defaultName}" value="${escapeText(playerName)}"></label>
       <p>${touchUI?'Chạm và kéo trong 1/4 màn hình bên trái để di chuyển. Thả tay để dừng. Kéo ở phần còn lại để xoay góc nhìn hoặc dùng hai ngón để thu phóng. Chạm ⛶ trên bản đồ nhỏ để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p>
       <p>Giữ ${desktopHint('A hoặc ')}nút vũ khí để áp sát và đánh mục tiêu đã chọn hoặc địch gần nhất. Giữ đủ ${holdToAutoSeconds} giây để bật tự đánh. Bấm lần nữa để tắt.</p>
       <p>Quân triệu hồi tự dùng kỹ năng khi đủ mana, hết hồi chiêu và có mục tiêu phù hợp. Lệnh Giữ cho phép dùng chiêu tại chỗ.</p>
@@ -230,8 +242,8 @@ export function campaignUI(b:Battle,clear:()=>void){
       <p>Khoảng cách tính từ mép va chạm của hai bên. Đòn cận chiến thường có tầm 90–128, tầm ngắn 225–300 và tầm trung 400–500. Vũ khí Normal luôn là cận chiến, kể cả ở tầm 250.</p>
       <p>Bấm ${desktopHint('Tab hoặc ')}nút đổi tướng để chuyển giữa ${escapeText(names[b.hero.id])} và ${escapeText(names[g.dual.reserve.id])}.${desktopHint(' Dùng Q W E R S D cho kỹ năng.')}</p>
       <p>Khởi đầu với ${money(g.startingGold)} vàng, +${g.rules.bonus} STR/AGI/INT cho mỗi tướng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p>
-      <p>${desktopHint('Mở bản đồ bằng M, nhiệm vụ bằng J, trang bị bằng B và thử thách bằng C. Đóng bảng bằng Esc. ')}Trận đấu tạm dừng khi mở bảng.</p>
-      <div class="cp-row">${button('back','Tiếp tục')}<a class="cp-btn" href="./">Chơi lại</a></div>`;
+      <p>${desktopHint('Mở bản đồ bằng M, nhiệm vụ bằng J, trang bị bằng B và thử thách bằng C. Đóng bảng bằng Esc. ')}${g.online?'Trận Online vẫn tiếp tục khi mở bảng.':'Trận đấu tạm dừng khi mở bảng.'}</p>
+      <div class="cp-row">${button('back','Tiếp tục')}${g.online?button('quit','Rời trận'):'<a class="cp-btn" href="./">Chơi lại</a>'}</div>`;
   }
   function open(i:number){
     upgrading=false;
@@ -242,7 +254,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     el('cp-sound').hidden=i!==5||g.ended;
     if(g.ended){
       panel.classList.add('cp-end');
-      body.innerHTML=`<h2>${g.stage==='lost'?'Nhà chính đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row"><a class="cp-btn" href="./">Chơi lại</a></div>`;
+      body.innerHTML=`<h2>${g.stage==='lost'?'Nhà chính đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row">${g.online?button('quit','Rời trận'):'<a class="cp-btn" href="./">Chơi lại</a>'}</div>`;
     }else if(i===2)renderGear(body,g);
     else body.innerHTML=[map,missions,()=>'',side,stats,pause][i]!();
     body.scrollTop=0;
@@ -252,26 +264,27 @@ export function campaignUI(b:Battle,clear:()=>void){
     if(g.ended)return;
     clear();panel.close();current=-1;
   }
-  function swap(){if(g.swap())audio.play('counter');}
+  function swap(){if(g.online?.act('swap')??g.swap())audio.play('counter');}
   panel.oncancel=e=>{e.preventDefault();close();};
   el('cp-close').onclick=close;
   el('cp-swap').onclick=swap;
   el('cp-unselect').onclick=()=>b.selectTarget();
   el('cp-enter').onclick=()=>{
     if(g.side){
-      if(g.side.id===2||g.side.id===3)open(2);else g.leave();
-    }else if(g.portal)g.cross();else g.takeRune();
+      if(g.side.id===2||g.side.id===3)open(2);else g.online?g.online.act('leave'):g.leave();
+    }else if(g.portal)g.online?g.online.act('cross'):g.cross();else g.online?g.online.act('takeRune'):g.takeRune();
   };
   hud.onclick=e=>{
     const node=(e.target as Element).closest<HTMLElement>('[data-tab],[data-act]');
     if(!node||g.ended)return;
     if(node.dataset.tab!==undefined){open(+node.dataset.tab);return;}
     const key=node.dataset.act!;
-    if(key.startsWith('learn')){if(b.hero.learn(+key.slice(5)))audio.play('counter');open(4);return;}
-    if(key.startsWith('lane'))g.travel(+key.slice(4));
-    if(key.startsWith('side'))g.challenge(+key.slice(4) as 4|5|6|7);
-    if(key==='cross')g.cross();
-    if(key==='open'||key==='stop'){g.way(key==='open');open(0);return;}
+    if(g.online&&['repair','upgrade','quit'].includes(key)){g.online.act(key);close();return}
+    if(key.startsWith('learn')){if(g.online?.act('learn',+key.slice(5))??b.hero.learn(+key.slice(5)))audio.play('counter');open(4);return;}
+    if(key.startsWith('lane'))g.online?g.online.act('travel',+key.slice(4)):g.travel(+key.slice(4));
+    if(key.startsWith('side'))g.online?g.online.act('challenge',+key.slice(4)):g.challenge(+key.slice(4) as 4|5|6|7);
+    if(key==='cross')g.online?g.online.act('cross'):g.cross();
+    if(key==='open'||key==='stop'){if(g.online){g.online.act('way',key==='open');close()}else{g.way(key==='open');open(0)}return;}
     close();
   };
   const tools=fieldTools(hud,b);
@@ -336,19 +349,24 @@ export function campaignUI(b:Battle,clear:()=>void){
     if(learn.title!==hint){learn.title=hint;learn.setAttribute('aria-label',hint);}
     if(reserve.title!==swapHint){reserve.title=swapHint;reserve.setAttribute('aria-label',swapHint);}
     reserve.disabled=g.locked||g.dual.lock>0;
-    set('#cp-total-kills',money(b.monstersKilled));
+    if(scores){
+      scores.forEach(({kills},i)=>{
+        const counter=counters[i]!,value=kills===null?'–':money(kills);
+        if(counter.textContent!==value)counter.textContent=value;
+      });
+    }else set('#cp-total-kills',money(b.monstersKilled));
   }
   function selectSkill(i:number){
     const h=b.hero;
     if(hero!==h.id||displayedSkills!==h.skills)return;
     if(upgrading){
-      if(h.learn(i)){
+      if(g.online?.act('learn',i)??h.learn(i)){
         upgrading=false;
         audio.play('counter');
       }
       return;
     }
-    if(h.rank(i))b.cast(i);else open(4);
+    if(h.rank(i))g.online?g.online.act('cast',i):b.cast(i);else open(4);
   }
   function keydown(code:string){
     if(g.ended)return;
@@ -465,7 +483,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     }
     const message=performance.now()<until&&!/\d\d:\d\d/.test(lastMessage)?lastMessage:'';
     set('#cp-msg',g.dual.revive?'Hồi sinh · '+stamp(g.dual.revive):message);
-    if(g.ended&&!ended){ended=true;open(5);}
+    if(!g.online&&g.ended&&!ended){ended=true;open(5);}
   }
   return {audio,keydown,attackState,update,open,get paused(){return panel.open;}};
 }

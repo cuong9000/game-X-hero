@@ -139,6 +139,13 @@ export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChang
       const obj=typeof selected==='string'?null:selected;
       const effect=(id:string)=>host.itemEffect(id);
       const slot=gear.slots.indexOf(obj);
+      if(host.online){
+        host.online.act(command!,command==='buy'?code:command==='pick'&&obj?gear.loot.indexOf(obj):slot);
+        selected=null;
+        paint('Đã gửi yêu cầu.',key);
+        host.online.onGear=()=>{if(panel.isConnected)paint('',key)};
+        return;
+      }
       const ok=command==='buy'?gear.buy(code,effect):
         command==='pick'&&obj?gear.pick(gear.loot.indexOf(obj),effect):
         command==='drop'?gear.drop(slot):command==='use'&&gear.use(slot,effect);

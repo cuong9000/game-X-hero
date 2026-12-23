@@ -97,7 +97,9 @@ export interface GearItem {
   cooldown:number|null;
 }
 export type GearChange = (action:'buy'|'pick'|'drop'|'use',code:string)=>void;
+export type OnlineActions={name:string,host:boolean,scoreboard:{name:string,color:string,me:boolean,kills:number|null}[],allies?:{x:number,z:number,color:string}[],onGear?:()=>void,act:(key:string,value?:unknown)=>boolean};
 export interface GearHost {
+  online?:OnlineActions;
   gear:Gear;
   itemEffect(code:string):boolean;
   notice(message:string):void;
