@@ -1,5 +1,7 @@
 # Kiểm tra ảnh và kỹ năng trong X_Hero_Siege_3.33.w3x
 
+> Đây là biên bản đối chiếu trước khi đổi biểu tượng. Game hiện dùng SVG cho toàn bộ kỹ năng, kể cả A03Y. Năm ảnh tham chiếu được lưu tại [legacy-skill-art/xhero-map](legacy-skill-art/xhero-map/).
+
 Nguồn trực tiếp: `C:\Users\cuongnm.RUNSYSTEM\Downloads\X_Hero_Siege_3.33.w3x` (515.498 byte), SHA-256 `BA40C94EADB7C8F64CA1C43CEFC1FAB068D6F675254EAF023A1C37C71B0C50D7`.
 
 Map có 72 block MPQ. Đã giải mã và đối chiếu SHA-256 của 5 ảnh TGA 64 × 64 với bản trích xuất cũ trong `02_Du_lieu_chuan_hoa/V8_giai_nen/recovered_mpq`; cả 5 khớp nguyên byte. Tên tệp được xác nhận qua hash table MPQ:

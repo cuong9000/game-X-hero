@@ -71,7 +71,8 @@ function doorway(){
 
 /** Snapshot-driven visuals only. The hall, camera, effects and clock belong to
  * the caller. The pool grows to the peak concurrent count of each silhouette. */
-export function campaignArt(scene:T.Scene){
+export type PlayerModel={id:string;actor:ReturnType<typeof rosterActor>};
+export function campaignArt(scene:T.Scene,playerModel?:PlayerModel){
   const root=new T.Group(),actors=createActors(),portal=doorway();
   const summons=summonModels();
   root.name='Campaign';
@@ -183,7 +184,10 @@ export function campaignArt(scene:T.Scene){
     if(current)current.node.visible=false;
     current=heroes.get(active);
     if(!current){
-      current=makeHero(active);
+      if(playerModel?.id===active){
+        current=playerModel.actor;
+        root.add(current.node);
+      }else current=makeHero(active);
       current.node.traverse(o=>{if(o instanceof T.SkinnedMesh)o.castShadow=true;});
       heroes.set(active,current);
     }
@@ -223,6 +227,7 @@ export function campaignArt(scene:T.Scene){
   }
   function dispose(){
     root.removeFromParent();
+    playerModel?.actor.dispose();
     for(const actor of rosterActors)actor.dispose();
     summons.dispose();
     actors.dispose();

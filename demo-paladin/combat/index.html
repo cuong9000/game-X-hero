@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <title>X-Hero · Paladin ra trận</title>
+  <link rel="stylesheet" href="/src/bastion.css">
+  <link rel="stylesheet" href="./combat.css">
+</head>
+<body>
+  <canvas id="viewport" tabindex="0" aria-label="Trận chiến Paladin"></canvas>
+  <main id="hud" hidden></main>
+  <div id="portrait">Xoay ngang để chiến đấu</div>
+  <div id="loading">Đang chuẩn bị chiến trường…</div>
+  <section id="brief" hidden aria-labelledby="mission">
+    <div>
+      <small>X-HERO &nbsp; / &nbsp; PALADIN</small>
+      <h1 id="mission">Chặn quân tiên phong</h1>
+      <p>Hạ 3 quái trước cổng thành. Sau đó bạn có thể tiếp tục chiến dịch hoặc thử lại.</p>
+      <dl class="keys">
+        <dt>↑ ↓ ← →</dt><dd>Di chuyển</dd>
+        <dt>A</dt><dd>Giữ để áp sát và đánh búa</dd>
+        <dt>E</dt><dd>Phóng loạt đạn ánh sáng</dd>
+        <dt>Q</dt><dd>Hồi máu</dd>
+        <dt>Tab</dt><dd>Đổi sang Pháp sư</dd>
+      </dl>
+      <p class="touch">Kéo bên trái để di chuyển. Giữ nút búa để áp sát và đánh. Chạm kỹ năng để phóng ánh sáng hoặc hồi máu.</p>
+      <button id="begin" type="button">Vào trận &nbsp; ›</button>
+      <a href="../" id="return">Xem mô hình</a>
+    </div>
+  </section>
+  <script type="module" src="./combat.js"></script>
+</body>
+</html>

@@ -1,5 +1,4 @@
 import type {Kind,Skill} from './hero-skills.js';
-import {heroImages,skillImages} from './war3x-icons.js';
 
 export const spellKeys=['Q','W','E','R','S','D'];
 export const touchUI=typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse), (hover: none)').matches;
@@ -49,9 +48,21 @@ const special:Record<string,string>={
   AOmi:'M32 7L43 14 40 29 32 34 24 29 21 14Z M30 38L15 43 12 55 52 55 49 43 34 38Z M11 17L18 20 21 32 14 37 7 30 6 21Z M53 17L46 20 43 32 50 37 57 30 58 21Z',
   AOcr:'M54 7L49 24 26 42 21 37 39 13Z M13 28L36 51 30 54 22 47 12 57 7 52 17 42 10 34Z',
   A045:'M10 18Q32 3 54 18Q32 33 10 18Z M10 24L18 28 14 42Z M20 29L29 30 24 48Z M34 30L44 28 39 48Z M46 28L54 24 50 42Z M14 46Q32 54 50 46L49 51Q32 59 15 51Z',
-  ANsg:paw, A02M:paw, A055:paw, ACs7:fang, A02W:fang, ACs8:fang, ANsw:wings, AHpx:wings,
+  ANsg:paw, A02M:paw, ACs7:fang, ACs8:fang, ANsw:wings, AHpx:wings, A03G:wings,
   ANfl:fork, A02H:fork, A00E:fork, A03H:fork, A04R:crest, ANwm:crest,
-  ANrf:flame, A00S:flame, A04G:flame, A03J:flame, AEim:flame, ANic:flame, A01J:rocket, A00U:rocket,
+  ANrf:flame, A04G:flame, A03J:flame, AEim:flame, ANic:flame, AUin:flame, Apxf:flame,
+  A01J:rocket, A00U:rocket, A03B:rocket,
+  A02U:'M27 6L13 34 24 33 15 54 37 24 26 25 37 6Z M45 15L30 40 41 38 34 57 55 29 45 30 54 15Z',
+  A02T:'M11 25L16 13 21 25V40H11Z M25 18L32 6 39 18V36H25Z M43 25L48 13 53 25V40H43Z M12 44H20L16 54Z M27 40H37L32 58Z M44 44H52L48 54Z',
+  // Bomb and laser traps, ground spikes, death, meteor, claw, fire rain and critical arrow.
+  A01U:'M36 22A18 18 0 1 0 43 30L48 25 40 17Z M16 37Q16 27 27 26L25 31Q21 31 16 37Z M47 5L50 12 57 13 51 17 52 23 46 19 40 22 43 15 39 10 46 12Z',
+  A01X:'M9 50L19 38 31 42 33 51Z M12 29L22 19 38 31 28 41Z M25 19L50 7 35 26Z M37 30L56 15 45 34Z',
+  A00Q:'M7 23L25 43 25 50 14 47Z M32 6L40 43 32 55 24 43Z M57 23L50 47 39 50 39 43Z',
+  A019:'M12 27C12 3 52 3 52 27L49 39 42 42 41 52 36 53 35 45 33 53 29 53 28 45 26 53 21 51 21 42 14 39Z M18 24Q15 42 29 31Z M46 24Q49 42 35 31Z M32 35L29 41 35 41Z',
+  A00X:'M55 7L46 31 52 26Q45 52 28 54A18 18 0 0 1 12 28L31 13 27 22Z M18 36L24 29 34 31 38 42 28 49 19 45Z',
+  A055:'M6 23L19 12Q12 31 22 50Q9 41 6 23Z M22 17L35 7Q28 32 39 56Q23 43 22 17Z M39 19L51 11Q45 29 56 46Q41 39 39 19Z',
+  A00S:'M28 7L25 24 15 38Q2 36 12 24Z M49 8L42 32 25 54Q10 55 19 42Z M55 26L51 47 43 55Q33 53 38 45Z',
+  A000:'M9 43L37 16 29 14 55 8 48 34 46 25 19 53 8 55Z M11 15L23 25 19 29Z M38 44L44 38 55 52Z',
   AEsf:'M42 7L44 17 54 21 44 25 42 36 38 26 28 22 38 18Z M16 41L34 28 28 40 8 52Z M31 48L51 29 44 45 23 57Z',
   A022:'M12 14L25 9 22 27 15 43Z M28 22L40 13 36 35 29 54Z M44 21L55 16 49 37 41 48Z',
   A00J:'M13 47C-1 13 49-8 53 29Q50 17 35 17Q15 21 13 47Z M51 21C65 61 14 67 10 36Q22 53 39 44Q51 36 51 21Z M32 20L40 32 32 44 24 32Z',
@@ -63,10 +74,8 @@ const special:Record<string,string>={
 };
 
 let sequence=0;
-export function skillIcon(skill:Pick<Skill,'code'|'color'|'kind'>){
-  const image=skillImages[skill.code];
-  if(image)return `<svg viewBox="0 0 64 64" aria-hidden="true"><image href="${image}" width="64" height="64"/></svg>`;
-  const id='cp-ink-'+(++sequence),color=ink(skill.color);
+function symbol(path:string,color:string){
+  const id='cp-ink-'+(++sequence);
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs>
     <radialGradient id="${id}" cx=".45" cy=".38" r=".59">
       <stop stop-color="${color}"/><stop offset=".63" stop-color="${color}" stop-opacity=".34"/>
@@ -75,18 +84,24 @@ export function skillIcon(skill:Pick<Skill,'code'|'color'|'kind'>){
     </defs>
     <path fill="#041024" d="M0 0H64V64H0Z"/><path fill="url(#${id})" d="M0 0H64V64H0Z"/>
     <path d="M6 39Q30 29 48 8M14 53Q40 46 58 25" stroke="${color}" stroke-width="2" fill="none" opacity=".64"/>
-    <path d="${special[skill.code]??glyph[skill.kind]}" fill-rule="evenodd" fill="#fffdf0" stroke="#071630" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/>
+    <path d="${path}" fill-rule="evenodd" fill="#fffdf0" stroke="#071630" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/>
     <path fill="${color}" d="M13 12l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM50 43l2 5 5 2-5 1-2 5-1-5-5-1 5-2z"/>
   </svg>`;
+}
+
+export function skillIcon(skill:Pick<Skill,'code'|'color'|'kind'>){
+  return symbol(special[skill.code]??glyph[skill.kind],ink(skill.color));
 }
 
 export function skillSummary(skill:Skill,slot:number,rank?:number){
   const v=skill.ranks[Math.max(0,(rank??0)-1)]!;
   const cost=skill.passive?'Nội tại':v.Cost+' mana · Hồi '+v.Cool+' giây';
   const badge=rank===undefined?'':`<span>${rank}/${skill.levels}</span>`;
-  const trio=skill.code==='A01F'?'<div class="partition-team">'+
-    [['H00C','Storm'],['O008','Earth'],['O007','Fire']].map(([id,name])=>
-      `<span><img src="${heroImages[id!]}" alt="">${name}</span>`).join('')+'</div>':'';
+  const trio=skill.code==='A01F'?`<div class="partition-team">
+    <span>${symbol(glyph.bolt,'#67cbff')}Storm</span>
+    <span>${symbol(glyph.quake,'#e8b765')}Earth</span>
+    <span>${symbol(flame,'#ff6236')}Fire</span>
+  </div>`:'';
   return `<div class="skill-heading">${skillIcon(skill)}
     <div><strong>${desktopHint(spellKeys[slot]+' · ')}${escapeText(skill.name)}</strong> ${badge}
     <div>Cấp ${skill.reqLevel} · ${cost}</div></div></div><p>${escapeText(skill.description)}</p>${trio}`;

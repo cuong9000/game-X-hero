@@ -106,6 +106,7 @@ export class Battle {
   private version=0;
   private rescue=0;
   private fire=0;
+  get attackCooldown(){return this.fire;}
   private focus:Unit|undefined;
   private selected:Unit|undefined;
   private pursuit:Unit|undefined;

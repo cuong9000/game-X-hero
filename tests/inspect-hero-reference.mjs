@@ -60,6 +60,7 @@ try{
   }
   await p.goto(process.env.XHERO_URL||'http://127.0.0.1:4194/');
   if(touch)await act('#display-continue');
+  await act('#solo');
   await p.waitForSelector('#draft-field button');
   await act('[data-difficulty="normal"]');
   await snap('court');
@@ -79,27 +80,25 @@ try{
   });
   assert.equal(Object.keys(urls).length,27);
   assert.equal(new Set(Object.values(urls)).size,27);
-  assert(urls.Hamg.endsWith('archmage_01.jpg')&&urls.Hjai.endsWith('archmage_02.jpg'));
-  assert(urls.Harf.endsWith('paladin_01.jpg')&&urls.Hpal.endsWith('uther.webp'));
-  assert(urls.Hvwd.endsWith('ranger.webp'));
+  for(const [id,url] of Object.entries(urls))assert(url.endsWith('/siege/champions/'+id+'.webp'),id);
   await snap('list');
   await act('#draft-list [data-id="Hvwd"]');
   await act('#draft-details');
   await p.waitForSelector('#draft-book[open] .hero-figure');
-  assert((await p.locator('.hero-figure span').evaluate(n=>n.style.backgroundImage)).includes('ranger.webp'));
+  assert((await p.locator('.hero-figure span').evaluate(n=>n.style.backgroundImage)).includes('Hvwd-full.webp'));
   await snap('ranger');
   await act('#draft-book button');
   await act('#draft-list [data-id="Hvwd"]');
   await act('#draft-list [data-id="'+first+'"]');
   await act('#draft-details');
   await p.waitForSelector('#draft-book[open] .hero-figure');
-  assert((await p.locator('.hero-figure span').evaluate(n=>n.style.backgroundImage)).includes(urls[first].split('/').pop()));
+  assert((await p.locator('.hero-figure span').evaluate(n=>n.style.backgroundImage)).includes(first+'-full.webp'));
   await snap('book');
   await act('#draft-book button');
   await act('#draft-view');
   await act('#draft-field [data-id="'+second+'"]');
   if(touch)await p.setViewportSize({width:844,height:390});
-  await act('#draft-action button');
+  await act('#draft-action button:not(#draft-random)');
   const verify=async id=>{
     await p.waitForFunction(id=>document.querySelector('#cp')?.dataset.hero===id&&window.lastArt?.visible,id);
     const icon=await p.locator('#cp-face .hero-icon').evaluate(el=>getComputedStyle(el).backgroundImage);
@@ -109,7 +108,9 @@ try{
   await verify(first);await snap('mounted');
   await p.evaluate(()=>window.motion=[]);
   await p.keyboard.down('ArrowUp');
-  await p.waitForFunction(()=>motion.filter(f=>f.moving).length>=9);
+  // Frame rate varies across devices. Sample both halves of a stride before stopping.
+  await p.waitForFunction(()=>motion.filter(f=>f.moving).length>=9&&
+    motion.some(f=>f.leg>.1)&&motion.some(f=>f.leg<-.1));
   await snap('motion');
   await p.keyboard.up('ArrowUp');
   await p.waitForFunction(()=>motion.slice(-3).every(f=>!f.moving));

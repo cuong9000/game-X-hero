@@ -1,0 +1,34 @@
+#brief:not([hidden]){
+  position:fixed;inset:0;z-index:20;display:grid;align-items:center;padding:3vh 5vw;overflow:auto;
+  background:linear-gradient(90deg,#030c16f7,#040b15db 24%,#040b1530 64%,#040b1545);
+  color:#fff2d6;font:400 clamp(14px,1.1vw,18px)/1.5 var(--font-ui);
+}
+#brief>div{max-width:25em}
+#brief small{letter-spacing:.23em;color:#f4cb86;font-weight:750}
+#brief h1{font-size:2.05em;line-height:1.15;margin:.4em 0}
+#brief p{max-width:23em;margin:.8em 0;color:#e4e9ee}
+#brief dl{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:.48em 1em;margin:1.3em 0 1.65em}
+#brief dt{border:1px solid #efc77875;background:#152536;border-radius:5px;color:#ffda96;text-align:center;font-weight:750;padding:2px 8px}
+#brief dd{margin:0}
+#brief button,#brief a{padding:.75em 1.55em;border-radius:5px;display:inline-block;font-weight:750}
+#brief button{color:#241603;background:linear-gradient(#ffedba,#d7a558);border:1px solid #fcd690;box-shadow:0 5px 32px #ffc35630}
+#brief a{color:#ffe6b5}
+#brief button:hover{filter:brightness(1.12)}
+#brief a:hover{text-decoration:underline}
+#brief .touch{display:none}
+body:has(#brief:not([hidden])) #cp{visibility:hidden}
+#cp-goal .vanguard{color:#ffdd89;font-weight:700}
+#cp[data-hero=Hpal] #cp-face .hero-icon,#cp[data-hero=Hamg] #cp-reserve .hero-icon{
+  --portrait:url('./portrait.webp')!important
+}
+@media(pointer:coarse),(hover:none){
+  #brief dl{display:none}
+  #brief .touch{display:block;margin-bottom:1.3em}
+}
+@media(max-height:540px){
+  #brief:not([hidden]){font-size:13px}
+  #brief h1{font-size:1.65em}
+  #brief dl{gap:3px 10px;margin:8px 0}
+  #brief dt{padding:0 5px}
+}
+@media(max-width:420px){#brief button,#brief a{padding:.75em .95em}}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {createServer} from 'vite';
 
 const server=await createServer({server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true},appType:'custom'});
@@ -8,26 +8,37 @@ try{
   const {Battle}=await server.ssrLoadModule('/src/battle.ts');
   const {source}=await server.ssrLoadModule('/src/campaign-source.ts');
   const {names,spellbook}=await server.ssrLoadModule('/src/dual.ts');
-  const {abilities,roster:ids,heroRows}=await server.ssrLoadModule('/src/hero-skills.ts');
+  const {abilities,roster:ids,heroRows,upgradedRifle}=await server.ssrLoadModule('/src/hero-skills.ts');
   const {catalog,spells,upgrades}=await server.ssrLoadModule('/src/hero-catalog.ts');
   const {damage}=await server.ssrLoadModule('/src/combat-rules.ts');
   assert.deepEqual(ids,[...source.images,'H008']);
   const {rosterModel,rosterActor}=await server.ssrLoadModule('/src/roster-model.ts');
   const {heroIcon,heroFigure}=await server.ssrLoadModule('/src/hero-icon.ts');
-  const {heroImages,skillImages}=await server.ssrLoadModule('/src/war3x-icons.ts');
-  for(const png of [...Object.values(heroImages),...Object.values(skillImages)]){
-    assert((png.startsWith('/siege/war3x/')||png.startsWith('/siege/installer-127/')||png.startsWith('/siege/xhero-map/'))&&existsSync('public'+png),png);
+  const {skillIcon,skillSummary}=await server.ssrLoadModule('/src/campaign-skill-icon.ts');
+  for(const [id,skills] of Object.entries({...abilities,upgradedRifle})){
+    const shapes=new Set();
+    for(const [slot,skill] of skills.entries()){
+      const icon=skillIcon(skill),summary=skillSummary(skill,slot);
+      assert.doesNotMatch(icon+summary,/<(?:image|img)\b|\/siege\/|undefined|NaN/,skill.code);
+      const shape=icon.match(/<path d="([^"]+)" fill-rule="evenodd"/)?.[1];
+      assert(shape&&!shapes.has(shape),id+' '+skill.code);
+      shapes.add(shape);
+    }
   }
+  console.log('PASS distinct inline vector icons per hero, including upgraded Rifleman');
   const portraits=new Set();
+  const figures=new Set();
   const silhouettes=new Set();
   for(const id of ids){
     const portrait=heroIcon(id),figure=heroFigure(id);
-    const figurePath=figure.match(/url\('(\/siege\/heroes\/[a-z0-9_]+\.(?:jpg|webp))'\)/)?.[1];
-    assert(figurePath&&existsSync('public'+figurePath),id);
-    const path=heroImages[id]??figurePath;
-    assert(portrait.includes(path),id);
+    const path='/siege/champions/'+id;
+    for(const [html,file,hashes] of [[portrait,path+'.webp',portraits],[figure,path+'-full.webp',figures]]){
+      assert(html.includes("url('"+file+"')"),id);
+      const bytes=readFileSync('public'+file);
+      assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+      hashes.add(createHash('sha256').update(bytes).digest('hex'));
+    }
     assert(!/NaN|Infinity|undefined/.test(portrait+figure),id);
-    portraits.add(path);
     const model=rosterModel(id);
     const coords=model.geometry.getAttribute('position');
     assert(coords.array.every(Number.isFinite));
@@ -55,6 +66,7 @@ try{
   }
   assert.equal(silhouettes.size,27);
   assert.equal(portraits.size,27);
+  assert.equal(figures.size,27);
   console.log('PASS 27 unique local portraits, full figures and four quadruped rigs');
   console.log('PASS 27 distinct selection meshes, animated weapons and defeated poses');
   assert.equal(new Set(ids).size,27);

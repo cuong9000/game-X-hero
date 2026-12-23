@@ -2,7 +2,7 @@ import {chooseMode} from './online.js';
 import {touchUI} from './campaign-skill-icon.js';
 import {showMobileDisplay} from './mobile-display.js';
 import * as T from 'three';
-import {campaignArt} from './campaign-art.js';
+import {campaignArt,type PlayerModel} from './campaign-art.js';
 import {campaignFx} from './campaign-fx.js';
 import {campaignLight} from './campaign-light.js';
 import {enemyHud} from './enemy-hud.js';
@@ -14,20 +14,28 @@ import {rune,roads,distance} from './world.js';
 import {STEP_MS} from './core/clock.js';
 import {selectPair} from './hero-select.js';
 
-export async function bootCampaign(){
+// A separate local entry can supply a solo encounter and a player-only model.
+// Normal play retains its own draft, network session, camera and art.
+interface CampaignPreview {
+  battle:Battle;
+  createModel(scene:T.Scene,renderer:T.WebGLRenderer):PlayerModel;
+  ready():Promise<void>;
+  frame(time:number,attacking:boolean):void;
+}
+export async function bootCampaign(preview?:CampaignPreview){
   const $=(id:string)=>document.getElementById(id)!;
   const canvas=$('viewport') as HTMLCanvasElement;
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   document.body.classList.add('campaign');
   $('hud').hidden=true;
   if(touchUI&&matchMedia('(orientation: portrait)').matches)showMobileDisplay();
-  const online=await chooseMode(renderer);
-  const battle:Battle=online?online.battle:await selectPair(renderer).then<Battle>(({pair,difficulty,random})=>new Battle(pair,difficulty,random));
+  const online=preview?undefined:await chooseMode(renderer);
+  const battle:Battle=preview?.battle??online?.battle??await selectPair(renderer).then<Battle>(({pair,difficulty,random})=>new Battle(pair,difficulty,random));
   $('hud').hidden=false;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.06,900);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
-  const hall=createField(scene),art=campaignArt(scene);
+  const hall=createField(scene),art=campaignArt(scene,preview?.createModel(scene,renderer));
   const fxRoot=new T.Group(),fx=campaignFx(fxRoot);
   const light=campaignLight(renderer,scene,camera,fxRoot);
   const lighting=new Map<string,[number,number,number]>([
@@ -44,7 +52,8 @@ export async function bootCampaign(){
   const stick={id:-1,x:0,z:0,cx:0,cy:0,radius:0,floating:false,moved:false};
   const attack=new CampaignAttack();
   const signalController=new AbortController(),{signal}=signalController;
-  const startZoom=4.35,startPitch=.14;
+  const startZoom=preview ? 5.1 : 4.35,startPitch=preview ? .37 : .14;
+  const shoulder=preview ? .95 : .45;
   let zoom=startZoom,desiredZoom=startZoom,overview=false,savedYaw=0;
   const fingers=new Map<number,{x:number,z:number}>();
   let pinch=0;
@@ -95,6 +104,14 @@ export async function bootCampaign(){
     renderer.setSize(innerWidth,innerHeight,false);
   }
   resize();
+  if(preview){
+    draw();
+    const refresh=()=>{resize();draw();};
+    window.addEventListener('resize',refresh);
+    await preview.ready();
+    window.removeEventListener('resize',refresh);
+    last=performance.now();
+  }
   window.addEventListener('resize',resize,{signal});
   window.addEventListener('blur',clear,{signal});
   document.addEventListener('visibilitychange',()=>{clear();last=performance.now();},{signal});
@@ -233,8 +250,8 @@ export async function bootCampaign(){
     },{signal});
   }
   const key=(code:string)=>Number(keys.has('Arrow'+code));
-  const g=battle.game,h=battle.player;
   function draw(){
+    const g=battle.game,h=battle.player;
     if(g.room!==chamber){
       chamber=g.room;
       const colors=lighting.get(chamber);
@@ -249,8 +266,8 @@ export async function bootCampaign(){
     // without changing field of view or forcing an overhead angle.
     const delta=zoom-startZoom;
     const arm=startZoom+delta*Math.cos(pitch);
-    const height=2.79+delta*(delta<0?.42:Math.max(.09,Math.sin(pitch)));
-    camera.position.set(x+sin*arm+cos*.45,height,z+cos*arm-sin*.45);
+    const height=(preview?3.56:2.79)+delta*(delta<0?.42:Math.max(.09,Math.sin(pitch)));
+    camera.position.set(x+sin*arm+cos*shoulder,height,z+cos*arm-sin*shoulder);
     camera.rotation.set(-pitch,yaw,0,'YXZ');
     if(overview){
       const {left,right,top,bottom}=battle.bounds;
@@ -294,6 +311,7 @@ export async function bootCampaign(){
     }
     const champion=battle.hero;
     const spinning=!reducedMotion.matches&&battle.areas.some(p=>p.skill?.code==='AOww'&&p.caster===champion.id);
+    preview?.frame(time,attack.attacking||look.firing);
     art.render({hero:{...h,yaw:battle.facing+(spinning?time*12:0),veiled:champion.veiled,empowered:!!champion.form},
       active:champion.model,room:g.room,portal:g.portal,gate:battle.portal,units:renderUnits,time,camera:camera.position});
     fx.update(battle,art.muzzle,time);
