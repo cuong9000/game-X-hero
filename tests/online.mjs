@@ -61,7 +61,7 @@ assert.equal(guest.units.filter(u=>u.zone==='special').length,1);
 console.log('PASS one clock, shared enemies, host lanes, private payments, last hit, arena');
 
 let offset=0;
-const server=createServer(),wss=attach(server,'',()=>Date.now()+offset);
+const server=createServer(),wss=attach(server,()=>Date.now()+offset);
 server.listen(0,'127.0.0.1');await once(server,'listening');
 const host='127.0.0.1:'+server.address().port;
 const clients=[];
@@ -80,7 +80,7 @@ async function connect(name,token){
     }
     throw Error(name+' timeout '+type+' '+messages.at(-1)?.phase);
   }
-  await wait('hello');
+  assert.deepEqual(await wait('hello'),{type:'hello'});
   if(token)send('resume',{token});
   else{send('login',{name});token=(await wait('login')).token}
   return {send,wait,ws,token};
@@ -89,7 +89,9 @@ try{
   const group=await Promise.all(['A','B','C','D','E'].map(n=>connect(n)));
   const [a,b,c,d,e]=group;
   a.send('create');
-  const {code}=await a.wait('room');
+  const {code,players}=await a.wait('room');
+  assert.equal(players[0].name,'A');
+  assert.ok(!('google' in players[0]));
   for(const p of [b,c,d]){p.send('join',{code});await p.wait('room')}
   e.send('join',{code});await e.wait('error');
   b.send('difficulty',{value:999});b.send('ready');
@@ -132,7 +134,11 @@ try{
   await e.wait('list',m=>m.roomCount===9);
   e.send('create');await e.wait('room');
   e.send('quit');await e.wait('expired');
-  e.send('login',{name:'E'});await e.wait('login');
+  e.send('login',{credential:'obsolete'});
+  assert.equal((await e.wait('error')).message,'Hãy nhập tên người chơi.');
+  e.send('login',{name:' E '});
+  assert.equal((await e.wait('login')).name,'E');
+  console.log('PASS name-only login, reject credential without a name and allow retry');
   for(const p of [...hosts,joining])p.ws.close();
   await e.wait('list',m=>m.roomCount===1);
   console.log('PASS ten rooms including active games, reject eleventh, allow joining and reuse freed slot');

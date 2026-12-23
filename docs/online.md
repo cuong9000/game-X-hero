@@ -5,7 +5,7 @@
 Dùng Node.js 22 hoặc 24. Cài phụ thuộc từ package-lock.json bằng npm ci. Gói pixelfx được khóa theo commit Git. Với npm chặn phụ thuộc Git, dùng npm ci --allow-git=all cho lần cài của dự án này.
 
 - npm run dev khởi động cả Vite và WebSocket tại http://127.0.0.1:4194/ theo mặc định. Có thể đổi cổng với npm run dev -- --port 4197.
-- Mở hai tab độc lập. Chọn Chơi Online, nhập hai tên khách, tạo phòng ở tab đầu và tham gia ở tab còn lại. Có thể dùng mã phòng hoặc link mời.
+- Mở hai tab độc lập. Chọn Chơi Online, nhập tên người chơi ở mỗi tab, tạo phòng ở tab đầu và tham gia ở tab còn lại. Có thể dùng mã phòng hoặc link mời. Mỗi người chỉ cần một tên hiển thị dài tối đa 24 ký tự để vào sảnh.
 - Sảnh hiển thị tổng số phòng đang tồn tại trên máy chủ, tối đa 10. Phòng chờ, phòng đang tải, chọn tướng, chiến đấu, chờ kết nối lại và xem kết quả đều được tính. Khi đủ 10 phòng, người chơi vẫn có thể vào phòng chờ còn chỗ. Nút Tạo phòng hoạt động trở lại khi một phòng được giải phóng.
 - Chủ phòng chọn độ khó. Mỗi lần đổi độ khó sẽ hủy trạng thái sẵn sàng. Tất cả thành viên gồm cả chủ phòng bấm Sẵn sàng. Chủ phòng bấm Bắt đầu khi có từ 2 đến 4 người.
 - Mỗi người chạm vào mô hình trên bản đồ rồi bấm Chọn tướng hai lần cho hai tướng khác nhau. Sau 60 giây, máy chủ chọn ngẫu nhiên các vị trí còn thiếu. Đếm ngược 5 giây trước khi chơi.
@@ -33,4 +33,3 @@ npm test chạy các bộ test cũ và tests/online.mjs. Phần Online dùng soc
 - Bản giới hạn 10 phòng và hồi chiêu khi đổi tướng dùng index-BnUmWW6O.js và index-Bg3XsVyr.css trong bản build local. Để quay lại bản trước, khôi phục artifacts/pre-limit-index.html trên máy triển khai vào ~/game/index.html và chọn lại xhero-a126063c.js trong cPanel.
 - node tests/live-online.mjs chạy riêng khi được phép kiểm thử production. Tạo hai khách QA, kiểm tra giới hạn máy chủ báo về, chung phòng, vào trận, di chuyển, đổi tướng, hồi chiêu dự bị và rời trận. Không tự chạy trong npm test.
 - Đã kiểm tra bằng hai phiên Chrome độc lập, có mô phỏng màn hình cảm ứng, và thử Solo. Chưa thử hai thiết bị thật trên hai mạng khác nhau, kiểm thử tải nhiều phòng hoặc chơi Online hết chiến dịch.
-- Google chưa bật. Khi có OAuth Client ID dành cho ứng dụng web với origin https://game.cuongnm.click, đặt GOOGLE_CLIENT_ID trong môi trường ứng dụng và khởi động lại. Không đưa client secret vào frontend.

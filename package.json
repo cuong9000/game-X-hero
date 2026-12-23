@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@fontsource-variable/roboto": "5.3.1",
-    "google-auth-library": "^11.4.1",
     "pixelfx": "github:patch-gg/pixelfx",
     "three": "0.177.0",
     "ws": "^8.23.4"

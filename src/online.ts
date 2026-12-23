@@ -1,16 +1,15 @@
 ﻿import * as T from 'three';
 import {Battle} from './battle.js';
-import {names,type Id,type Pair} from './dual.js';
-import {roster,abilities} from './hero-skills.js';
-import {difficulties,difficultyRules,type Difficulty} from './difficulty.js';
+import type {Id,Pair} from './dual.js';
+import type {Difficulty} from './difficulty.js';
 import {escapeText as esc} from './campaign-skill-icon.js';
-import {rosterModel} from './roster-model.js';
-import {createField} from './world-art.js';
 import './online.css';
+import {createHall} from './online-lobby.js';
+import {createOnlineDraft} from './online-draft.js';
 import {mountModeSelect} from './mode-select.js';
 
-type Player={name:string,host:boolean,connected:boolean,ready:boolean,picks:Id[],google:boolean};
-type Room={players:Player[],me:number,name:string,code:string,phase:string,difficulty:Difficulty,remaining:number,result?:{goal:string,kills:number[]}};
+type Player={name:string,host:boolean,connected:boolean,ready:boolean,picks:Id[]};
+export type Room={players:Player[],me:number,name:string,code:string,phase:string,difficulty:Difficulty,remaining:number,result?:{goal:string,kills:number[]}};
 type Pose=Battle['player']&{code:string,alive:boolean,max:number,mp:number,level:number,kills:number};
 const colors=['#6cbaff','#ff8472','#74edaa','#ffcf62'];
 const signals=['Đánh dấu','Tấn công','Phòng thủ','Cần hỗ trợ','Nguy hiểm','Rút lui','Đánh Boss'];
@@ -18,7 +17,6 @@ const $=(id:string)=>document.getElementById(id)!;
 const key='xhero.room';
 const page=location.pathname;
 const invite=new URLSearchParams(location.search).get('room')?.toUpperCase();
-const showDifficulty=(d:Difficulty)=>difficultyRules(d).name;
 function notice(text:string){
   const el=document.createElement('aside');el.className='net-note';el.textContent=text;
   document.body.append(el);setTimeout(()=>el.remove(),3400);
@@ -166,137 +164,31 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
  return new Promise(resolve=>{
   const root=document.createElement('main');root.id='net';document.body.append(root);
   $('loading').hidden=true;
-  let ws:WebSocket,room:Room|undefined,game:Online|undefined,user='',googleId='',leaving=false;
-  let scene:T.Scene,camera:T.OrthographicCamera,field:ReturnType<typeof createField>|undefined;
-  let models:ReturnType<typeof rosterModel>[]=[];
-  let focus:Id|undefined,end=0;
+  let ws:WebSocket,room:Room|undefined,game:Online|undefined,leaving=false;
+  let draft:ReturnType<typeof createOnlineDraft>|undefined;
   const send=(m:object)=>{if(ws?.readyState===1)ws.send(JSON.stringify(m))};
-  const button=(id:string,label:string,disabled=false)=>'<button id="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
   function quit(){
     leaving=true;sessionStorage.removeItem(key);send({type:'quit'});location.replace(page);
   }
-  function clearScene(){
-    if(!field)return;
-    renderer.setAnimationLoop(null);
-    field.dispose();field=undefined;
-    for(const model of models){model.geometry.dispose();model.material.dispose()}
-    models=[];scene.clear();
-  }
-  function screen(title:string,html:string){
-    root.hidden=false;root.className='';
-    root.innerHTML='<section class="net-box"><header>'+button('net-back','‹ Trở về')+'<h2>'+title+'</h2><small>X-HERO</small></header>'+html+'</section>';
-    $('net-back').onclick=quit;
-  }
-  function login(){
-    screen('Chơi Online','<div class="net-auth"><div id="net-google"></div><p>Chơi với tư cách khách</p><form id="guest"><input maxlength="24" placeholder="Tên người chơi" required autocomplete="nickname"><button>Vào sảnh</button></form></div>');
-    $('guest').onsubmit=e=>{e.preventDefault();send({type:'login',name:root.querySelector('input')!.value})};
-    if(!googleId){$('net-google').textContent='Đăng nhập Google chưa được cấu hình';return}
-    const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
-    script.onload=()=>{
-      const sdk=(window as any).google.accounts.id;
-      sdk.initialize({client_id:googleId,callback:({credential}:{credential:string})=>send({type:'login',credential})});
-      sdk.renderButton($('net-google'),{theme:'filled_blue',size:'large'});
-    };
-    document.head.append(script);
-  }
-  function lobby(){
-    screen('Sảnh Online','<p>Xin chào, '+esc(user)+' <span id="room-count" role="status"></span></p><div class="net-row"><form id="create"><input maxlength="24" placeholder="Tên phòng"><button>Tạo phòng</button></form><form id="join"><input maxlength="6" placeholder="Mã phòng" required><button>Tham gia</button></form></div><h3>Phòng đang chờ</h3><div id="rooms"></div>');
-    $('create').onsubmit=e=>{e.preventDefault();send({type:'create',name:$('create').querySelector('input')!.value})};
-    $('join').onsubmit=e=>{e.preventDefault();send({type:'join',code:$('join').querySelector('input')!.value.trim().toUpperCase()})};
-    if(invite){history.replaceState({},'',page);send({type:'join',code:invite})}
-  }
-  function waiting(r:Room){
-    const me=r.players[r.me]!,custom=typeof r.difficulty==='number';
-    screen(esc(r.name),'<div class="net-row"><b>Mã phòng · '+r.code+'</b>'+button('copy','Sao chép link')+
-      '<label>Độ khó <select id="diff" '+(me.host?'':'disabled')+'>'+Object.entries(difficulties).map(([k,v])=>'<option value="'+k+'">'+v.name+'</option>').join('')+
-      '<option value="custom">Extreme 5–999</option></select></label><form id="level" hidden><input type="number" required min="5" max="999" value="'+(custom?r.difficulty:5)+'"><button>Áp dụng</button></form></div>'+
-      '<div class="net-grid">'+Array.from({length:4},(_,i)=>{
-        const p=r.players[i];
-        return '<article style="--tone:'+colors[i]+'"><small>'+(p?.host?'♛ CHỦ PHÒNG':'P'+(i+1))+'</small><strong>'+(p?esc(p.name)+(p.google?' ✓':''):'Trống')+'</strong>'+(p?p.ready?'✓ Sẵn sàng':'Chưa sẵn sàng':'')+'</article>';
-      }).join('')+'</div><footer>'+button('ready',me.ready?'Hủy sẵn sàng':'Sẵn sàng')+
-      (me.host?button('begin','Bắt đầu',r.players.length<2||!r.players.every(p=>p.ready)):'')+'</footer>');
-    $('copy').onclick=async()=>{
-      const link=location.origin+page+'?room='+r.code;
-      try{await navigator.clipboard.writeText(link);notice('Đã sao chép link mời')}catch{prompt('Link mời',link)}
-    };
-    const diff=$('diff') as HTMLSelectElement;
-    diff.value=custom?'custom':String(r.difficulty);
-    const level=$('level');level.hidden=!custom||!me.host;
-    diff.onchange=()=>{level.hidden=diff.value!=='custom';if(level.hidden)send({type:'difficulty',value:diff.value})};
-    level.onsubmit=e=>{e.preventDefault();send({type:'difficulty',value:level.querySelector('input')!.valueAsNumber})};
-    $('ready').onclick=()=>send({type:'ready'});
-    if(me.host)$('begin').onclick=()=>send({type:'start'});
-  }
-  function draft(r:Room){
-    root.hidden=false;root.className='net-draft';
-    root.innerHTML='<header>'+button('net-back','‹ Rời phòng')+'<strong id="timer"></strong><small>'+showDifficulty(r.difficulty)+'</small></header><div id="court"></div><footer><div id="picks"></div><span id="choice"></span>'+button('pick','Chọn tướng',true)+'</footer>';
-    $('net-back').onclick=quit;
-    if(!field){
-      scene=new T.Scene();camera=new T.OrthographicCamera(-1,1,1,-1,.1,200);
-      field=createField(scene);
-      camera.position.set(0,48,32);camera.lookAt(0,0,0);
-      models=roster.map(id=>{const model=rosterModel(id);scene.add(model);return model});
-    }
-    const targets=roster.map(id=>{
-      const btn=document.createElement('button');
-      btn.dataset.hero=id;btn.setAttribute('aria-label',names[id]);
-      const owner=r.players.findIndex(p=>p.picks.includes(id));
-      btn.disabled=owner>=0||r.phase!=='draft'||r.players[r.me]!.picks.length===2;
-      if(owner>=0){btn.style.color=colors[owner]!;btn.textContent='P'+(owner+1)}
-      btn.onclick=()=>{focus=id;inspect()};
-      $('court').append(btn);return btn;
-    });
-    function inspect(){
-      if(focus&&targets[roster.indexOf(focus)]!.disabled)focus=undefined;
-      ($('pick') as HTMLButtonElement).disabled=!focus;
-      $('choice').textContent=focus?names[focus]+' · '+abilities[focus].slice(0,2).map(s=>s.name).join(', '):'Chạm vào tướng trên bản đồ';
-    }
-    inspect();
-    $('pick').onclick=()=>{if(focus)send({type:'pick',id:focus})};
-    $('picks').innerHTML=r.players.map((p,i)=>'<span style="color:'+colors[i]+'">'+esc(p.name)+' '+p.picks.length+'/2</span>').join(' ');
-    let width=0,height=0;
-    function resize(){
-      width=innerWidth;height=innerHeight;
-      const w=innerWidth,h=innerHeight,rect=$('court').getBoundingClientRect();
-      const cols=w>h?9:5,rows=Math.ceil(roster.length/cols);
-      const size=Math.min(rect.width/cols,rect.height/rows),scale=size/3.6;
-      renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
-      camera.left=-w/2/scale;camera.right=-camera.left;camera.top=h/2/scale;camera.bottom=-camera.top;camera.updateProjectionMatrix();
-      models.forEach((model,i)=>{
-        const x=(i%cols-(cols-1)/2)*size,y=(Math.floor(i/cols)-(rows-1)/2)*size;
-        model.position.set(x/scale,.1,(y/scale+.52)/.832);
-        Object.assign(targets[i]!.style,{width:size*.93+'px',height:size*.96+'px',left:w/2+x+'px',top:h/2+y+'px'});
-      });
-    }
-    resize();
-    renderer.setAnimationLoop(now=>{
-      if(width!==innerWidth||height!==innerHeight)resize();
-      $('timer').textContent=(r.phase==='load'?'Đang tải bản đồ':r.phase==='count'?'Vào trận':'Chọn 2 tướng')+' · '+Math.max(0,Math.ceil((end-Date.now())/1000))+'s';
-      models.forEach((m,i)=>{
-        m.rotation.y=.22*Math.sin(now*.001+i);
-        m.material.emissive.setHex(focus===roster[i]?0x24766c:targets[i]!.textContent?0x341c07:0);
-      });
-      field!.update(camera,{x:0,z:0},false);
-      renderer.render(scene,camera);
-    });
-    if(r.phase==='load'){renderer.render(scene,camera);send({type:'loaded'})}
-  }
+  const hall=createHall(root,renderer,send,quit,notice);
   function state(r:Room){
-    const previous=room;room=r;end=Date.now()+r.remaining;
+    const previous=room;room=r;
+    if(['load','draft','count'].includes(r.phase)){
+      hall.clear();
+      draft??=createOnlineDraft(root,renderer,send,quit);
+      draft.update(r);return;
+    }
+    draft?.dispose();draft=undefined;
     if(r.phase==='wait'){
       if(game){location.reload();return}
-      clearScene();waiting(r);return;
+      hall.waiting(r);return;
     }
-    if(['load','draft','count'].includes(r.phase)){draft(r);return}
-    clearScene();
     if(r.phase==='result'){
       if(game)game.room=r;
       document.querySelector<HTMLDialogElement>('#cp-panel')?.close();
-      screen(esc(r.result!.goal),r.players.map((p,i)=>'<p>'+esc(p.name)+' · '+(r.result!.kills[i]??0)+' mạng</p>').join('')+
-        (r.players[r.me]!.host?button('again','Về phòng chờ'):'Chờ chủ phòng'));
-      if($('again'))$('again').onclick=()=>send({type:'again'});
-      return;
+      hall.results(r);return;
     }
+    hall.clear();
     root.hidden=true;
     if(!game){game=new Online(r,send);resolve(game)}
     else{
@@ -314,47 +206,41 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
       if(leaving)return;
       if(e.code===4001){sessionStorage.removeItem(key);location.replace(page);return}
       if(room)notice('Đang kết nối lại…');
-      else screen('Mất kết nối','<p>Đang thử lại máy chủ Online…</p>');
+      else hall.message('Đang kết nối lại…');
       setTimeout(connect,1800);
     };
     ws.onmessage=e=>{
       const m=JSON.parse(e.data);
       switch(m.type){
         case 'hello':{
-          googleId=m.googleId;
           const token=sessionStorage.getItem(key);
-          if(token)send({type:'resume',token});else login();
+          if(token)send({type:'resume',token});else hall.entry(invite);
           break;
         }
         case 'expired':
           sessionStorage.removeItem(key);
-          if(game||room)location.replace(page);else login();
+          if(game||room)location.replace(page);else hall.entry(invite);
           break;
-        case 'login':sessionStorage.setItem(key,m.token);user=m.name;lobby();break;
+        case 'login':
+          sessionStorage.setItem(key,m.token);
+          hall.lobby(m.name);
+          if(invite){history.replaceState({},'',page);send({type:'join',code:invite})}
+          break;
         case 'error':notice(m.message);break;
         case 'room':state(m);break;
         case 'frame':game?.frame(m);break;
         case 'ping':game?.signal(m);break;
-        case 'list':
-          if(!$('rooms'))break;
-          if(m.roomLimit){
-            const full=m.roomCount>=m.roomLimit;
-            $('room-count').textContent=' · '+m.roomCount+'/'+m.roomLimit+' phòng'+(full?' · Đã đủ phòng':'');
-            $('create').querySelector('button')!.disabled=full;
-          }
-          $('rooms').textContent=m.rooms.length?'':m.roomCount?'Chưa có phòng nào đang chờ.':'Chưa có phòng. Hãy tạo phòng đầu tiên.';
-          for(const item of m.rooms){
-            const btn=document.createElement('button');
-            btn.textContent=item.name+'  ·  '+showDifficulty(item.difficulty)+'  ·  '+item.count+'/4   ›';
-            btn.disabled=item.count>=4;btn.onclick=()=>send({type:'join',code:item.code});$('rooms').append(btn);
-          }
+        case 'list':hall.list(m);break;
       }
     };
   }
+  function enterOnline(){
+    hall.message('Đang kết nối…');connect();
+  }
   if(invite)sessionStorage.removeItem(key);
-  if(invite||sessionStorage.getItem(key)){connect();return}
+  if(invite||sessionStorage.getItem(key)){enterOnline();return}
   const dispose=mountModeSelect(root,renderer);
   $('solo').onclick=()=>{dispose();root.remove();resolve(null)};
-  $('online').onclick=()=>{dispose();screen('Chơi Online','Đang kết nối…');connect()};
+  $('online').onclick=()=>{dispose();enterOnline()};
  });
 }

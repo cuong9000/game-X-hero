@@ -1,14 +1,12 @@
 ﻿import {randomBytes,randomInt} from 'node:crypto';
 import {WebSocketServer} from 'ws';
-import {OAuth2Client} from 'google-auth-library';
 import {difficulties,roster} from '../artifacts/simulation.mjs';
 import {Match} from './match.mjs';
 
 const clean=value=>typeof value==='string'?value.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,24):'';
 const send=(ws,data)=>{if(ws?.readyState===1)ws.send(JSON.stringify(data))};
-const google=new OAuth2Client();
 const ROOM_LIMIT=10;
-export function attach(server,googleId=process.env.GOOGLE_CLIENT_ID,clock=Date.now){
+export function attach(server,clock=Date.now){
   const sockets=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:{threshold:512}});
   const rooms=new Map(),sessions=new Map();
   server.on('upgrade',(req,socket,head)=>{
@@ -25,7 +23,7 @@ export function attach(server,googleId=process.env.GOOGLE_CLIENT_ID,clock=Date.n
     for(const ws of sockets.clients)if(ws.user&&!ws.user.room)send(ws,data);
   }
   function publish(r){
-    const players=r.players.map(p=>({name:p.name,google:p.google,ready:p.ready,connected:!!p.ws,picks:p.picks,host:r.host===p}));
+    const players=r.players.map(p=>({name:p.name,ready:p.ready,connected:!!p.ws,picks:p.picks,host:r.host===p}));
     r.players.forEach((p,me)=>send(p.ws,{type:'room',code:r.code,name:r.name,phase:r.phase,difficulty:r.difficulty,
       players,me,remaining:Math.max(0,r.deadline-clock()),result:r.result}));
   }
@@ -54,16 +52,16 @@ export function attach(server,googleId=process.env.GOOGLE_CLIENT_ID,clock=Date.n
     phase(r,'count',5000);
   }
   sockets.on('connection',ws=>{
-    send(ws,{type:'hello',googleId});
+    send(ws,{type:'hello'});
     const error=message=>send(ws,{type:'error',message});
     ws.alive=true;ws.on('pong',()=>ws.alive=true);
     ws.on('error',()=>ws.terminate());
     ws.on('close',()=>{if(ws.user?.ws===ws)detach(ws.user,false)});
-    let since=0,n=0,busy=false;
-    ws.on('message',async raw=>{
+    let since=0,n=0;
+    ws.on('message',raw=>{
       const now=clock();
       if(now-since>=1000){since=now;n=0;}
-      if(++n>80||busy)return;
+      if(++n>80)return;
       try{
         const msg=JSON.parse(raw);
         if(!msg||typeof msg!=='object')return;
@@ -81,18 +79,10 @@ export function attach(server,googleId=process.env.GOOGLE_CLIENT_ID,clock=Date.n
             publish(p.room);return;
           }
           if(type!=='login')return;
-          let name=clean(msg.name);
-          if(msg.credential){
-            if(!googleId)return error('Chưa cấu hình Google.');
-            busy=true;
-            const ticket=await google.verifyIdToken({idToken:msg.credential,audience:googleId});
-            name=clean(ticket.getPayload()?.name);
-            busy=false;
-            if(ws.readyState!==1)return;
-          }
+          const name=clean(msg.name);
           if(!name)return error('Hãy nhập tên người chơi.');
           const token=randomBytes(32).toString('hex');
-          p=ws.user={name,token,ws,google:!!msg.credential,until:Infinity};
+          p=ws.user={name,token,ws,until:Infinity};
           sessions.set(token,p);
           send(ws,{type:'login',token,name});list();return;
         }
@@ -145,7 +135,7 @@ export function attach(server,googleId=process.env.GOOGLE_CLIENT_ID,clock=Date.n
           r.players.forEach(x=>Object.assign(x,{ready:false,picks:[],loaded:false}));
           r.returning=true;delete r.result;delete r.match;phase(r,'wait');
         }
-      }catch(e){busy=false;error('Không xử lý được yêu cầu. Hãy thử lại.');}
+      }catch{error('Không xử lý được yêu cầu. Hãy thử lại.');}
     });
   });
   const heartbeat=setInterval(()=>{
