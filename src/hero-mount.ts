@@ -149,6 +149,14 @@ function hind(g:Forge,hips:number,pivot:(name:string,parent:number,point:Point)=
   g.part(hips);
   g.loft(hide,[[.492,.142,.476,-.31],[.649,.267,.604,-.31],[.839,.305,.639,-.32],
     [1.024,.231,.485,-.26],[1.107,.18,.202,-.061]]);
+  for(const s of sides){
+    g.rod(0x176e66,[s*.263,.94,-.27],[0,.684,.282],.074,.051);
+    g.rod(0xcee4ad,[s*.268,.973,-.255],[0,.719,.299],.02);
+    for(let j=0;j<4;j++)
+      g.gem(0xcebac0,[s*(.305-.008*j),.852+.041*(j%2),-.252-.122*j],.023,.034,.051);
+  }
+  g.gem(0xcee4ad,[0,.748,.305],.104,.155,.042,4);
+  g.gem(0x26fcca,[0,.76,.341],.068,.107,.031,4);
   for(const s of sides)for(const end of sides){
     const x=s*.17,z=end>0?.04:-.699;
     const knee:Point=[s*.184,.467,z+end*.096];
@@ -156,6 +164,8 @@ function hind(g:Forge,hips:number,pivot:(name:string,parent:number,point:Point)=
     pivot('mount'+s+end,hips,[x,.777,z]);
     g.rod(hide,[x,.825,z],knee,.152,.067);
     g.rod(0x24bba0,knee,ankle,.081,.048);
+    g.rod(0xcee4ad,knee,[s*.186,.414,z+end*.086],.093,.088);
+    g.rod(0xcee4ad,[s*.192,.163,z+end*.046],ankle,.069,.073);
     g.rod(ink,ankle,[ankle[0],.044,ankle[2]+.035],.061,.087);
     g.oval(0x43384b,[ankle[0],.051,ankle[2]+.061],.088,.05,.093);
   }

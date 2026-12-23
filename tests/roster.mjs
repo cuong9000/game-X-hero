@@ -12,7 +12,7 @@ try{
   const {catalog,spells,upgrades}=await server.ssrLoadModule('/src/hero-catalog.ts');
   const {damage}=await server.ssrLoadModule('/src/combat-rules.ts');
   assert.deepEqual(ids,[...source.images,'H008']);
-  const {rosterModel,rosterActor}=await server.ssrLoadModule('/src/roster-model.ts');
+  const {rosterModel,rosterActor,legacyPaladin}=await server.ssrLoadModule('/src/roster-model.ts');
   const {heroIcon,heroFigure}=await server.ssrLoadModule('/src/hero-icon.ts');
   const {skillIcon,skillSummary}=await server.ssrLoadModule('/src/campaign-skill-icon.ts');
   for(const [id,skills] of Object.entries({...abilities,upgradedRifle})){
@@ -42,6 +42,16 @@ try{
     const model=rosterModel(id);
     const coords=model.geometry.getAttribute('position');
     assert(coords.array.every(Number.isFinite));
+    for(const name of ['normal','finish']){
+      const attr=model.geometry.getAttribute(name);
+      assert.equal(attr.count,coords.count,id+' '+name);
+      assert(attr.array.every(Number.isFinite),id+' '+name);
+    }
+    if(id==='Hpal'){
+      const old=legacyPaladin();
+      assert.notEqual(old.geometry.getAttribute('position').count,coords.count);
+      old.geometry.dispose();old.material.dispose();
+    }
     const rgb=model.geometry.getAttribute('color');
     silhouettes.add(createHash('sha256').update(coords.array).update(rgb.array).digest('hex'));
     model.geometry.dispose();model.material.dispose();
@@ -60,7 +70,14 @@ try{
       assert(Math.abs(leg.rotation.x)>.1,id);
       assert.equal(leg.rotation.x,-rig.getBoneByName('mount-11').rotation.x,id);
     }
-    actor.pose({...pose,hp:0},.3,id);
+    actor.pose({...pose,windup:.9},.26,id);
+    const wind=actor.muzzle.getWorldPosition(before.clone());
+    actor.pose({...pose,cast:.95},.36,id);
+    const cast=actor.muzzle.getWorldPosition(before.clone());
+    assert(wind.distanceTo(before)>.001&&wind.distanceTo(cast)>.001,id+' casting');
+    actor.pose({...pose,veiled:true,empowered:true},.4,id);
+    assert(actor.node.children.find(n=>n.isSkinnedMesh).material.transparent,id+' veil');
+    actor.pose({...pose,hp:0},.5,id);
     assert.equal(actor.node.visible,false);
     actor.dispose();
   }
@@ -68,7 +85,7 @@ try{
   assert.equal(portraits.size,27);
   assert.equal(figures.size,27);
   console.log('PASS 27 unique local portraits, full figures and four quadruped rigs');
-  console.log('PASS 27 distinct selection meshes, animated weapons and defeated poses');
+  console.log('PASS 27 distinct selection meshes, surface attributes, strikes, casts, stealth and defeated poses');
   assert.equal(new Set(ids).size,27);
   assert.equal(new Set(ids.map(id=>names[id])).size,27);
   for(const pair of [[],['Hpal'],['Hpal','Hamg','Hjai'],['hfoo','Hpal'],['Hpal','missing']]){

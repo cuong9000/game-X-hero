@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {studio} from './hero-surface.js';
 import {rosterActor} from './roster-model.js';
 import './mode-select.css';
 
@@ -176,6 +177,7 @@ export function mountPodiums(root:HTMLElement,renderer:T.WebGLRenderer){
   canvas.classList.add('mode-sky');
   renderer.setClearAlpha(0);
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,4000);
+  const releaseStudio=studio(renderer,scene,.56);
   camera.position.z=2000;
   const key=new T.DirectionalLight(0xffe3bd,2.55),rim=new T.DirectionalLight(0x91dfff,3.1);
   key.position.set(-3,5,5);rim.position.set(3,4,-4);
@@ -237,6 +239,7 @@ export function mountPodiums(root:HTMLElement,renderer:T.WebGLRenderer){
   root.addEventListener('scroll',layout);
   layout();setMotion();
   function dispose(){
+    releaseStudio();
     observer.disconnect();
     root.onpointermove=root.onpointerleave=null;
     window.removeEventListener('resize',layout);

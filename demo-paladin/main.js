@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {rosterModel} from '../src/roster-model.ts';
+import {legacyPaladin} from '../src/roster-model.ts';
 import {paladin} from './paladin.js';
 import {citadel} from './citadel.js';
 
@@ -54,7 +54,7 @@ function setup(){
   // A close, cool fill catches the engraved surfaces without lighting the whole nave.
   const fill=new T.PointLight(0xa8d7ff,2.6,3.6);
   fill.position.set(1,2.2,1.1);scene.add(fill);
-  const hero=paladin(),old=rosterModel('Hpal'),stage=new T.Group();
+  const hero=paladin(),old=legacyPaladin(),stage=new T.Group();
   const box=new T.Box3().setFromObject(old);
   const scale=2.08/(box.max.y-box.min.y);
   old.scale.setScalar(scale);old.position.y=-box.min.y*scale;
@@ -85,7 +85,7 @@ function setup(){
   function switchHero(showOld){
     original=showOld;old.visible=original;hero.root.visible=!original;
     pressed('old',original);pressed('new',!original);
-    find('caption').textContent=original?'Mô hình đang dùng trong game':'Giáp thép · Vàng chạm khắc';
+    find('caption').textContent=original?'Paladin trước khi nâng cấp':'Giáp thép · Vàng chạm khắc';
   }
   switchHero(false);
   find('old').onclick=()=>switchHero(true);

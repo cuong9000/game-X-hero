@@ -3,7 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {regalia} from './regalia.js';
 
 const {sin,cos,PI}=Math, tau=PI*2;
-function finishes(){
+function surfaceMaps(){
+  if(typeof document==='undefined')return {map:null,chain:null};
   // Layer stippling, forging marks, long hairline scratches and a few burnished edges.
   const canvas=document.createElement('canvas'),n=canvas.width=canvas.height=512;
   const c=canvas.getContext('2d');
@@ -28,8 +29,6 @@ function finishes(){
   }
   const map=new T.CanvasTexture(canvas);
   map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
-  const mat=(color,metalness,roughness,bumpScale=.0016)=>new T.MeshStandardMaterial({
-    color,metalness,roughness,map,bumpMap:map,bumpScale,roughnessMap:map,side:T.DoubleSide});
   const mailCanvas=document.createElement('canvas');mailCanvas.width=mailCanvas.height=128;
   const m=mailCanvas.getContext('2d');
   m.fillStyle='#131313';m.fillRect(0,0,128,128);
@@ -39,6 +38,12 @@ function finishes(){
     m.lineWidth=1.5;m.strokeStyle='#ddd';m.stroke();
   }
   const chain=new T.CanvasTexture(mailCanvas);chain.wrapS=chain.wrapT=T.RepeatWrapping;chain.repeat.set(7,3);
+  return {map,chain};
+}
+function finishes(){
+  const {map,chain}=surfaceMaps();
+  const mat=(color,metalness,roughness,bumpScale=.0016)=>new T.MeshStandardMaterial({
+    color,metalness,roughness,map,bumpMap:map,bumpScale,roughnessMap:map,side:T.DoubleSide});
   const mail=new T.MeshStandardMaterial({color:0x535456,metalness:.7,roughness:.58,map:chain,bumpMap:chain,bumpScale:.004});
   return {steel:mat(0x97a5b4,.85,.36),gold:mat(0xe6ae56,.84,.34),blue:mat(0x153762,.66,.37),
     iron:mat(0x26334a,.76,.45),leather:mat(0x492719,.12,.77,.003),mail,

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {sculpt,type Kind} from './actor-sculpt.js';
+import {infantry,type Infantry} from './creature-infantry.js';
+import {creatureMaterial,dressSurface} from './creature-surface.js';
 
 function contactShadow(){
   const n=48, pixels=new Uint8Array(n*n*4);
@@ -18,18 +20,22 @@ function contactShadow(){
 
 /** One shared bind pose per archetype, independent skeletons per combatant. */
 export function createActors(){
-  const templates=new Map<Kind,ReturnType<typeof sculpt>>();
+  const templates=new Map<Kind|Infantry,ReturnType<typeof sculpt>>();
   const shadow=contactShadow();
   const cleanup:(()=>void)[]=[];
   let next=0;
-  function make(kind:Kind){
-    const template=templates.get(kind)??sculpt(kind);
-    templates.set(kind,template);
+  function make(kind:Kind|Infantry){
+    let template=templates.get(kind);
+    if(!template){
+      template=kind==='mage'||kind==='ally'?sculpt(kind):infantry(kind);
+      dressSurface(template.geometry);
+      templates.set(kind,template);
+    }
     const {geometry,pivots}=template;
-    const heavy=kind==='heavy',orc=heavy||kind==='orc',mage=kind==='mage';
+    const heavy=kind==='heavy',ghoul=kind==='ghoul',orc=heavy||kind==='orc'||ghoul,mage=kind==='mage';
     const root=new T.Group();
     root.name=kind;
-    const material=new T.MeshPhongMaterial({vertexColors:true,shininess:16,specular:0x383547});
+    const material=creatureMaterial();
     const mesh=new T.SkinnedMesh(geometry,material);
     const bones=pivots.map(()=>new T.Bone());
     const joints:Record<string,T.Bone>={};
@@ -89,7 +95,13 @@ export function createActors(){
         foot.rotation.set(bend-thigh.rotation.x-.32*raised,-s*.128,-thigh.rotation.z);
         tail.rotation.set(-.11-.29*run-.14*s*lift+.043*breath,.11*swing,s*.055+.087*sway);
       }
-      if(orc){
+      if(ghoul){
+        upR.rotation.set(.48-.41*swing+1.13*attack,-.28,.29+.49*strike);
+        upL.rotation.set(.63+.41*swing+.81*strike,.21,-.33-.34*recoil);
+        lowR.rotation.x=.74-.52*attack;
+        lowL.rotation.x=.69-.48*strike;
+        grip.rotation.x=-.39-.35*attack;
+      }else if(orc){
         upR.rotation.set(.35-.61*swing+1.2*recoil+.49*strike,0,.44+.23*strike);
         lowR.rotation.x=.85+.29*swing+.28*recoil;
         grip.rotation.x=-.32-upR.rotation.x-lowR.rotation.x+1.08*recoil-1.31*strike;

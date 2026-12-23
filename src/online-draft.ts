@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {studio} from './hero-surface.js';
 import type {Room} from './online.js';
 import {names,type Id} from './dual.js';
 import {abilities,roster} from './hero-skills.js';
@@ -36,6 +37,7 @@ export function createOnlineDraft(root:HTMLElement,renderer:T.WebGLRenderer,send
   canvas.classList.add('mode-sky','draft-sky');
   renderer.setClearAlpha(0);
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,4000);
+  const releaseStudio=studio(renderer,scene,.56);
   camera.position.z=2000;
   const key=new T.DirectionalLight(0xffe4c7,2.6),rim=new T.DirectionalLight(0x91dfff,3.2);
   key.position.set(-3,5,5);rim.position.set(3,4,-4);
@@ -52,7 +54,7 @@ export function createOnlineDraft(root:HTMLElement,renderer:T.WebGLRenderer,send
     button.onclick=()=>{selected=id;inspect();paint(0)};
     court.append(button);
 
-    const pivot=new T.Group(),model=rosterModel(id);
+    const pivot=new T.Group(),model=rosterModel(id,true);
     const trim=new T.MeshBasicMaterial({color:0x67d2ff});
     const base=new T.Mesh(stone,slate),edge=new T.Mesh(ring,trim);
     edge.position.y=.035;
@@ -152,6 +154,7 @@ export function createOnlineDraft(root:HTMLElement,renderer:T.WebGLRenderer,send
     if(r.phase==='load')send({type:'loaded'});
   }
   function dispose(){
+    releaseStudio();
     observer.disconnect();
     window.removeEventListener('resize',resize);
     renderer.setAnimationLoop(null);

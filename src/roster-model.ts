@@ -1,7 +1,12 @@
 import * as T from 'three';
 import {Forge,type Point} from './actor-forge.js';
 import {mount} from './hero-mount.js';
-import {carapace,insignia} from './hero-regalia.js';
+import {carapace,focus,insignia} from './hero-regalia.js';
+import {armor} from './champion-armor.js';
+import {crest} from './champion-crest.js';
+import {proportions,polish} from './champion-form.js';
+import {finishes,heroFinish} from './hero-surface.js';
+import {knightActor,knightStatue} from './knight.js';
 
 const ink=0x18172b,leather=0x583140,gold=0xffb936,ivory=0xffefca,silver=0xc1d8f1,
   frost=0x5cfaff,peach=0xee9970,ember=0xff5029,mint=0x5bffac;
@@ -40,7 +45,9 @@ const liveries: Record<string,Livery>={
 
 export function rosterWeapon(id:string){return (liveries[id]??liveries.Hpal!)[6];}
 const sides=[-1,1];
-function sculpt(id:string,animated:boolean){
+function sculpt(id:string,animated:boolean,compact=false){
+  // Only the comparison viewer requests the old knight. Live Hpal uses knight.ts.
+  const legacy=id==='Hpal';
   const [coat,lining,edge,jewel,skin,hair,weapon]=liveries[id]??liveries.Hpal!;
   const is=(...codes:string[])=>codes.includes(id);
   const giant=is('Otch','O00B','Ucrl','Nplh','Npbm','Hmkg','H008','H002');
@@ -49,7 +56,7 @@ function sculpt(id:string,animated:boolean){
   const riding=is('Hamg','Emoo','H000','H007');
   const archer=weapon==='bow';
   const bare=is('Obla','Otch','Edem','Nbst');
-  const g=new Forge();
+  const g=new Forge(finishes(coat,lining,edge,jewel,skin,hair),compact);
   // Most parts are authored in model space. Keep their animation pivot separate
   // from the drafting origin used for the grip-local weapons and head.
   const bind:Point[]=[];
@@ -62,7 +69,8 @@ function sculpt(id:string,animated:boolean){
   if(id==='Ucrl'){
     carapace(g,hips,base,pivot);
     const geometry=g.finish();
-    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.41,metalness:.3});
+    polish(geometry);
+    const material=heroFinish(geometry);
     return {geometry,material,pivots:g.pivots,bind,weapon,robe,wing,giant};
   }
   const width=giant?.47:robe||archer?.29:.365;
@@ -105,7 +113,7 @@ function sculpt(id:string,animated:boolean){
       g.rod(ink,[s*.13,.69,0],[foot,.23,z],.146,.12);
       g.rod(lining,[s*.15,.71,0],[foot,.525,z*.55],.148,.173);
       const shin=pivot('shin'+s,thigh,[foot,.341,z]);
-      if(animated){
+      if(!legacy){
         g.loft(coat,[[.136,.119,.12,z,foot],[.364,.149,.156,z,foot]],8);
         pivot('boot'+s,shin,[foot,.15,z]);
         g.loft(coat,[[0,.16,.224,z+.054,foot],[.109,.162,.235,z+.057,foot],[.204,.127,.14,z,foot]],8);
@@ -184,8 +192,22 @@ function sculpt(id:string,animated:boolean){
     g.loft(coat,[[-.35,.406,.297,-.045],[-.183,.354,.32],[.162,.334,.307],[.352,.241,.208,-.02],[.447,.033,.056,-.241]]);
     g.oval(ink,[0,-.025,.16],.304,.312,.222);
   }
-  g.oval(helm?ink:skin,[0,0,hood?.154:0],beast?.379:.286,.325,.282,10);
   const f=hood?.154:0;
+  if(legacy)g.oval(skin,[0,0,0],.286,.325,.282,10);
+  else if(beast||helm)g.oval(helm?ink:skin,[0,0,f],beast?.379:.286,.325,.282,12);
+  else{
+    // Chin, jaw, cheeks, temples, cranium. Keep the nose bridge clear of the eye sockets.
+    g.loft(skin,[[-.323,.076,.093,f+.098],[-.277,.159,.142,f+.063],[-.191,.212,.209,f+.033],
+      [-.062,.263,.254,f+.019],[.008,.253,.258,f+.009],[.09,.269,.272,f+.007],
+      [.208,.241,.255,f],[.291,.161,.168,f-.021],[.324,.042,.061,f-.033]],16);
+    g.loft(skin,[[-.111,.042,.024,f+.292],[-.081,.051,.052,f+.294],[.054,.023,.024,f+.26]],9);
+    if(!is('Ulic','N00W','Edem','H008','Oshd')){
+      for(const s of sides){
+        g.rod(leather,[0,-.161,f+.249],[s*.083,-.17,f+.218],.013,.006);
+        g.rod(skin,[0,-.181,f+.243],[s*.062,-.175,f+.224],.017,.009);
+      }
+    }
+  }
   for(const s of sides){
     if(beast){
       g.oval(hair,[s*.263,.234,-.053],.141,.159,.099);
@@ -211,12 +233,20 @@ function sculpt(id:string,animated:boolean){
       g.rod(edge,[s*.261,-.041,.201],[0,-.12,.319],.052,.047);
     }
     const eyes=helm||beast||wing||is('Ulic','Edem','N00W','Obla','Ewar','Hvwd','Nklj');
-    const eyeX=beast?.134:.119;
-    g.oval(ink,[s*eyeX,.002,f+.261],.093,.061,.04);
-    g.rod(ink,[s*.045,.028,f+.306],[s*.214,.089,f+.233],.034,.018);
-    g.oval(eyes?jewel:ivory,[s*eyeX,.004,f+.29],.059,.041,.022);
-    if(!eyes)g.oval(ink,[s*eyeX,.009,f+.307],.027,.039,.011);
-    g.gem(0xffffff,[s*.106,.024,f+.316],.013,.012,.007);
+    if(legacy){
+      g.oval(ink,[s*.119,.002,.261],.093,.061,.04);
+      g.rod(ink,[s*.045,.028,.306],[s*.214,.089,.233],.034,.018);
+      g.oval(ivory,[s*.119,.004,.29],.059,.041,.022);
+      g.oval(ink,[s*.119,.009,.307],.027,.039,.011);
+      g.gem(0xffffff,[s*.106,.024,.316],.013,.012,.007);
+    }else{
+      const eyeX=beast?.134:.109,eyeZ=f+(beast||helm?.272:.237);
+      g.oval(ink,[s*eyeX,.002,eyeZ],.076,.04,.028);
+      g.rod(ink,[s*.042,.029,eyeZ+.032],[s*.183,.067,eyeZ-.021],.024,.014);
+      g.oval(eyes?jewel:ivory,[s*eyeX,.001,eyeZ+.019],.055,.022,.016);
+      if(!eyes)g.oval(ink,[s*eyeX,.001,eyeZ+.034],.021,.022,.009);
+      g.gem(0xffffff,[s*eyeX-.006,.013,eyeZ+.043],.007,.007,.005);
+    }
     if(horn){
       const bend:Point=[s*.491,.201,-.051];
       const color=id==='Edem'?ink:edge;
@@ -238,9 +268,6 @@ function sculpt(id:string,animated:boolean){
     g.gem(edge,[0,.053,.333],.049,.218,.048,5);
     g.gem(jewel,[0,.179,.329],.064,.093,.045,4);
     g.gem(coat,[0,-.16,.213],.217,.175,.109);
-  }else{
-    g.gem(skin,[0,-.073,f+.267],.056,.071,.057);
-    g.rod(leather,[-.073,-.155,f+.25],[.073,-.155,f+.25],.015);
   }
   if(id==='Ulic'){
     // Hollow cheekbones and individual teeth, visible inside the hood.
@@ -310,6 +337,10 @@ function sculpt(id:string,animated:boolean){
     }
     g.gem(jewel,[0,.201,f+.332],.067,.102,.039,4);
   }
+  if(legacy){
+    g.gem(skin,[0,-.073,.267],.056,.071,.057);
+    g.rod(leather,[-.073,-.155,.25],[.073,-.155,.25],.015);
+  }else crest(g,id,hair,coat,edge,lining,jewel);
   insignia(g,id,base,head,lining,edge,hair);
 
   // Grip-local blades, charms and shields. Left hand is the primary weapon.
@@ -417,18 +448,13 @@ function sculpt(id:string,animated:boolean){
           g.rod(edge,[0,.33,0],[0,.915,0],.101,0);
           break;
         default:
-          for(const d of sides){
-            g.rod(edge,[0,.566,0],[d*.207,.827,0],.061,.038);
-            g.rod(edge,[d*.207,.827,0],[d*(weapon==='totem'?.303:.117),1.089,0],.044,0);
-          }
-          g.gem(coat,[0,.858,0],.152,.257,.146);
-          g.gem(jewel,[0,.88,.066],.131,.199,.125);
-          g.gem(ivory,[0,.914,.156],.057,.124,.053);
+          focus(g,id,coat,edge,jewel);
           if(weapon==='totem')for(let i=-1;i<=1;i++)
             g.rod(lining,[i*.095,.942,0],[i*.226,1.274,-.106],.093,0);
       }
     }
   }
+  if(!legacy)armor(g,{id,coat,lining,edge,jewel,skin,hair,width,robe,bare,wing,archer,riding,giant});
   // Lift only the rider and its bind pose. The mount stays at ground level.
   const riderBones=bind.length;
   if(riding){
@@ -437,26 +463,33 @@ function sculpt(id:string,animated:boolean){
     mount(g,id,saddle,pivot);
   }
   const geometry=g.finish();
-  const pos=geometry.getAttribute('position');
-  const joints=geometry.getAttribute('skinIndex');
-  const offset=new T.Vector3(0,1.648,.067),v=new T.Vector3(),axis=new T.Vector3(1,0,0);
-  for(let i=0;i<pos.count;i++){
-    const part=joints.getX(i);
-    if(part===head){
+  if(legacy){
+    const pos=geometry.getAttribute('position'),joints=geometry.getAttribute('skinIndex');
+    const offset=new T.Vector3(...bind[head]!),v=new T.Vector3(),axis=new T.Vector3(1,0,0);
+    for(let i=0;i<pos.count;i++)if(joints.getX(i)===head){
       v.fromBufferAttribute(pos,i).sub(offset).applyAxisAngle(axis,-.316).add(offset);
       pos.setXYZ(i,v.x,v.y,v.z);
     }
-    if(riding&&part<riderBones)pos.setY(i,pos.getY(i)+.31);
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.18});
+    return {geometry,material,pivots:g.pivots,bind,weapon,robe,wing,giant};
   }
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
-  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.18});
+  proportions(id,riding)(geometry,bind,g.pivots,riderBones);
+  polish(geometry);
+  const material=heroFinish(geometry);
   return {geometry,material,pivots:g.pivots,bind,weapon,robe,wing,giant};
 }
 
+export function legacyPaladin(){
+  const {geometry,material}=sculpt('Hpal',false);
+  return new T.Mesh(geometry,material);
+}
+
 /** One draw per figure. Geometry and material belong to the calling scene. */
-export function rosterModel(id:string){
-  const {geometry,material}=sculpt(id,false);
+export function rosterModel(id:string,compact=false){
+  if(id==='Hpal')return knightStatue();
+  const {geometry,material}=sculpt(id,false,compact);
   geometry.deleteAttribute('skinIndex');
   geometry.deleteAttribute('skinWeight');
   const mesh=new T.Mesh(geometry,material);
@@ -464,10 +497,11 @@ export function rosterModel(id:string){
   return mesh;
 }
 
-type CombatPose={x:number;z:number;yaw:number;hp:number;moving:boolean;hurt:number;attack:number;veiled?:boolean;empowered?:boolean};
+export type CombatPose={x:number;z:number;yaw:number;hp:number;moving:boolean;hurt:number;attack:number;veiled?:boolean;empowered?:boolean;cast?:number;windup?:number};
 
 /** Battle version of the miniature, with one rigid bone per armour section. */
 export function rosterActor(id:string){
+  if(id==='Hpal')return knightActor();
   const {geometry,material,pivots,bind,weapon,robe,wing,giant}=sculpt(id,true);
   const node=new T.Group();
   node.name=id;
@@ -498,11 +532,13 @@ export function rosterActor(id:string){
   }));
   const muzzle=new T.Object3D();
   muzzle.name='muzzle';
-  if(id==='H008')muzzle.position.set(-.294,.617,1.068);
+  if(id==='Ucrl')muzzle.position.set(.335,.015,.434);
+  else if(id==='H008')muzzle.position.set(-.294,.617,1.068);
   else if(weapon==='gun')muzzle.position.set(-.33,.44,.81);
   else if(weapon==='bow')muzzle.position.set(0,0,.18);
   else if(weapon==='claws'||weapon==='ring')muzzle.position.set(-.18,.32,.28);
   else muzzle.position.set(0,robe||weapon==='staff'?.872:.61,.09);
+  if(id!=='Ucrl')muzzle.position.multiply(new T.Vector3(.82,.94,.88));
   joint('hand-1').add(muzzle);
 
   // Radially graded contact patch, with no texture or shadow-map pass.
@@ -518,7 +554,7 @@ export function rosterActor(id:string){
   node.add(shade,mesh);
 
   let previous=-1,run=0,phase=0;
-  const ranged=robe||weapon==='gun'||weapon==='bow'||weapon==='ring';
+  const ranged=robe||weapon==='gun'||weapon==='bow'||id==='H007'||id==='H000';
   const paired=weapon==='claws'||id==='Nbst'||id==='Hmkg'||weapon==='glaive'&&id!=='Nplh';
   function pose(p:CombatPose,time:number,_code:string,_ally?:boolean){
     node.position.set(p.x,0,p.z);
@@ -539,21 +575,23 @@ export function rosterActor(id:string){
     const breath=Math.sin(time*2.65),flutter=Math.sin(time*4.25);
     // The combat snapshot counts down from one for a third of a second.
     const attack=T.MathUtils.clamp(p.attack,0,1),hurt=T.MathUtils.clamp(p.hurt,0,1);
-    const wind=attack**3,stroke=Math.sin(Math.PI*attack),pull=stroke*(ranged?.49:1);
-    hips.position.y=bind[0]![1]+.028*lift*lift;
+    const cast=p.cast??0,wind=(p.windup??0)*(1-cast);
+    const stroke=T.MathUtils.smoothstep(attack,0,.93)*(1-cast);
+    const pull=stroke*(ranged?.49:1),follow=Math.sin(attack*Math.PI)*attack;
+    hips.position.y=bind[0]![1]+.028*lift*lift-.035*pull-.026*hurt;
     hips.rotation.y=.112*gait;
     if(tail){
       tail.rotation.y=flutter*.24+gait*.22;
       tail.rotation.x=run*.27+breath*.055;
       for(const leg of legs)leg.bone.rotation.x=leg.sign*.55*gait;
     }
-    body.rotation.set(.017*breath+.113*run-.19*hurt+.16*pull,
-      -.208*gait+.43*pull-.35*wind,.043*lift-.112*hurt,'YXZ');
-    head.rotation.set(.227-body.rotation.x*.81+.018*flutter,-body.rotation.y*.81-hips.rotation.y,0);
+    body.rotation.set(.017*breath+.113*run-.19*hurt+.16*pull-.09*cast-.08*wind,
+      -.157*gait+.34*pull-.35*wind+.119*follow,.043*lift-.112*hurt,'YXZ');
+    head.rotation.set(.062-body.rotation.x*.81+.018*flutter,-body.rotation.y*.81-hips.rotation.y,0);
     for(const {s,thigh,shin,boot,mantle,arm,elbow,hand} of limbs){
       const step=Math.max(0,s*lift);
-      const bend=.65*step;
-      thigh.rotation.x=tail?s*.056*gait:-s*.61*gait-bend*.56;
+      const bend=.88*step;
+      thigh.rotation.x=tail?s*.056*gait:-s*.54*gait-bend*.56;
       shin.rotation.x=tail?0:bend;
       boot.rotation.x=tail?0:-thigh.rotation.x-bend-.094*step;
       if(wing)mantle.rotation.y=s*(.115*flutter+.21*run+.26*pull);
@@ -561,14 +599,17 @@ export function rosterActor(id:string){
       const active=s===-1||paired;
       const reach=active?stroke:0;
       const raise=active?wind:0;
+      const invoke=cast*(active?1:.64);
+      const guard=active?0:hurt*.42;
       const stride=active&&(robe||weapon==='staff')?.14:.315;
-      arm.rotation.set(.026*breath+s*stride*gait*(1-attack)-.91*reach-.58*raise,
-        active?-s*.14*reach:0,s*(.051+.193*raise+.1*reach));
-      elbow.rotation.x=.49*reach-.24*raise-.055*breath;
-      const angle=ranged?.5*reach-.29*raise:1.35*reach-.83*raise;
-      hand.rotation.set(angle-arm.rotation.x-elbow.rotation.x,0,s*(.091*raise-.068*reach));
+      arm.rotation.set(.026*breath+s*stride*gait*(1-attack)-1.03*reach-1.16*raise-1.21*invoke-guard,
+        active?-s*.14*reach:0,s*(.051+.193*raise+.1*reach+.31*invoke));
+      elbow.rotation.x=.49*reach-.24*raise-.055*breath-.26*invoke;
+      const angle=ranged?(weapon==='gun'?.94:.46)*reach-.29*raise:
+        (weapon==='claws'?.71:1.37)*reach-.83*raise+(active?.45*follow:0);
+      hand.rotation.set(angle-arm.rotation.x-elbow.rotation.x-.49*invoke,0,s*(.091*raise-.068*reach));
     }
-    material.emissive.setRGB(.69*hurt,.115*hurt,.052*hurt);
+    material.emissive.setRGB(.53*hurt+.04*cast,.072*hurt+.053*cast,.031*hurt+.11*cast);
   }
   function dispose(){
     node.removeFromParent();

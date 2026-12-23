@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // Keep the strip in world space. It must not follow the player after contact.
-export function hammerFx(scene){
+export function weaponTrail(scene:T.Scene){
   const group=new T.Group();
   scene.add(group);
   const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,
@@ -24,31 +24,33 @@ export function hammerFx(scene){
   const history=Array.from({length:count},()=>({point:new T.Vector3(),time:-1}));
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
   let start=-1,last=-1;
-  function update(time,tip,hit,charge){
+  function update(time:number,tip:T.Object3D,hit:{x:number;z:number}|undefined,charge:number,tone:number){
     if(reduced.matches){group.visible=false;return}
     tip.getWorldPosition(sample);
     if(hit){
       start=time;
+      flecks.material.color.setHex(tone);
+      material.color.copy(flecks.material.color);
       origin.set(hit.x,1.21,hit.z);
     }
     const age=time-start;
     group.visible=charge>0||age<.39;
     if(!group.visible)return;
-    if(last<time-.22||history[0].point.distanceToSquared(sample)>16){
+    if(last<time-.22||history[0]!.point.distanceToSquared(sample)>16){
       for(const h of history){h.point.copy(sample);h.time=-1}
     }
     last=time;
-    const h=history.pop();
+    const h=history.pop()!;
     h.point.copy(sample);h.time=time;history.unshift(h);
     ribbon.visible=age<.27||charge>0;
     const fade=age<.27?1-age/.27:charge*.46;
     for(let i=0;i<count;i++){
-      const v=history[i],intensity=Math.max(0,1-(time-v.time)/.155)*fade;
+      const v=history[i]!,intensity=Math.max(0,1-(time-v.time)/.155)*fade;
       const p=v.point,k=2*i;
       positions.setXYZ(k,p.x-.055*intensity,p.y+.08*intensity,p.z);
       positions.setXYZ(k+1,p.x+.055*intensity,p.y-.08*intensity,p.z);
-      tint.setXYZW(k,1,.63,.14,intensity*.88);
-      tint.setXYZW(k+1,1,.25,.015,intensity*.15);
+      tint.setXYZW(k,1,.9,.72,intensity*.88);
+      tint.setXYZW(k+1,1,.62,.36,intensity*.15);
     }
     positions.needsUpdate=tint.needsUpdate=true;
     flecks.visible=age<.39;

@@ -3,7 +3,7 @@ import * as T from 'three';
 // Periodic relief in world units keeps the W3E atlas readable from shoulder
 // height without having to enlarge the texture of the entire map.
 export function slate(width:number,height:number){
-  const n=512,pixels=new Uint8Array(n*n);
+  const n=512,pixels=new Uint8Array(n*n*4);
   let seed=87913;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
   const field=Float32Array.from({length:256*256},()=>random()-.5);
@@ -17,7 +17,7 @@ export function slate(width:number,height:number){
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const u=x/n,v=y/n;
     const grain=noise(u,v,128)*.21+noise(u,v,64)*.25+noise(u,v,32)*.36+noise(u,v,16)*.45;
-    const row=v*8+.038*grain,col=u*4+.5*Math.floor(row)+.018*grain;
+    const row=v*8+.066*grain,col=u*4+.5*Math.floor(row)+.031*grain;
     const dx=Math.abs(col-Math.round(col))*2,dy=Math.abs(row-Math.round(row));
     const gap=Math.min(dx,dy,(dx+dy-.055-grain*.06)*.7);
     const bevel=T.MathUtils.smoothstep(gap,.005,.052);
@@ -25,10 +25,17 @@ export function slate(width:number,height:number){
     const vein=Math.max(0,1-24*Math.abs(.18+strata+grain*.27));
     const tone=sample(Math.floor(col)&3,Math.floor(row),8);
     // Offset odd courses by half a slab and share values across both seams.
-    const stone=155+30*tone+24*strata+28*grain+random()*12+vein*25;
-    pixels[y*n+x]=Math.round(T.MathUtils.lerp(63,stone,bevel));
+    const weather=noise(u+.008*grain,v,4)+noise(u,v,16)*.41+grain*.45;
+    const wear=Math.abs(noise(u+grain*.024,v,4)+grain*.07+.12);
+    const fracture=Math.max(0,1-140*wear)*T.MathUtils.smoothstep(weather,-.06,.15);
+    const stone=153+37*tone+32*strata+39*grain+random()*13+vein*32-68*fracture;
+    const index=(y*n+x)*4;
+    pixels[index]=T.MathUtils.clamp(Math.round(T.MathUtils.lerp(54,stone,bevel)),0,255);
+    pixels[index+1]=T.MathUtils.clamp(145+182*weather,0,255);
+    pixels[index+2]=T.MathUtils.clamp(96+246*grain+70*strata,0,255);
+    pixels[index+3]=255;
   }
-  const relief=new T.DataTexture(pixels,n,n,T.RedFormat);
+  const relief=new T.DataTexture(pixels,n,n,T.RGBAFormat);
   relief.wrapS=relief.wrapT=T.RepeatWrapping;
   relief.repeat.set(width/7.2,height/7.2);
   relief.generateMipmaps=true;

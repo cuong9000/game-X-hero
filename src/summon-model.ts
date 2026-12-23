@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {Forge,type Point} from './actor-forge.js';
+import {creatureMaterial,dressSurface} from './creature-surface.js';
 
 const midnight=0x191831,ivory=0xfff3d3,gold=0xffb53c,cyan=0x72faff;
 const colors:Record<string,[number,number,number]>={
@@ -61,9 +62,20 @@ function sculpt(kind:string){
       g.oval(trim,[0,.39,-.059],.329,.227,.452);
       g.rod(gold,[0,.57,.216],[0,.591,-.312],.033);
       g.rod(gold,[0,.42,.306],[0,.692,.586],.069,.009);
+      for(const s of sides)for(let j=0;j<4;j++){
+        const z=.113-j*.122;
+        g.rod(midnight,[0,.607,z],[s*.293,.425,z-.074],.017,.032,5);
+        g.gem(magic,[s*.271,.49,z-.055],.036,.046,.039,4);
+      }
     }else{
       g.oval(trim,[0,h+.081,.252],bear?.377:.249,.302,.274);
       g.rod(base,[0,h+.09,-.31],[0,h+.298,bear?-.59:-.855],.136,.072);
+      for(const s of sides)for(let i=0;i<5;i++){
+        const x=(bear?.276:.195)*s,y=h+.252-i*.052;
+        g.rod(i%2?base:trim,[x*.66,y,.321],[x*1.26,y-.094,.11],.071,0,5);
+      }
+      g.rod(gold,[0,h+.11,.299],[0,h+.132,.367],bear?.303:.228,bear?.277:.207,10);
+      g.gem(magic,[0,h-.034,.516],.067,.102,.037,4);
     }
     for(const s of sides){
       for(let i=0;i<(beetle?3:2);i++){
@@ -90,6 +102,10 @@ function sculpt(kind:string){
     if(!beetle){
       g.oval(trim,[0,-.051,.19],.136,.117,.169);
       g.oval(midnight,[0,-.015,.331],.074,.065,.055);
+      for(const s of sides){
+        g.rod(midnight,[s*.04,.083,.232],[s*.16,.109,.179],.017,.024,5);
+        g.rod(ivory,[s*.082,-.082,.284],[s*.074,-.179,.306],.024,0,5);
+      }
     }
   }else if(bird){
     const owl=kind==='owl',phoenix=kind==='phoenix';
@@ -108,6 +124,10 @@ function sculpt(kind:string){
     for(const s of sides){
       limb(s,0,[s*.091,.028,0]);
       g.rod(base,[0,0,0],[s*.456,.064,.022],.144,.091);
+      for(let i=0;i<5;i++){
+        const x=.098*i;
+        g.rod(owl?base:gold,[s*x,.089,.049],[s*(x+.197),.139,-.18],.063,.012,5);
+      }
       for(let i=0;i<7;i++){
         const x=.074*i;
         g.rod(i%2?base:trim,[s*x,.049,.052],[s*(.15+i*.094),i*.031,-.426+.04*i],.079,.016,5);
@@ -120,6 +140,11 @@ function sculpt(kind:string){
     g.gem(magic,[0,.926,.308],.132,.204,.061);
     g.oval(base,[0,1.326,.037],.243,.233,.198);
     for(const s of sides){
+      for(let i=0;i<4;i++){
+        const y=.672+i*.136;
+        g.rod(trim,[s*.109,y,.234],[s*.328,y+.038,.119],.027,.063,5);
+        g.gem(magic,[s*.319,y+.038,.163],.037,.044,.046,4);
+      }
       g.rod(trim,[s*.159,1.37,0],[s*.366,1.664,-.074],.103,0);
       g.gem(magic,[s*.092,1.371,.22],.075,.039,.029);
       limb(s,0,[s*.188,.582,0]);
@@ -178,7 +203,7 @@ function sculpt(kind:string){
     g.rod(base,[0,-.104,0],[0,-.477,-.166],.112,0);
   }
   const floating=bird||kind==='light'||kind==='spirit'||kind==='frost';
-  return {geometry:g.finish(),pivots:g.pivots,limbs,floating,bird,animal,magic};
+  return {geometry:dressSurface(g.finish()),pivots:g.pivots,limbs,floating,bird,animal,magic};
 }
 
 type Pose={x:number;z:number;hp:number;yaw:number;hurt:number;attack:number;moving:boolean;pet?:{hidden:boolean}|undefined};
@@ -193,7 +218,7 @@ export function summonModels(){
     const template=templates.get(kind)??sculpt(kind);
     templates.set(kind,template);
     const {geometry,pivots,limbs,bird,floating,animal,magic}=template;
-    const material=new T.MeshPhongMaterial({vertexColors:true,shininess:24});
+    const material=creatureMaterial();
     const mesh=new T.SkinnedMesh(geometry,material);
     const bones=pivots.map(()=>new T.Bone());
     pivots.forEach(({name,at,parent},i)=>{

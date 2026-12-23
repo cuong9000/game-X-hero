@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {studio} from './hero-surface.js';
 import {rosterModel} from './roster-model.js';
 import type {Id} from './dual.js';
 import {palette,roster} from './hero-skills.js';
@@ -126,6 +127,7 @@ function fountain(scene:T.Scene,glow:T.Texture){
 
 export function heroCourt(renderer:T.WebGLRenderer,targets:HTMLButtonElement[]){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,150);
+  const releaseStudio=studio(renderer,scene,.56);
   const elevation=.79,foreshortening=Math.sin(elevation);
   camera.position.set(0,60*foreshortening,60*Math.cos(elevation));camera.lookAt(0,0,0);
   scene.add(new T.HemisphereLight(0xe3f5ff,0x9d8094,1.65));
@@ -138,7 +140,7 @@ export function heroCourt(renderer:T.WebGLRenderer,targets:HTMLButtonElement[]){
   const animateWater=fountain(scene,glow);
   const shadow=new T.MeshBasicMaterial({color:0x010711,map:glow,transparent:true,depthWrite:false});
   const actors=roster.map((id,i)=>{
-    const base=new T.Group(),model=rosterModel(id);
+    const base=new T.Group(),model=rosterModel(id,true);
     const shade=new T.Mesh(plane,shadow);
     shade.rotation.x=-Math.PI/2;shade.scale.setScalar(4.4);shade.position.y=.01;
     const ring=new T.Mesh(plane,new T.MeshBasicMaterial({
@@ -193,6 +195,7 @@ export function heroCourt(renderer:T.WebGLRenderer,targets:HTMLButtonElement[]){
     renderer.domElement.dataset.triangles=String(renderer.info.render.triangles);
   }
   function dispose(){
+    releaseStudio();
     const resources=new Set<T.Material | T.BufferGeometry>([plane,shadow]);
     scene.traverse(o=>{
       if(o instanceof T.Mesh)resources.add(o.geometry);

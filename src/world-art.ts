@@ -2,6 +2,8 @@ import * as T from 'three';
 import data from './world-data.json';
 import {castle,roads,boss,project,ice,arenas,gates} from './world.js';
 import {mountainSky,slate,spruce} from './field-surface.js';
+import {landmarks} from './field-landmarks.js';
+import {fieldAir} from './field-atmosphere.js';
 
 // Paint the supplied W3E tile indices on a single surface. Height is kept
 // level for the campaign's XZ simulation and original attack ranges.
@@ -13,7 +15,7 @@ export function createField(scene:T.Scene){
   const width=(data.width-1)*step,height=(data.height-1)*step;
   c.scale(canvas.width/width,canvas.height/height);
   c.translate(-start.x,-start.z);
-  const colors=['#4f6464','#48605e','#8d806b','#32465c','#475973','#62829c','#84b2c9','#465b73','#bdd5e4'];
+  const colors=['#3d5952','#354f51','#79715a','#253748','#3b4858','#4e6c83','#6d94a5','#425367','#8b9da8'];
   let seed=781;
   function random(){seed=seed*16807%2147483647;return seed/2147483647;}
   for(let j=0;j<data.height-1;j++)for(let i=0;i<data.width-1;i++){
@@ -26,10 +28,10 @@ export function createField(scene:T.Scene){
   type P={x:number,z:number};
   function road(a:P,b:P,w:number){
     c.beginPath();c.moveTo(a.x,a.z);c.lineTo(b.x,b.z);
-    for(const [color,size] of [['#1b273a',w+.55],['#e4b575',w+.3],['#385365',w]] as const){
+    for(const [color,size] of [['#152130',w+.9],['#bd9256',w+.75],['#273140',w+.49],['#9c7c49',w+.18],['#4e5964',w]] as const){
       c.strokeStyle=color;c.lineWidth=size;c.stroke();
     }
-    c.setLineDash([.4,1.7]);c.lineWidth=.1;c.strokeStyle='#9ebabb';c.stroke();c.setLineDash([]);
+    c.setLineDash([.4,1.7]);c.lineWidth=.11;c.strokeStyle='#b2ac8966';c.stroke();c.setLineDash([]);
   }
   function plaza(p:P,r:number){
     c.fillStyle='#234359';c.strokeStyle='#edc584';
@@ -59,7 +61,7 @@ export function createField(scene:T.Scene){
     }
     c.restore();
   }
-  for(const p of new Set(arenas))plaza(p,11);
+  for(const p of arenas.slice(3,8))plaza(p,11);
   plaza(castle,10);plaza(boss,19);
   function shadow(p:P,r:number){
     const gradient=c.createRadialGradient(p.x,p.z,0,p.x,p.z,r);
@@ -67,10 +69,11 @@ export function createField(scene:T.Scene){
     c.fillStyle=gradient;c.fillRect(p.x-r,p.z-r,r*2,r*2);
   }
   shadow(castle,4);
-  const pylons=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,8),new T.MeshStandardMaterial({metalness:.23,roughness:.34}),96*14);
+  const pylons=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,8),new T.MeshStandardMaterial({metalness:.42,roughness:.49}),96*14);
   const flame=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xbffbff}),96);
   const glow=new T.InstancedMesh(new T.PlaneGeometry(2.4,2.4),new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{plume:{value:new T.Color()}},
     vertexShader:`
       varying vec2 vUv;
       varying float visibility;
@@ -82,17 +85,20 @@ export function createField(scene:T.Scene){
         gl_Position=projectionMatrix*center;
       }`,
     fragmentShader:`
+      uniform vec3 plume;
       varying vec2 vUv;
       varying float visibility;
       void main(){
         float halo=max(0.,1.-length(vUv-.5)*2.);
-        gl_FragColor=vec4(.17,.78,1.,halo*halo*halo*visibility*.76);
+        gl_FragColor=vec4(plume,halo*halo*halo*visibility*.76);
       }`
   }),96);
   let lamps=0;
+  const anchors:P[]=[];
   const stone=new T.Matrix4();
   let pieces=0;
   function lantern(x:number,z:number){
+    anchors.push({x,z});
     shadow({x,z},1.4);
     flame.setMatrixAt(lamps,stone.makeScale(.255,.52,.255).setPosition(x,2.02,z));
     glow.setMatrixAt(lamps++,stone.makeTranslation(x,2.02,z));
@@ -118,24 +124,65 @@ export function createField(scene:T.Scene){
     for(const d of [30,56])for(const side of [-4,4])
       lantern(d*Math.cos(angle)-side*Math.sin(angle),5+d*Math.sin(angle)+side*Math.cos(angle));
   }
+  const roadLights=lamps;
   for(const p of [...arenas.slice(3,8),boss])for(let i=0;i<8;i++){
     const angle=(i+.5)*Math.PI/4,r=p===boss?18:10;
     lantern(p.x+Math.sin(angle)*r,p.z+Math.cos(angle)*r);
   }
-  pylons.count=pieces;glow.count=flame.count=lamps;scene.add(pylons,flame,glow);
+  // Draw only reachable lamp clusters. At 14 parts per lantern, a single
+  // uncropped batch submitted 35k triangles twice even inside a small arena.
+  const lampGroups=[pylons,flame,glow].map(mesh=>{
+    const size=mesh===pylons?14:1;
+    const matrices=mesh.instanceMatrix.array.slice();
+    mesh.frustumCulled=false;
+    return {mesh,size,matrices};
+  });
+  let cache='';
+  function cropLights(eye:T.Vector3,hero:P,overview:boolean,side:number,room:string){
+    const x=Math.round(eye.x/8)*8,z=Math.round(eye.z/8)*8;
+    const d=Math.ceil(Math.hypot(eye.x-hero.x,eye.z-hero.z)/8)*8;
+    const key=[x,z,d,side,room,overview].join();
+    if(cache===key)return;
+    cache=key;
+    const center=side?arenas[side]:room==='boss'?boss:undefined;
+    let count=0;
+    for(const [i,p] of anchors.entries()){
+      if(center?Math.hypot(center.x-p.x,center.z-p.z)>21:
+        i>=roadLights||!overview&&Math.hypot(p.x-x,p.z-z)>96+d)continue;
+      for(const {mesh,matrices,size} of lampGroups){
+        const step=size*16;
+        mesh.instanceMatrix.array.set(matrices.subarray(i*step,(i+1)*step),count*step);
+      }
+      count++;
+    }
+    for(const {mesh,size} of lampGroups){
+      mesh.count=count*size;
+      mesh.instanceMatrix.needsUpdate=true;
+    }
+  }
+  scene.add(pylons,flame,glow);
   for(let i=0;i<130000;i++){
     c.fillStyle=i%2?'#ffffff10':'#06152222';
     c.fillRect(start.x+random()*width,start.z+random()*height,.15+random()*.4,.17);
   }
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   const bump=slate(width,height);
-  const surface=new T.MeshStandardMaterial({map:texture,bumpMap:bump,bumpScale:.037,roughness:.73});
+  const buildings=landmarks(scene,bump);
+  const air=fieldAir(scene);
+  const surface=new T.MeshStandardMaterial({map:texture,bumpMap:bump,bumpScale:.078,roughness:.79});
   surface.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       float relief = texture2D(bumpMap, vBumpMapUv).r;
-      float paving = 1.0 - smoothstep(.21,.45,diffuseColor.r);
-      diffuseColor.rgb *= max(.25, 1.0 + (relief - .62) * mix(.47,2.22,paving));
+      float paving = 1.0 - smoothstep(.12,.28,diffuseColor.r);
+      vec2 weather = texture2D(bumpMap, vBumpMapUv).gb;
+      float erosion = smoothstep(.43,.87,weather.g);
+      diffuseColor.rgb *= max(.17, 1.0 + (relief - .62) * mix(1.1,2.48,paving));
+      diffuseColor.rgb *= mix(vec3(.59,.64,.69),vec3(1.24,1.17,1.),weather.r);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.066,.042,.024),erosion*.35);
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=clamp(.78-.34*weather.r+.18*erosion,.29,.98);
     `);
   };
   const ground=new T.Mesh(new T.PlaneGeometry(width,height).rotateX(-Math.PI/2),surface);
@@ -193,8 +240,17 @@ export function createField(scene:T.Scene){
     };
   }
   pylons.castShadow=true;
-  return {update(camera:T.Camera,hero:P,overview:boolean){
+  return {update(camera:T.Camera,hero:P,overview:boolean,room='lane',side=0,time=0){
     const eye=camera.position;
+    buildings.update(eye,hero,room,side,overview);
+    const frozen=room==='survival'||side===7,fire=room==='final'||room==='boss';
+    cropLights(eye,hero,overview,side,room);
+    air.update(time,overview,fire,frozen,side);
+    const glowColor=fire?0xff7840:frozen?0x85eaff:side?0xdfaaff:0xadf8ff;
+    flame.material.color.setHex(glowColor).multiplyScalar(1.45+.19*Math.sin(time*4));
+    glow.material.uniforms.plume!.value.setHex(glowColor);
+    sky.material.color.setHex(fire?0xff8a63:frozen?0x8ccbfe:side?0xc9a8f6:0xe6efff);
+    surface.color.setHex(fire?0xb28075:frozen?0x9ceaff:side?0xdabdf9:0xffffff);
     avatar.set(hero.x,hero.z);
     sky.visible=!overview;
     sky.position.set(eye.x,eye.y+186,eye.z);
@@ -206,7 +262,7 @@ export function createField(scene:T.Scene){
     const x=Math.round(hero.x/grid)*grid,z=Math.round(hero.z/grid)*grid;
     sun.target.position.set(x,0,z);sun.position.set(x-38,45,z+21);
   },dispose(){
-    sun.shadow.dispose();bump.dispose();
+    air.dispose();buildings.dispose();sun.shadow.dispose();bump.dispose();
     sky.geometry.dispose();sky.material.map!.dispose();sky.material.dispose();
     flame.dispose();flame.geometry.dispose();flame.material.dispose();
     glow.dispose();glow.geometry.dispose();glow.material.dispose();

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {Forge,type Point} from './actor-forge.js';
+import {dressSurface} from './creature-surface.js';
 
 const gold=0xf1b044,light=0xffeba4,brass=0xa14e24,iron=0x282234,steel=0x627997,
   silver=0xbcd9e4,ink=0x120e23,red=0xaa1336,blue=0x164997,cyan=0x51ebff;
@@ -166,12 +167,12 @@ export function champion(skeleton:T.Skeleton,code:string){
     g.rod(gold,[0,.15,-.128],[0,.15,.128],.034);
     g.loft(silver,[[.177,.024,.063],[.79,.016,.05],[.96,0,0]],4);
   }
-  return g.finish();
+  return dressSurface(g.finish());
 }
 
 const crests:Record<string,[number,number]>={
   Nmag:[0xff4e0a,0xffec65],H001:[0xb83ae9,0xff9ff6],H003:[0x004597,cyan],
-  E000:[0x118463,0xadff56],E001:[0xb60d40,0xffb261],
+  E000:[0x118463,0xadff56],E001:[0x1a578b,0x9df6ff],
 };
 
 /** A split volcanic carapace. Reuse the heavy's gait, fist and jaw pivots. */
@@ -189,6 +190,31 @@ export function demon(skeleton:T.Skeleton,code:string){
   for(const s of sides){
     g.rod(lava,[0,.136,-.211],[s*.316,.439,-.17],.024,.044);
     g.rod(brass,[0,.171,-.224],[s*.318,.467,-.172],.027,.056);
+    // Interlocking ribs protect the heart. The two greater demons carry
+    // different silhouettes so the player can read them through the fog.
+    for(let i=0;i<4;i++){
+      const y=.063+i*.097,x=.199+.044*i;
+      g.rod(steel,[s*.017,y,-.201-.024*i],[s*x,y+.079,-.135-i*.01],.013,.034,6);
+      g.gem(flame,[s*x,y+.079,-.135-i*.01],.016,.036,.043,4);
+    }
+    if(boss){
+      const root:Point=[s*.16,.316,.167],knuckle:Point=[s*.664,1.18,.41];
+      g.rod(iron,root,knuckle,.132,.072);
+      g.rod(light,knuckle,[s*.607,1.502,.383],.073,0);
+      g.loft(0x50182a,[[.208,.04,.021,.208,s*.18],[.328,.216,.036,.283,s*.391],
+        [.76,.17,.036,.359,s*.553],[1.146,.019,.024,.407,s*.659]],6);
+      // Layered bat-wing spars and torn membrane lobes.
+      for(let j=0;j<6;j++){
+        const x=.59+j*.165,y=.014+.076*j;
+        g.loft(j%2?0x551931:0x691d26,[
+          [y,.003,.003,.504,s*x],[y+.281,.161,.027,.453,s*x],
+          [1.02-j*.051,.107,.031,.413,s*(.641+j*.138)],
+          [1.18-j*.054,.024,.017,.41,s*(.664+j*.133)]],5);
+        g.rod(iron,knuckle,[s*x,y,.504],.045,.011,5);
+      }
+      g.rod(brass,knuckle,[s*1.54,.816,.398],.084,.042,6);
+      g.rod(lava,[s*1.54,.816,.398],[s*1.655,.393,.408],.044,0,5);
+    }
     for(let i=0;i<(boss?4:2);i++){
       const a=.23+i*.073,tip:Point=[s*(.76+i*.127),1.02-i*.196,.379+i*.08];
       g.rod(iron,[s*a,.412,.13],tip,.118,0);
@@ -201,7 +227,14 @@ export function demon(skeleton:T.Skeleton,code:string){
   g.loft(ink,[[-.216,.074,.116,-.067],[-.031,.211,.178],[.162,.189,.173],[.259,.063,.08]]);
   g.gem(lava,[0,.129,-.162],.052,.154,.049);
   for(const s of sides){
+    part('head');
     const x=horned?.392:.54;
+    for(let k=0;k<3;k++){
+      const y=.163+k*.019;
+      g.rod(boss?brass:iron,[s*(.032+k*.049),y,-.095],
+        [s*(.05+k*.09),y+(boss?.495:code==='E001'?.379:.167)-k*.05,.07],.049,0,6);
+      g.rod(light,[s*(.018+k*.029),-.061,-.168],[s*(.025+k*.03),-.133,-.195],.016,0,5);
+    }
     g.rod(brass,[s*.119,.13,.017],[s*x,.248,.03],.116,.082);
     g.rod(lava,[s*x,.248,.03],[s*(x-.05),horned?.54:.382,-.112],.083,.023);
     g.rod(flame,[s*(x-.027),horned?.415:.319,-.049],[s*(x-.109),horned?.62:.46,-.221],.055,0);
@@ -223,11 +256,18 @@ export function demon(skeleton:T.Skeleton,code:string){
     part('elbow'+id);
     g.loft(iron,[[-.298,.113,.134],[-.171,.172,.166],[.026,.121,.124]]);
     g.loft(lava,[[-.223,.161,.16],[-.195,.172,.174]]);
+    for(const y of [-.255,-.079])g.loft(brass,[[y,.151,.157],[y+.029,.156,.157]],9);
+    g.gem(flame,[s*.163,-.141,.01],.033,.083,.052,4);
+    if(code==='E000')g.rod(steel,[s*.12,-.24,0],[s*.32,.063,.154],.09,0,6);
     part('hand'+id);
     g.oval(lava,[0,0,0],.13,.133,.119);
+    if(code==='H003'&&s>0){
+      g.rod(steel,[0,-.32,0],[0,.732,0],.044,.044);
+      g.loft(lava,[[.43,.061,.031,-.312],[.573,.114,.321],[.749,.101,.257],[.901,.009,.031,-.284]],6);
+    }
     for(let j=-1;j<=1;j++)g.rod(flame,[j*.079,-.058,0],[j*.107,-.22,-.057],.048,0);
   }
-  return g.finish();
+  return dressSurface(g.finish());
 }
 
 function tower(g:Forge,code:string){
@@ -239,6 +279,11 @@ function tower(g:Forge,code:string){
   for(const y of [.223,h-.117])g.loft(gold,[[y,r+.04,r+.04],[y+.065,r+.023,r+.023]],8);
   for(let i=0;i<8;i++){
     const p=(radius:number,y:number):Point=>[radius*Math.sin(i*tau/8),y,radius*Math.cos(i*tau/8)];
+    g.rod(iron,p(r+.102,.09),p(r*.821,.623),.086,.054,5);
+    if(i%2===0){
+      g.rod(brass,p(r*.861,h-.065),p(r*.881,h+.062),.078,.101,6);
+      g.rod(silver,p(r*.881,h+.062),p(r*1.034,h+.33),.091,0,5);
+    }
     if(i%2){
       g.rod(iron,p(r,.32),p(r*.82,h),.114,.082,5);
       g.rod(ice?silver:iron,p(r*.82,h-.02),p(r*1.21,h+.666),.119,0,5);
@@ -290,6 +335,15 @@ function keep(g:Forge){
     }
     g.rod(gold,[x,1.53,z],[x,1.7,z],.58,.58,8);
     g.rod(blue,[x,1.7,z],[x,2.77,z],.62,.04,8);
+    for(let i=0;i<8;i++){
+      const a=i*tau/8,dx=Math.sin(a),dz=Math.cos(a);
+      g.rod(steel,[x+dx*.584,1.635,z+dz*.584],[x+dx*.591,1.832,z+dz*.591],.124,.111,4);
+      g.rod(gold,[x+dx*.591,1.823,z+dz*.591],[x+dx*.591,1.857,z+dz*.591],.117,.117,4);
+    }
+    for(let i=0;i<4;i++){
+      const y=1.78+i*.207,r=.607-i*.113;
+      g.rod(0x294774,[x,y,z],[x,y+.042,z],r,r-.024,8);
+    }
     g.gem(gold,[x,2.8,z],.08,.21,.08);
   }
   for(const s of sides){
@@ -358,5 +412,5 @@ export function monument(code:string){
   const mesh=g.finish();
   mesh.deleteAttribute('skinWeight');
   mesh.deleteAttribute('skinIndex');
-  return mesh;
+  return dressSurface(mesh);
 }

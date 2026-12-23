@@ -18,9 +18,6 @@
 #brief .touch{display:none}
 body:has(#brief:not([hidden])) #cp{visibility:hidden}
 #cp-goal .vanguard{color:#ffdd89;font-weight:700}
-#cp[data-hero=Hpal] #cp-face .hero-icon,#cp[data-hero=Hamg] #cp-reserve .hero-icon{
-  --portrait:url('./portrait.webp')!important
-}
 @media(pointer:coarse),(hover:none){
   #brief dl{display:none}
   #brief .touch{display:block;margin-bottom:1.3em}

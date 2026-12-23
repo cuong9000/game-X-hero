@@ -2,6 +2,49 @@ import type {Forge,Point} from './actor-forge.js';
 
 const sides=[-1,1],bone=0xf4e4bf,iron=0x252339,steel=0xc5d6e3;
 
+// Distinct outlines that stay readable at draft scale.
+export function focus(g:Forge,id:string,coat:number,trim:number,light:number){
+  if(id==='Hjai'){
+    // Six ice needles around an open silver halo.
+    const polar=(i:number,r:number):Point=>[Math.sin(i*Math.PI/6)*r,.863+Math.cos(i*Math.PI/6)*r,0];
+    for(let i=0;i<12;i++){
+      g.rod(steel,polar(i,.193),polar(i+1,.193),.022,.022,5);
+      if(i%2===0)g.rod(light,polar(i,.154),polar(i,.32),.063,0,5);
+    }
+    g.gem(light,[0,.863,0],.11,.159,.082);
+    g.gem(steel,[0,.875,.064],.054,.103,.042);
+  }else if(id==='Hblm'||id==='Nklj'){
+    g.rod(trim,[0,.543,0],[0,.703,0],.038,.141);
+    for(let j=-2;j<=2;j++){
+      const p:Point=[j*.084,.81-Math.abs(j)*.035,0];
+      g.rod(trim,[0,.612,0],p,.039,.065);
+      g.rod(j%2?light:coat,p,[j*.11+.062,1.17-Math.abs(j)*.115,-.08],.076,0);
+    }
+    g.gem(light,[0,.839,.107],.135,.196,.091);
+    g.gem(bone,[0,.847,.179],.051,.096,.034);
+  }else if(id==='Oshd'||id==='Ulic'){
+    g.loft(bone,[[.659,.061,.069],[.789,.151,.143],[.953,.18,.134],[1.048,.073,.075]],8);
+    for(const s of sides){
+      g.rod(trim,[s*.128,.901,0],[s*.253,.967,0],.085,.057);
+      g.rod(bone,[s*.253,.967,0],[s*.289,1.164,-.059],.058,0);
+      g.gem(iron,[s*.071,.849,.12],.076,.065,.054);
+      g.gem(light,[s*.071,.842,.161],.042,.032,.021);
+      g.rod(bone,[s*.112,.775,.082],[s*.075,.601,.144],.037,0);
+      if(id==='Oshd')g.rod(coat,[s*.243,.949,0],[s*.274,.531,.02],.058,.019);
+    }
+    g.gem(trim,[0,.992,.102],.082,.117,.046);
+    g.gem(light,[0,.998,.139],.043,.067,.034);
+  }else{
+    for(const s of sides){
+      g.rod(trim,[0,.566,0],[s*.207,.827,0],.061,.038);
+      g.rod(trim,[s*.207,.827,0],[s*.117,1.089,0],.044,0);
+    }
+    g.gem(coat,[0,.858,0],.152,.257,.146);
+    g.gem(light,[0,.88,.066],.131,.199,.125);
+    g.gem(bone,[0,.914,.156],.057,.124,.053);
+  }
+}
+
 /** Distinguishing details in the supplied full-body references. The head
  * pivot takes local coordinates. Torso and mantle pieces use model space. */
 export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,trim:number,hair:number){
@@ -192,6 +235,15 @@ export function carapace(g:Forge,hips:number,body:number,pivot:(name:string,pare
     pivot('mantle'+s,body,[s*.107,1.134,-.239]);
     g.loft(0x147e9a,[[.894,.218,.631,-.292,s*.36],[1.214,.291,.663,-.228,s*.319],
       [1.474,.17,.385,-.274,s*.263],[1.611,.036,.07,-.278,s*.094]],9);
+    // A raised rim along each moving elytron, with a row of obsidian spurs.
+    g.rod(gold,[s*.093,1.612,-.24],[s*.239,1.438,.186],.035,.047);
+    g.rod(gold,[s*.239,1.438,.186],[s*.52,1.211,.289],.047,.031);
+    for(let j=0;j<4;j++){
+      const z=.14-j*.216,lift=Math.sin(j*Math.PI/3)*.095;
+      g.rod(iron,[s*.415,1.282+lift,z],[s*.609,1.532+lift,z-.16],.108,0,6);
+      g.gem(gold,[s*.508,1.36+lift,z-.073],.078,.069,.103,5);
+      g.gem(0x74ffab,[s*.534,1.39+lift,z-.045],.058,.046,.061,5);
+    }
     for(let i=0;i<3;i++){
       const z=.201-i*.393;
       g.rod(gold,[s*.023,1.571,z-.114],[s*.584,1.212,z],.038,.041);
@@ -208,6 +260,8 @@ export function carapace(g:Forge,hips:number,body:number,pivot:(name:string,pare
       g.gem(gold,knee,.178,.178,.172);
       g.part(shin);
       g.rod(blue,knee,ankle,.164,.12);
+      g.rod(green,knee,[s*.913,.432,end*.61-.209],.177,.128,8);
+      g.rod(gold,[s*.913,.432,end*.61-.209],[s*.927,.388,end*.61-.209],.146,.138,8);
       g.rod(iron,ankle,[s*.905,0,end*.63-.122],.139,0);
     }
     const arm=pivot('arm'+s,body,[s*.371,.798,.233]);
@@ -216,14 +270,23 @@ export function carapace(g:Forge,hips:number,body:number,pivot:(name:string,pare
     g.rod(gold,[s*.741,.638,.735],[s*.685,.511,1.003],.201,.149);
     pivot('hand'+s,elbow,[s*.685,.511,1.003]);
     g.rod(blue,[s*.685,.511,1.003],[s*.607,.396,1.357],.186,.096);
+    g.loft(green,[[.398,.11,.17,1.19,s*.651],[.532,.201,.241,1.137,s*.682],
+      [.656,.137,.158,1.097,s*.706],[.743,.018,.033,1.034,s*.78]],9);
+    g.rod(gold,[s*.765,.601,1.172],[s*.621,.456,1.419],.041,.024);
+    g.rod(iron,[s*.568,.523,1.186],[s*.404,.608,1.261],.097,0);
     g.rod(gold,[s*.607,.396,1.357],[s*.35,.526,1.437],.102,0);
   }
   pivot('head',body,[0,.841,.583]);
   g.oval(blue,[0,.897,.717],.387,.309,.302);
+  g.gem(gold,[0,1.142,.949],.236,.215,.121);
+  g.gem(0x74ffab,[0,1.158,1.024],.132,.138,.076);
   g.rod(gold,[0,.904,.91],[0,1.306,1.361],.107,.068);
   g.rod(gold,[0,1.306,1.361],[0,1.668,1.32],.069,0);
   for(const s of sides){
     g.gem(0x74ffab,[s*.192,.917,.967],.094,.044,.06);
+    g.rod(green,[0,.981,1.03],[s*.354,1.102,.866],.044,.099);
+    g.rod(iron,[s*.202,1.031,1.011],[s*.318,1.347,1.074],.075,0);
+    g.rod(bone,[s*.269,.743,.963],[s*.087,.68,1.151],.078,0);
     g.rod(gold,[s*.283,.667,.784],[s*.193,.577,1.254],.096,0);
   }
 }

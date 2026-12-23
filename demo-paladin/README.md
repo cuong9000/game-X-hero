@@ -20,13 +20,13 @@ Giữ nút đánh đủ 2 giây để bật tự đánh. Bấm lại để tắt
 
 ## Cách so sánh
 
-1. Bấm **Hiện tại** để xem mô hình Hpal từ game. Bấm **Bản mẫu 3D** để xem Paladin mặc giáp kín, có búa chiến và khiên. Cả hai dùng cùng cảnh, ánh sáng và hướng xoay. Khoảng cách máy ảnh có điều chỉnh trên màn hình dọc để chứa cả vũ khí.
+1. Bấm **Bản cũ** để xem mô hình Hpal trước khi nâng cấp. Bấm **Trong game** để xem Paladin mặc giáp kín, có búa chiến và khiên. Cả hai dùng cùng cảnh, ánh sáng và hướng xoay. Khoảng cách máy ảnh có điều chỉnh trên màn hình dọc để chứa cả vũ khí.
 2. Kéo ngang để xoay tướng, kéo dọc để đổi góc nhìn. Nút **Cận cảnh** hoặc con lăn chuột giúp xem mũ và giáp ngực. Nút mặt trời đổi giữa ánh sáng lạnh và hoàng hôn.
 3. Bấm nút mũi tên vòng để đặt lại góc nhìn. Bàn phím hỗ trợ trái, phải, +, − và Esc.
 
 ## Chỉnh sửa bản mẫu
 
-Tại thư mục gốc, chạy `npm run dev` và mở đường dẫn `/demo-paladin/` trên máy chủ Vite. Sau khi sửa, chạy `node demo-paladin/export.mjs` để tạo lại hai tệp HTML. Bản build game chính dùng trang vào riêng, không nhập bản thử này.
+Tại thư mục gốc, chạy `npm run dev` và mở đường dẫn `/demo-paladin/` trên máy chủ Vite. Sau khi sửa, chạy `node demo-paladin/export.mjs` để tạo lại hai tệp HTML. Bản thử và game chính dùng chung mô hình Paladin. Chỉ bản thử có đội tiên phong và cặp tướng định sẵn.
 
 | Tệp | Nội dung |
 | --- | --- |
@@ -35,15 +35,11 @@ Tại thư mục gốc, chạy `npm run dev` và mở đường dẫn `/demo-pal
 | citadel.js | Kiến trúc đá, cờ, nền và đài lửa |
 | main.js | Máy ảnh, nguồn sáng, bóng đổ, xoay và so sánh với mô hình Hpal |
 | style.css | Bố cục điều khiển trên máy tính và điện thoại |
-| combat/combat.js | Khởi tạo chiến dịch riêng, đội tiên phong, tín hiệu ra đòn và niệm phép |
-| combat/hammer.js | Vệt sáng đầu búa và tia lửa tại mục tiêu |
+| combat/combat.js | Khởi tạo trận tập với đội tiên phong |
+| ../src/weapon-trail.ts | Vệt vũ khí cận chiến và tia lửa tại mục tiêu |
 
-## Trước khi áp dụng cho toàn bộ game
+## Xem đội hình trong game
 
-1. Chốt phong cách và hình bóng của Paladin ở khoảng cách chơi thực tế. Thử với nhiều nền sáng tối và hiệu ứng kỹ năng để xem người chơi có nhận ra tướng ngay không.
-2. Dựng bản nhẹ hơn cho trận đấu. Chuyển chi tiết chạm khắc nhỏ sang bản đồ pháp tuyến và độ nhám. Giữ bản chi tiết cho màn chọn tướng. Dùng nhiều mức chi tiết theo khoảng cách.
-3. Rà soát chuyển động của 17 khớp trong trận, bổ sung động tác gục ngã. Nếu dùng Blender, có thể xuất GLB kèm hoạt ảnh.
-4. Kiểm tra mô hình khi biến hình, khi được triệu hồi và khi xuất hiện trong đội hình Online. Bản thử hiện chỉ thay mô hình Hpal do người chơi điều khiển.
-5. Đo tốc độ khung hình và bộ nhớ trên điện thoại thật khi có nhiều quái và bốn người chơi. Chỉ nhân rộng sang các tướng khác sau khi đạt mục tiêu thiết bị. Có thể giữ tùy chọn đồ họa nhẹ cho máy yếu.
+Mở `/` trên Vite rồi chọn **Chơi 1 người** hoặc **Chơi online**. Cả hai dùng chung 27 mô hình. Màn chọn dùng mô hình tĩnh. Trong trận, mỗi tướng có khung xương chuyển động và điểm gắn hiệu ứng trên vũ khí. Paladin dùng `src/knight.ts`. Các tướng còn lại dùng `src/roster-model.ts`, `src/champion-*.ts` và phần trang bị trong `src/hero-regalia.ts`.
 
-Bản thử dùng logic trận đấu, bản đồ, quái và tướng dự bị hiện có. Các thông số riêng của trận thử chỉ được truyền qua trang chiến đấu Paladin. Chưa đo hiệu năng trên điện thoại thật.
+Sau khi sửa tạo hình, chạy `node scripts/bake-hero-portraits.mjs` để cập nhật 54 ảnh WebP. Chạy `node tests/inspect-roster-world.mjs` để dựng từng tướng trên đường chính, khu sinh tồn, màn cuối, khu trùm và 8 đấu trường. Cả hai lệnh cần Chrome và `playwright-core`. Xem ảnh tại `artifacts/roster-world/stages.png` và số liệu tại `artifacts/roster-world/metrics.json`. Phép thử dựng hình dùng tư thế và vị trí đặt sẵn. Cần đo hiệu năng trên điện thoại thật trong trận đông quái.

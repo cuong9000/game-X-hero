@@ -1,11 +1,12 @@
 import * as T from 'three';
 import {createActors} from './actors.js';
+import {creatureMaterial} from './creature-surface.js';
 import {champion,demon,monument} from './campaign-mesh.js';
-import {rosterActor} from './roster-model.js';
+import {rosterActor,type CombatPose} from './roster-model.js';
 import {summonModels} from './summon-model.js';
 import {names} from './dual.js';
 
-type Pose={x:number;z:number;yaw:number;attack:number;hurt:number;moving:boolean;hp:number;veiled?:boolean;empowered?:boolean};
+type Pose=CombatPose;
 type Unit=Pose&{code:string;ally?:boolean;morph?:number};
 type Frame={
   camera:T.Vector3;
@@ -17,6 +18,8 @@ const buildings=new Set(['uzg1','unpl','ndt2','hcas','I00A']);
 const large=new Set(['uabo','ufro','otau','okod','echm','emtg','hkni','nmyr','nchr','odkt','ncnk','nrvi','ntkc','nogl']);
 const tints=[0xe5f7ff,0xffbd89,0xdba5ff,0x8adeec,0xebdfb5,0xb9e7bc,0xf7a0a8];
 function kindOf(code:string){
+  if(code==='ugho')return 'ghoul';
+  if(code==='ucry'||code==='ohun')return 'hunter';
   if(code==='guardTower')return 'ndt2';
   if(code.startsWith('pet:'))return code;
   if(code==='hwat'||code==='hwt2'||code==='hwt3')return 'hwat';
@@ -49,7 +52,7 @@ function doorway(){
     depthWrite:false,blending:T.AdditiveBlending});
   material.forceSinglePass=true;
   const outer=new T.Mesh(geometry,material),inner=new T.Mesh(geometry,material);
-  const arch=new T.Mesh(monument('portal'),new T.MeshPhongMaterial({vertexColors:true,shininess:32}));
+  const arch=new T.Mesh(monument('portal'),creatureMaterial());
   const root=new T.Group();
   root.name='Campaign portal';
   root.position.set(0,1.9,-31);
@@ -71,8 +74,7 @@ function doorway(){
 
 /** Snapshot-driven visuals only. The hall, camera, effects and clock belong to
  * the caller. The pool grows to the peak concurrent count of each silhouette. */
-export type PlayerModel={id:string;actor:ReturnType<typeof rosterActor>};
-export function campaignArt(scene:T.Scene,playerModel?:PlayerModel){
+export function campaignArt(scene:T.Scene){
   const root=new T.Group(),actors=createActors(),portal=doorway();
   const summons=summonModels();
   root.name='Campaign';
@@ -88,15 +90,14 @@ export function campaignArt(scene:T.Scene,playerModel?:PlayerModel){
 
   function fighter(kind:string){
     const human=kind==='Hpal'||kind==='Hamg'||kind==='hfoo',monster=monsters.has(kind);
-    const actor=actors.make(human?'mage':monster||kind==='heavy'?'heavy':'orc');
-    const skin=actor.root.children.find((c):c is T.SkinnedMesh<T.BufferGeometry,T.MeshPhongMaterial>=>
+    const actor=actors.make(human?'mage':monster||kind==='heavy'?'heavy':kind==='hunter'||kind==='ghoul'?kind:'orc');
+    const skin=actor.root.children.find((c):c is T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>=>
       c instanceof T.SkinnedMesh)!;
     const rig=skin.skeleton,arm=rig.getBoneByName('armR')!,forearm=rig.getBoneByName('elbowR')!;
     const grip=rig.getBoneByName('handR')!,chest=rig.getBoneByName('spine')!;
     const mage=kind==='Hamg';
     if(human){
       skin.geometry=geometry(kind,()=>champion(rig,kind));
-      skin.material.shininess=32;
       for(const s of [-1,1])rig.getBoneByName(s>0?'armR':'armL')!.position.x=s*(mage?.22:.262);
       actor.muzzle.position.set(0,mage?.755:.526,0);
     }else if(monster){
@@ -134,7 +135,7 @@ export function campaignArt(scene:T.Scene,playerModel?:PlayerModel){
     return {node:actor.root,muzzle:actor.muzzle,pose};
   }
   function prop(kind:string){
-    const material=new T.MeshPhongMaterial({vertexColors:true,shininess:26,specular:0x524769});
+    const material=creatureMaterial();
     materials.push(material);
     const node=new T.Mesh(geometry(kind,()=>monument(kind)),material);
     node.castShadow=node.receiveShadow=true;
@@ -184,10 +185,7 @@ export function campaignArt(scene:T.Scene,playerModel?:PlayerModel){
     if(current)current.node.visible=false;
     current=heroes.get(active);
     if(!current){
-      if(playerModel?.id===active){
-        current=playerModel.actor;
-        root.add(current.node);
-      }else current=makeHero(active);
+      current=makeHero(active);
       current.node.traverse(o=>{if(o instanceof T.SkinnedMesh)o.castShadow=true;});
       heroes.set(active,current);
     }
@@ -227,7 +225,6 @@ export function campaignArt(scene:T.Scene,playerModel?:PlayerModel){
   }
   function dispose(){
     root.removeFromParent();
-    playerModel?.actor.dispose();
     for(const actor of rosterActors)actor.dispose();
     summons.dispose();
     actors.dispose();

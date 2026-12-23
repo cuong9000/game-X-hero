@@ -48,6 +48,7 @@
 #display-tip{position:fixed;z-index:310;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,410px);text-align:center;pointer-events:none;color:#a5e3dc;font:500 13px/1.4 var(--font-ui)}
 #display-tip span{background:#071821f5;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 6px}
 #display-tip span{display:none}
+body:has(#draft,.net-draft) #display-tip{display:none}
 #display-tip.manual-fullscreen span:last-child{display:inline}
 @media(orientation:portrait){
   #display-tip.manual-rotation span:first-child{display:inline}
