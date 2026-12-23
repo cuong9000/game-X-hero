@@ -61,12 +61,13 @@ try{
     });
     const act=selector=>mobile?page.tap(selector):page.click(selector);
     await page.goto(url);
-    if(mobile)await act('#display-continue');
+    if(mobile&&await page.locator('#display-continue').isVisible())await act('#display-continue');
+    await act('#solo');
     await act('[data-difficulty="normal"]');
     await page.waitForSelector('#draft-field button');
     await page.waitForFunction(()=>document.getElementById('loading').hidden);
     for(const id of pair)await act('#draft-field [data-id="'+id+'"]');
-    await act('#draft-action button');
+    await act('#draft-action button:first-of-type');
     await page.waitForSelector('#cp[data-hero="'+pair[0]+'"]');
     async function stage(index){
       const time=await page.evaluate(({index,mobile})=>{

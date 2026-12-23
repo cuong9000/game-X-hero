@@ -13,7 +13,7 @@ export function campaignLight(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Pe
   const depth=new T.DepthTexture(1,1,T.UnsignedIntType);
   const world=new T.WebGLRenderTarget(1,1,{depthTexture:depth,colorSpace:T.SRGBColorSpace,samples:2});
   const uniforms={
-    uHasDepth:{value:0},uFloor:{value:depth},uResolution:{value:size},
+    uHasDepth:{value:0},uFloor:{value:null as T.DepthTexture|null},uResolution:{value:size},
     uClip:{value:new T.Vector2(camera.near,camera.far)}
   };
   const depthHeader=`
@@ -44,7 +44,9 @@ export function campaignLight(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Pe
   });
   let composer:EffectComposer|undefined;
   function create(){
-    const post=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,samples:2}));
+    // The world has already been multisampled. Avoid a second set of
+    // multisampled floating-point buffers just for the full-screen passes.
+    const post=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false}));
     post.setPixelRatio(1);
     const fx=new RenderPass(layer,camera);
     fx.clear=false;
@@ -59,6 +61,7 @@ export function campaignLight(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Pe
     renderer.info.reset();
     const hdr=supported&&!simple&&root.children.some(visible);
     uniforms.uHasDepth.value=Number(hdr);
+    uniforms.uFloor.value=hdr?depth:null;
     const parent=hdr?layer:scene;
     if(root.parent!==parent)parent.add(root);
     if(!hdr)return;
@@ -76,12 +79,20 @@ export function campaignLight(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Pe
     renderer.setRenderTarget(null);
     composer!.render(0);
   }
+  // Free post-processing targets only on a sustained quality transition.
+  // Idle frames and brief map views can reuse them without reallocating.
+  function releasePost(){
+    if(!composer)return;
+    uniforms.uFloor.value=null;
+    world.setSize(1,1);
+    for(const pass of composer.passes)pass.dispose();
+    composer.dispose();composer=undefined;
+  }
   function dispose(){
     renderer.info.autoReset=true;
-    world.dispose();
-    if(composer)for(const pass of composer.passes)pass.dispose();
-    composer?.dispose();root.removeFromParent();
+    releasePost();
+    world.dispose();root.removeFromParent();
   }
-  return {begin,end,dispose};
+  return {begin,end,releasePost,dispose};
 }
 function visible(obj:T.Object3D){return obj.visible;}

@@ -240,7 +240,11 @@ export function createField(scene:T.Scene){
     };
   }
   pylons.castShadow=true;
-  return {update(camera:T.Camera,hero:P,overview:boolean,room='lane',side=0,time=0){
+  return {setDynamicShadows(enabled:boolean){
+    // Keep the same number of shadow lights, so a busy frame never has to
+    // compile a second set of shaders. Hide the frozen map until updates resume.
+    sun.shadow.intensity=enabled?1:0;
+  },update(camera:T.Camera,hero:P,overview:boolean,room='lane',side=0,time=0){
     const eye=camera.position;
     buildings.update(eye,hero,room,side,overview);
     const frozen=room==='survival'||side===7,fire=room==='final'||room==='boss';
@@ -257,7 +261,7 @@ export function createField(scene:T.Scene){
     const d=Math.hypot(eye.x-hero.x,eye.z-hero.z);
     haze.near=16+d;haze.far=118+d;
     for(const trees of forest)trees.visible=overview||trees.boundingSphere!.distanceToPoint(eye)<haze.far;
-    sun.shadow.autoUpdate=!overview;
+    sun.shadow.autoUpdate=!overview&&sun.shadow.intensity>0;
     const grid=46/resolution;
     const x=Math.round(hero.x/grid)*grid,z=Math.round(hero.z/grid)*grid;
     sun.target.position.set(x,0,z);sun.position.set(x-38,45,z+21);

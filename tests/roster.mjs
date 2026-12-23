@@ -5,6 +5,35 @@ import {createServer} from 'vite';
 
 const server=await createServer({server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true},appType:'custom'});
 try{
+  const {frameBudget}=await server.ssrLoadModule('/src/frame-budget.ts');
+  const budget=frameBudget();
+  const frames=(n,ms)=>{for(let i=0;i<n;i++)budget.sample(ms)};
+  frames(1,900);frames(90,16);
+  assert.equal(budget.scale,1,'single stall');
+  budget.reset();frames(20,50);budget.reset();frames(5,50);
+  assert.equal(budget.simple,false,'ignore pause');
+  frames(19,50);
+  assert.equal(budget.scale,.88);
+  assert.equal(budget.dynamicShadows,true);
+  frames(24,50);
+  assert.equal(budget.scale,.72);
+  assert.equal(budget.dynamicShadows,false);
+  frames(120,30);
+  assert.equal(budget.scale,.72,'no oscillation at intermediate frame times');
+  frames(375,16);
+  assert.equal(budget.scale,.88);
+  assert.equal(budget.dynamicShadows,true,'restore shadows before bloom');
+  frames(375,16);
+  assert.equal(budget.simple,false);assert.equal(budget.scale,1);
+  frames(2,160);frames(1,16);frames(2,160);
+  assert.equal(budget.scale,1,'isolated stalls');
+  budget.reset();
+  frames(3,160);
+  assert.equal(budget.scale,.72,'three consecutive stalls');
+  frames(750,16);
+  assert.equal(budget.scale,1,'recover after severe stalls');
+  console.log('PASS adaptive resolution, sustained load, pause and recovery');
+
   const {Battle}=await server.ssrLoadModule('/src/battle.ts');
   const {source}=await server.ssrLoadModule('/src/campaign-source.ts');
   const {names,spellbook}=await server.ssrLoadModule('/src/dual.ts');
@@ -57,6 +86,24 @@ try{
     model.geometry.dispose();model.material.dispose();
     const actor=rosterActor(id);
     const rig=actor.node.children.find(n=>n.isSkinnedMesh).skeleton;
+    if(id!=='Hpal'){
+      const skin=actor.node.children.find(n=>n.isSkinnedMesh);
+      const weights=skin.geometry.getAttribute('skinWeight'),joints=skin.geometry.getAttribute('skinIndex');
+      const light=rosterModel(id,true);
+      assert(light.geometry.getAttribute('position').count<weights.count,id+' compact');
+      light.geometry.dispose();light.material.dispose();
+      let blended=0;
+      for(let i=0;i<weights.count;i++){
+        const w=weights.getY(i);
+        assert(Math.abs(weights.getX(i)+w-1)<1e-6&&w>=0&&w<=1,id+' weight');
+        assert(joints.getX(i)<rig.bones.length&&joints.getY(i)<rig.bones.length,id+' joint');
+        if(w>0&&w<1)blended++;
+      }
+      if(rig.getBoneByName('hem'))assert(blended>0,id+' flexible hem');
+      const tip={Harf:[-.263*.82,1.26*.94,-.072*.88],Ucrl:[.335,.015,.434],
+        H002:[-.337*.82,.445*.94,.812*.88],H008:[-.294*.82,.617*.94,1.068*.88]}[id];
+      if(tip)assert(actor.muzzle.position.toArray().every((v,i)=>Math.abs(v-tip[i])<1e-6),id+' socket');
+    }
     const quadruped=['Hamg','Emoo','H000','H007'].includes(id);
     assert.equal(rig.bones.filter(b=>b.name.startsWith('mount')).length,quadruped?4:0,id);
     const pose={x:1,z:-1,hp:1,yaw:0,attack:0,hurt:0,moving:false};
@@ -66,6 +113,7 @@ try{
     const after=actor.muzzle.getWorldPosition(before.clone());
     assert(before.distanceTo(after)>.001,id);
     if(quadruped){
+      assert.equal(rig.bones.filter(b=>b.name.startsWith('hock')).length,4);
       const leg=rig.getBoneByName('mount11');
       assert(Math.abs(leg.rotation.x)>.1,id);
       assert.equal(leg.rotation.x,-rig.getBoneByName('mount-11').rotation.x,id);
@@ -79,6 +127,8 @@ try{
     assert(actor.node.children.find(n=>n.isSkinnedMesh).material.transparent,id+' veil');
     actor.pose({...pose,hp:0},.5,id);
     assert.equal(actor.node.visible,false);
+    actor.pose(pose,1.1,id);
+    assert(actor.node.visible&&actor.node.children.find(n=>n.isSkinnedMesh).material.depthWrite,id+' respawn');
     actor.dispose();
   }
   assert.equal(silhouettes.size,27);

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {infantry,type Infantry} from './creature-infantry.js';
+import {dressSurface} from './creature-surface.js';
 import {createActors} from './actors.js';
 import {creatureMaterial} from './creature-surface.js';
 import {champion,demon,monument} from './campaign-mesh.js';
@@ -75,7 +77,7 @@ function doorway(){
 /** Snapshot-driven visuals only. The hall, camera, effects and clock belong to
  * the caller. The pool grows to the peak concurrent count of each silhouette. */
 export function campaignArt(scene:T.Scene){
-  const root=new T.Group(),actors=createActors(),portal=doorway();
+  const root=new T.Group(),actors=createActors(root),portal=doorway();
   const summons=summonModels();
   root.name='Campaign';
   root.add(portal.root);
@@ -90,7 +92,8 @@ export function campaignArt(scene:T.Scene){
 
   function fighter(kind:string){
     const human=kind==='Hpal'||kind==='Hamg'||kind==='hfoo',monster=monsters.has(kind);
-    const actor=actors.make(human?'mage':monster||kind==='heavy'?'heavy':kind==='hunter'||kind==='ghoul'?kind:'orc');
+    const infantryKind:Infantry=monster||kind==='heavy'?'heavy':kind==='hunter'||kind==='ghoul'?kind:'orc';
+    const actor=actors.make(human?'mage':infantryKind);
     const skin=actor.root.children.find((c):c is T.SkinnedMesh<T.BufferGeometry,T.MeshStandardMaterial>=>
       c instanceof T.SkinnedMesh)!;
     const rig=skin.skeleton,arm=rig.getBoneByName('armR')!,forearm=rig.getBoneByName('elbowR')!;
@@ -112,6 +115,7 @@ export function campaignArt(scene:T.Scene){
       actor.root.visible=p.hp>0;
       actor.root.position.set(p.x,0,p.z);
       actor.root.rotation.y=p.yaw;
+      actor.placeShadow();
       actor.animate(time,p.moving,attack,hurt);
       if(human){
         const swing=Math.sin(attack*Math.PI),lift=attack*attack;
@@ -132,7 +136,20 @@ export function campaignArt(scene:T.Scene){
         skin.material.color.setHex(ally?0x7bdeff:tints[index]??0xffffff);
       }
     }
-    return {node:actor.root,muzzle:actor.muzzle,pose};
+    const near=skin.geometry;
+    let distant=false;
+    function detail(camera:T.Vector3,p:Pose){
+      const d2=(p.x-camera.x)**2+(p.z-camera.z)**2+(camera.y-1)**2;
+      // A two metre transition band prevents rapid toggling at the threshold.
+      const far=d2>(distant?13**2:15**2);
+      if(far===distant)return;
+      distant=far;
+      skin.geometry=far?geometry('far:'+infantryKind,()=>
+        dressSurface(infantry(infantryKind,true).geometry)):near;
+      // Distant infantry keep the contact patch under their feet.
+      skin.castShadow=!far;
+    }
+    return {node:actor.root,muzzle:actor.muzzle,pose,detail:human||monster?undefined:detail};
   }
   function prop(kind:string){
     const material=creatureMaterial();
@@ -193,6 +210,7 @@ export function campaignArt(scene:T.Scene){
     if(hero.visible===false)current.node.visible=false;
     portal.root.position.set(gate.x,1.9,gate.z);
     portal.update(open,time,room);
+    actors.beginFrame(units.length);
     for(const pool of pools.values()){pool.previous=pool.used;pool.used=0;}
     for(const unit of units){
       if(unit.hp<=0)continue;
@@ -206,6 +224,7 @@ export function campaignArt(scene:T.Scene){
         model.node.traverse(o=>{if(o instanceof T.SkinnedMesh)o.castShadow=true;});
       }
       if(!model.node.parent)root.add(model.node);
+      if('detail' in model)model.detail?.(camera,unit);
       model.pose(unit,time,unit.code,unit.ally);
       if('material' in model&&buildings.has(kind)){
         const dx=camera.x-hero.x,dz=camera.z-hero.z;

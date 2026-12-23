@@ -19,9 +19,31 @@ function contactShadow(){
 }
 
 /** One shared bind pose per archetype, independent skeletons per combatant. */
-export function createActors(){
+export function createActors(parent:T.Group){
   const templates=new Map<Kind|Infantry,ReturnType<typeof sculpt>>();
   const shadow=contactShadow();
+  // Footprints share one translucent material. Their transforms are relative
+  // to the same campaign group as the fighters, including scaled bosses.
+  const transform=new T.Matrix4();
+  function batch(capacity:number){
+    const mesh=new T.InstancedMesh(shadow.geometry,shadow.material,capacity);
+    mesh.name='Fighter contact shadows';
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled=false;
+    mesh.count=0;
+    parent.add(mesh);
+    return mesh;
+  }
+  let contacts=batch(64);
+  function beginFrame(unitCount:number){
+    if(unitCount>contacts.instanceMatrix.count){
+      contacts.removeFromParent();
+      contacts.dispose();
+      contacts=batch(T.MathUtils.ceilPowerOfTwo(unitCount));
+    }
+    contacts.count=0;
+    contacts.visible=false;
+  }
   const cleanup:(()=>void)[]=[];
   let next=0;
   function make(kind:Kind|Infantry){
@@ -55,10 +77,17 @@ export function createActors(){
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2.25);
     const scale=heavy?1.36:mage?1.04:1.075;
     mesh.scale.setScalar(scale);
-    const shade=new T.Mesh(shadow.geometry,shadow.material);
-    shade.position.y=.018;
-    shade.scale.set(orc?1.45:1.11,1,orc?1.07:.87).multiplyScalar(scale);
-    root.add(shade,mesh);
+    const footprint=new T.Matrix4().makeScale((orc?1.45:1.11)*scale,scale,(orc?1.07:.87)*scale)
+      .setPosition(0,.018,0);
+    function placeShadow(){
+      if(!contacts.count){
+        contacts.visible=true;
+        contacts.instanceMatrix.needsUpdate=true;
+      }
+      transform.compose(root.position,root.quaternion,root.scale).multiply(footprint);
+      contacts.setMatrixAt(contacts.count++,transform);
+    }
+    root.add(mesh);
     const get=(name:string)=>joints[name]!;
     const muzzle=new T.Object3D();
     muzzle.position.set(...template.muzzle);
@@ -130,16 +159,18 @@ export function createActors(){
       material.dispose();
       root.clear();
     });
-    return {root,muzzle,animate};
+    return {root,muzzle,animate,placeShadow};
   }
   function dispose(){
     for(const release of cleanup)release();
     cleanup.length=0;
     for(const template of templates.values())template.geometry.dispose();
     templates.clear();
+    contacts.removeFromParent();
+    contacts.dispose();
     shadow.geometry.dispose();
     shadow.material.dispose();
     shadow.map.dispose();
   }
-  return {make,dispose};
+  return {make,beginFrame,dispose};
 }

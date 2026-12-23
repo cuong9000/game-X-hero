@@ -23,21 +23,28 @@ export function weaponTrail(scene:T.Scene){
   const sample=new T.Vector3(),origin=new T.Vector3(),scratch=new T.Object3D();
   const history=Array.from({length:count},()=>({point:new T.Vector3(),time:-1}));
   const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-  let start=-1,last=-1;
+  let start=-Infinity,last=-Infinity;
+  function hide(){
+    group.visible=false;
+    last=start=-Infinity;
+    for(const h of history)h.time=-Infinity;
+  }
   function update(time:number,tip:T.Object3D,hit:{x:number;z:number}|undefined,charge:number,tone:number){
-    if(reduced.matches){group.visible=false;return}
+    if(reduced.matches){hide();return}
     tip.getWorldPosition(sample);
+    if(time<last||sample.distanceToSquared(history[0]!.point)>16)hide();
     if(hit){
       start=time;
       flecks.material.color.setHex(tone);
-      material.color.copy(flecks.material.color);
       origin.set(hit.x,1.21,hit.z);
     }
     const age=time-start;
     group.visible=charge>0||age<.39;
     if(!group.visible)return;
-    if(last<time-.22||history[0]!.point.distanceToSquared(sample)>16){
-      for(const h of history){h.point.copy(sample);h.time=-1}
+    // Wind-up can start before the first impact, including after a swap.
+    material.color.setHex(tone);
+    if(last<time-.22){
+      for(const h of history){h.point.copy(sample);h.time=-Infinity}
     }
     last=time;
     const h=history.pop()!;
@@ -68,7 +75,7 @@ export function weaponTrail(scene:T.Scene){
     }
     flecks.instanceMatrix.needsUpdate=true;
   }
-  return {update,hide(){group.visible=false;last=start=-1},dispose(){
+  return {update,hide,dispose(){
     group.removeFromParent();flecks.dispose();flecks.geometry.dispose();flecks.material.dispose();
     mesh.dispose();material.dispose();
   }};

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {isMelee,unitsPerMetre} from './range.js';
 import {heroRows,helper,palette,type Kind} from './hero-skills.js';
 import type {Battle} from './battle.js';
-import {attacks,skillClip,transformed} from './hero-vfx.js';
+import {attackFx,skillClip} from './hero-vfx.js';
 import {pixelBursts} from './pixel-bursts.js';
 import {spellZones} from './spell-zones.js';
 import {summonSpells} from './summon-source.js';
@@ -156,7 +156,7 @@ export function campaignFx(scene:T.Object3D){
       e.kind='hit';
       e.start.copy(e.end);
       if(basic&&caster){
-        const attack=transformed[basic.form]??attacks[caster];
+        const attack=attackFx(caster,basic.form);
         e.kind=attack.path;e.clip=attack.clip;e.release=attack.release;e.size=attack.size;
         e.proc=skillClip[basic.proc];e.leech=basic.leech;
         if(caster===b.hero.id)e.start.copy(socket);
@@ -477,7 +477,8 @@ export function campaignFx(scene:T.Object3D){
     const motionT=reduced?.38:t;
     if(e.release&&age<.28&&!reduced){
       const a=e.start;
-      pixels.draw(e.release,a.x,a.y,a.z,1.35,age/.28,.88*intensity,e.end.x<a.x?-1:1,.1);
+      pixels.draw(e.release,a.x,a.y,a.z,1.35,age/.28,.88*intensity,e.end.x<a.x?-1:1,.1,
+        e.release==='muzzle'?e.end:undefined);
     }
     const delay=reduced?0:e.delay;
     const landed=(age-delay)/(e.life-delay);

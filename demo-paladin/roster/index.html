@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <title>X-Hero · Đối chiếu tướng</title>
+  <link rel="stylesheet" href="./roster.css">
+</head>
+<body>
+  <header>
+    <a href="../">‹ &nbsp; PALADIN</a>
+    <h1>So sánh tướng</h1>
+    <a href="/">Chơi game &nbsp; ›</a>
+  </header>
+  <main>
+    <div class="pair">
+      <select id="left" aria-label="Tướng trái"></select>
+      <button id="flip" aria-label="Đảo vị trí" title="Đảo vị trí">⇄</button>
+      <select id="right" aria-label="Tướng phải"></select>
+    </div>
+    <canvas aria-label="Hai tướng 3D. Kéo để xoay, cuộn để thu phóng."></canvas>
+    <div class="settings">
+      <button id="angle">Mặt sau</button>
+      <button id="play" aria-pressed="false">Diễn thử</button>
+      <button id="slow" aria-pressed="false">× 0,35</button>
+      <button id="zoom" aria-pressed="false">Cận cảnh</button>
+      <select id="light" aria-label="Ánh sáng"><option>Ánh sáng chuẩn</option><option>Băng</option><option>Lửa</option><option>Đêm</option></select>
+      <select id="look" aria-label="Chế độ nhận diện"><option>Đủ màu</option><option>Thang xám</option><option>Bóng đen</option></select>
+    </div>
+  </main>
+  <footer><span>Kéo để xoay</span><div id="pairs" aria-label="Cặp đối chiếu"></div></footer>
+  <script type="module" src="./roster.js"></script>
+</body>
+</html>

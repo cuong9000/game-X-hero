@@ -8,6 +8,7 @@ const font=await readFile('public/siege/modes/cinzel.woff2');
 const css=(await read('demo-paladin/style.css')).replace('/siege/modes/cinzel.woff2','data:font/woff2;base64,'+font.toString('base64'));
 const licenses=await Promise.all(['public/siege/modes/Cinzel-LICENSE.txt','node_modules/three/LICENSE'].map(read));
 const html=(await read('demo-paladin/index.html'))
+  .replace('<a class="combat" href="./roster/">27 tướng</a>','')
   .replace('href="./combat/"','href="./X-Hero-Paladin-Combat.html"')
   .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>')
   .replace('<script type="module" src="./main.js"></script>',()=>'<script>'+js.outputFiles[0].text+'</script>\n<!--\n'+licenses.join('\n')+'\n-->');

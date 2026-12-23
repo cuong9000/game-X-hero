@@ -16,7 +16,43 @@ export function mount(g:Forge,id:string,hips:number,pivot:(name:string,parent:nu
   // Saddle blanket, high cantle and drop panels behind the rider's boots.
   g.loft(ink,[[.849,.313,.394,-.062],[.964,.283,.351,-.064],[1,.213,.268,-.036]]);
   g.rod(leather,[-.214,.998,-.276],[.214,.998,-.276],.05);
+  for(let i=0;i<3;i++){
+    const y=.851+i*.047,r=.341-.011*i;
+    g.loft(i===1?trim:leather,[[y,r,.391,-.093],[y+.042,r-.008,.385,-.093]],16);
+  }
   for(const s of sides){
+    g.part(hips);
+    g.rod(leather,[s*.281,.969,.095],[s*.436,.476,.134],.027);
+    g.rod(trim,[s*.436,.476,.134],[s*.342,.476,.134],.025);
+    if(tiger){
+      // Bit, cheek strap and the slack rein return to the saddle bow.
+      g.rod(leather,[s*.279,1.119,.924],[s*.23,.865,1.11],.019);
+      g.oval(trim,[s*.231,.864,1.11],.033,.041,.035);
+      g.rod(leather,[s*.231,.864,1.11],[s*.346,.789,.693],.017);
+      g.rod(leather,[s*.346,.789,.693],[s*.194,.981,.218],.018);
+    }
+    if(panther){
+      // Crescent cantle and silver-edged flanks wrap the haunches.
+      const arc=(u:number,v:number):Point=>{
+        const a=u*2.72-1.38,r=.278+.092*v;
+        return [s*(.21+r*Math.cos(a)),.945+r*Math.sin(a),-.395-.113*Math.cos(a)];
+      };
+      for(const d of sides)g.panel(d===1?teal:ink,18,3,(u,v)=>{
+        const p=arc(u,v);p[2]+=.019*d;return p;
+      },s===d);
+      for(const u of [.08,.5,.92]){
+        const p=arc(u,.46);
+        g.rod(leather,[s*.24,.905,-.226],p,.041);
+        g.oval(glint,p,.044,.049,.043);
+      }
+      for(let k=0;k<14;k++)g.rod(silver,arc(k/14,1),arc((k+1)/14,1),.026,.026,6);
+    }else if(tiger){
+      for(let k=0;k<3;k++){
+        const p:Point=[s*(.244+k*.046),.976,-.391];
+        g.rod(teal,p,[s*(.411+.076*k),.55+.075*k,-.756],.089,.008);
+        g.rod(silver,p,[s*(.431+.076*k),.569+.075*k,-.784],.028,.006);
+      }
+    }
     const tip:Point=[s*.317,.463,-.319];
     g.loft(cloth,[[tip[1],.022,.018,tip[2],tip[0]],[.719,.055,.253,-.315,s*.315],
       [.891,.046,.27,-.298,s*.304],[.998,.04,.133,-.282,s*.165]],8);
@@ -31,16 +67,19 @@ export function mount(g:Forge,id:string,hips:number,pivot:(name:string,parent:nu
       const footZ=z+s*end*.06+(front?.034:-.041);
       const knee:Point=[x,.403,z+(front?-.041:.121)];
       const ankle:Point=[x,.219,footZ+(front?0:-.072)];
-      pivot('mount'+s+end,hips,[x,.739,z]);
+      const pivotLeg=pivot('mount'+s+end,hips,[x,.739,z]);
       g.loft(coat,[[knee[1],.092,.102,knee[2],x],[.592,.158,.201,z+.014,x],
         [.81,.15,.206,z,x],[.961,.066,.098,z-.035,x*.92]],8);
+      g.oval(coat,[x,.738,z],.171,front?.217:.231,.226,10);
+      if(tiger&&!panther)for(let j=0;j<3;j++)
+        g.rod(stripe,[x+s*.095,.899-.086*j,z-.174],[x+s*.18,.83-.09*j,z+.062],.041,.01);
+      pivot('hock'+s+end,pivotLeg,knee);
+      g.oval(coat,knee,.095,.112,.103);
       g.rod(coat,knee,ankle,tiger?.111:.084,tiger?.084:.059);
       g.rod(coat,ankle,[x,.074,footZ],tiger?.091:.056,tiger?.103:.066);
       if(tiger){
         g.oval(coat,[x,.073,footZ+.038],.124,.073,.153);
         for(let toe=-1;toe<=1;toe++)g.oval(panther?0x746e80:0xb9d0e5,[x+.063*toe,.046,footZ+.153],.044,.045,.056,5);
-        if(!panther)for(let i=0;i<3;i++)
-          g.rod(stripe,[x+s*.128,.843-i*.099,z-.114],[x+s*.17,.729-i*.082,z+.075],.038,0,5);
         g.rod(teal,[x,.285,ankle[2]],[x,.393,knee[2]],.111,.132);
         g.gem(silver,[x,.36,knee[2]+.109],.065,.106,.034,4);
       }else{
@@ -89,7 +128,11 @@ function warhorse(g:Forge){
     g.oval(ink,[s*.073,1.035,1.201],.032,.023,.018,5);
     for(let i=0;i<5;i++){
       const y=1.419-i*.095,z=.773-i*.091;
-      g.rod(i%2?0xbcae9b:mane,[s*.043,y,z],[s*(.164+i*.024),y-.362,z-.128],.116,0);
+      for(let j=0;j<3;j++){
+        const bend:Point=[s*(.152+.019*i),y-.15,z-.114+j*.041];
+        g.rod(j===1?0xbcae9b:mane,[s*.043,y,z+j*.027],bend,.072,.063);
+        g.rod(j===1?0xbcae9b:mane,bend,[s*(.178+i*.021),y-.364+.023*j,z-.193+j*.058],.064,.002);
+      }
     }
     // Gold browband, bit, reins and split breastplate.
     g.rod(gold,[0,1.171,1.19],[s*.181,1.312,1.043],.018);
@@ -150,6 +193,15 @@ function hind(g:Forge,hips:number,pivot:(name:string,parent:number,point:Point)=
   g.loft(hide,[[.492,.142,.476,-.31],[.649,.267,.604,-.31],[.839,.305,.639,-.32],
     [1.024,.231,.485,-.26],[1.107,.18,.202,-.061]]);
   for(const s of sides){
+    g.oval(hide,[s*.129,.947,-.151],.147,.208,.283,10);
+    for(let i=0;i<5;i++){
+      const z=-.131-i*.154,y=.965-.029*i;
+      const mid:Point=[s*.354,y+.079,z-.088];
+      const tip:Point=[s*(.439-.028*i),y+.145+.048*Math.sin(i*2),z-.286];
+      g.rod(i%2?0x176e66:0x729841,[s*.193,y,z],mid,.056,.082);
+      g.rod(i%2?0x176e66:0x729841,mid,tip,.082,0);
+      g.rod(0xcee4ad,[s*.292,y+.091,z-.063],tip,.019,.002);
+    }
     g.rod(0x176e66,[s*.263,.94,-.27],[0,.684,.282],.074,.051);
     g.rod(0xcee4ad,[s*.268,.973,-.255],[0,.719,.299],.02);
     for(let j=0;j<4;j++)
@@ -161,8 +213,11 @@ function hind(g:Forge,hips:number,pivot:(name:string,parent:number,point:Point)=
     const x=s*.17,z=end>0?.04:-.699;
     const knee:Point=[s*.184,.467,z+end*.096];
     const ankle:Point=[s*.192,.116,z+end*.038];
-    pivot('mount'+s+end,hips,[x,.777,z]);
+    const pivotLeg=pivot('mount'+s+end,hips,[x,.777,z]);
     g.rod(hide,[x,.825,z],knee,.152,.067);
+    pivot('hock'+s+end,pivotLeg,knee);
+    g.oval(hide,knee,.093,.087,.107);
+    g.oval(hide,ankle,.068,.079,.081);
     g.rod(0x24bba0,knee,ankle,.081,.048);
     g.rod(0xcee4ad,knee,[s*.186,.414,z+end*.086],.093,.088);
     g.rod(0xcee4ad,[s*.192,.163,z+end*.046],ankle,.069,.073);

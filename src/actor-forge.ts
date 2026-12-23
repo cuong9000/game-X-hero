@@ -7,7 +7,7 @@ type Joint = {name:string; parent:number; at:Point};
 /** Bake rigid armour and tapered sections into one mesh, in the bind pose.
  * All points supplied by the sculpt are offsets relative to the current pivot. */
 export class Forge {
-  constructor(private readonly finishFor?:(color:number)=>Point,private readonly compact=false){}
+  constructor(private readonly finishFor?:(color:number)=>Point,readonly compact=false){}
   private readonly surfaces:number[]=[];
   private finishValue:Point=[0,0,0];
   private dye(color:number){
@@ -40,8 +40,31 @@ export class Forge {
       this.xyz.push(v[0]+pos[0],v[1]+pos[1],v[2]+pos[2]);
       this.rgb.push(col.r*shade,col.g*shade,col.b*shade);
       if(this.finishFor)this.surfaces.push(...this.finishValue);
-      this.ids.push(this.active,0,0,0);
-      this.weights.push(1,0,0,0);
+      const blend=this.drape;
+      const w=blend?Math.min(1,Math.max(0,(blend.from-v[1])/(blend.from-blend.to))):0;
+      this.ids.push(this.active,blend?.joint??0,0,0);
+      this.weights.push(1-w,w,0,0);
+    }
+  }
+  // Blend only flexible surfaces. Fittings on the same panel inherit its bend.
+  drape?:{joint:number;from:number;to:number};
+  /** Parametric patch. Front normal follows du cross dv. */
+  panel(color:number,cols:number,rows:number,at:(u:number,v:number)=>Point,
+    reverse=false,shade?:(u:number,v:number)=>number){
+    this.dye(color);
+    let prev:Point[]=[];
+    for(let j=0;j<=rows;j++){
+      const row:Point[]=[];
+      for(let i=0;i<=cols;i++){
+        const u=i/cols,v=j/rows;
+        row.push(at(u,v));
+        if(!i||!j)continue;
+        const a=prev[i-1]!,b=prev[i]!,c=row[i]!,d=row[i-1]!;
+        const light=shade?.(u-.5/cols,v-.5/rows)??1;
+        if(reverse){this.tri(a,c,b,light);this.tri(c,a,d,light)}
+        else{this.tri(a,b,c,light);this.tri(c,d,a,light)}
+      }
+      prev=row;
     }
   }
   /** Bands ordered from bottom to top. */

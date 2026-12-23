@@ -5,10 +5,10 @@ export type Infantry='orc'|'heavy'|'ghoul'|'hunter';
 
 // Same bind skeleton as the campaign bosses. A raider carries an axe, the
 // huntsman a windlass crossbow, and a corpse-eater fights with both hands.
-export function infantry(kind:Infantry){
+export function infantry(kind:Infantry,distant=false){
   const heavy=kind==='heavy',dead=kind==='ghoul',archer=kind==='hunter';
   const ref=sculpt(heavy?'heavy':'orc');
-  const g=new Forge(),joints=new Map<string,number>();
+  const g=distant?new DistantForge():new Forge(),joints=new Map<string,number>();
   const steel=0x758498,iron=0x262735,leather=0x502c24,black=0x100e1b,ivory=0xe5d3a9;
   const trim=dead?0x986036:archer?0xb1bcd5:0xd29741;
   const accent=dead?0x732234:archer?0x196773:heavy?0x372445:0x921b2c;
@@ -164,4 +164,21 @@ export function infantry(kind:Infantry){
   }
   ref.geometry.dispose();
   return {pivots:ref.pivots,geometry:g.finish(),muzzle};
+}
+
+// At a distance the fine seam bands and face studs are subpixel. Retain
+// the same joints, weapons, armour outlines and skin weights on both meshes.
+class DistantForge extends Forge {
+  override loft(color:number,bands:Parameters<Forge['loft']>[1],sides=10){
+    if(bands.length===2&&bands[1]![0]-bands[0]![0]<.048)return;
+    super.loft(color,bands,Math.min(sides,5));
+  }
+  override rod(color:number,a:Point,b:Point,base:number,tip=base,n=7){
+    if(Math.max(base,tip)<.025)return;
+    super.rod(color,a,b,base,tip,Math.min(n,4));
+  }
+  override gem(color:number,at:Point,w:number,h:number,d:number,n=6){
+    if(Math.max(w,h,d)<.06)return;
+    super.gem(color,at,w,h,d,Math.min(n,4));
+  }
 }

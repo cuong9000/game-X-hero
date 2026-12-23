@@ -47,6 +47,9 @@ try{
       camera.lookAt(x,1.02,z);
       field.update(camera,{x,z},false,room,side,index+1);
       const featured=(index*5)%roster.length;
+      const grid=document.createElement('canvas');
+      grid.width=1440;grid.height=1350;
+      const cells=grid.getContext('2d');
       for(const [i,active] of roster.entries()){
         const hero={x,z,hp:1,yaw:Math.PI+.15,attack:0,hurt:0,moving:false};
         const frame={active,room,hero,gate:world.gates[0],portal:false,camera:camera.position,
@@ -66,6 +69,15 @@ try{
         const {calls,triangles}=renderer.info.render;
         if(gl.getError()||gl.isContextLost()||triangles<3000)throw Error(active+' '+room+side+' WebGL');
         metrics.push({active,room,side,mode,calls,triangles});
+        const gx=(i%6)*240,gy=Math.floor(i/6)*270;
+        cells.drawImage(renderer.domElement,gx,gy,240,135);
+        hero.yaw=.15;
+        art.render({...frame,time:index+1.1});
+        renderer.render(scene,camera);
+        if(gl.getError()||gl.isContextLost())throw Error(active+' rear view');
+        cells.drawImage(renderer.domElement,gx,gy+135,240,135);
+        cells.fillStyle='#021426cd';cells.fillRect(gx,gy,52,20);
+        cells.fillStyle='white';cells.font='bold 12px Arial';cells.fillText(active,gx+6,gy+14);
         if(capture){
           photos[room+(side||'')+'-'+active]=renderer.domElement.toDataURL();
           const dx=index%3*400,dy=Math.floor(index/3)*225;
@@ -75,6 +87,7 @@ try{
           ctx.fillText(room.toUpperCase()+' '+(side||'')+'   /   '+active,dx+8,dy+18);
         }
       }
+      photos['grid-'+room+(side||'')]=grid.toDataURL();
     }
     photos.stages=summary.toDataURL();
     art.dispose();field.dispose();release();renderer.dispose();

@@ -1,3 +1,5 @@
+import {banner} from './hero-tailoring.js';
+import {shell,cask} from './hero-wild.js';
 import type {Forge,Point} from './actor-forge.js';
 
 const sides=[-1,1],bone=0xf4e4bf,iron=0x252339,steel=0xc5d6e3;
@@ -18,7 +20,10 @@ export function focus(g:Forge,id:string,coat:number,trim:number,light:number){
     for(let j=-2;j<=2;j++){
       const p:Point=[j*.084,.81-Math.abs(j)*.035,0];
       g.rod(trim,[0,.612,0],p,.039,.065);
-      g.rod(j%2?light:coat,p,[j*.11+.062,1.17-Math.abs(j)*.115,-.08],.076,0);
+      const x=j*.094,y=1.144+.107*Math.sin(4*j)-.056*Math.abs(j);
+      const bend:Point=[x+.072*Math.cos(3*j),.96-.039*Math.abs(j),-.035];
+      g.rod(id==='Nklj'?0x301523:coat,p,bend,.089,.063);
+      g.rod(j%2?light:0xf95012,bend,[x+.116*Math.sin(j+2),y,-.077],.067,0);
     }
     g.gem(light,[0,.839,.107],.135,.196,.091);
     g.gem(bone,[0,.847,.179],.051,.096,.034);
@@ -54,8 +59,8 @@ export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,
       g.rod(trim,[0,.17,.348],[s*.294,.109,.201],.019);
       g.rod(trim,[s*.294,.109,.201],[s*.349,-.303,.116],.023,.035);
     }
-    g.rod(iron,[.087,.244,.123],[.32,.538,-.197],.025);
-    for(let i=0;i<4;i++)g.rod(steel,[.21+i*.038,.402+i*.043,-.088-i*.036],
+    if(id==='Hvwd')g.rod(iron,[.087,.244,.123],[.32,.538,-.197],.025);
+    if(id==='Hvwd')for(let i=0;i<4;i++)g.rod(steel,[.21+i*.038,.402+i*.043,-.088-i*.036],
       [.403+i*.022,.468+i*.063,-.16-i*.047],.064,.008,5);
   }
   if(id==='Nklj'){
@@ -91,8 +96,16 @@ export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,
   if(id==='Hmkg'){
     g.loft(iron,[[.081,.303,.306],[.166,.342,.33],[.33,.207,.185]],10);
     g.gem(trim,[0,.202,.306],.085,.157,.053,4);
-    g.loft(hair,[[-.888,.037,.044,.292],[-.63,.174,.147,.309],[-.32,.259,.135,.275],[-.153,.188,.092,.252]]);
-    g.rod(trim,[0,-.698,.294],[0,-.62,.294],.146,.169);
+  }
+  if(id==='Hmkg'||id==='Hamg'||id==='H008'){
+    const f=id==='H008'?.154:0;
+    for(let j=-3;j<=3;j++){
+      const x=j*.064,len=(id==='Hmkg'?.878:.709)-.089*Math.abs(j);
+      g.loft(j%2?hair:id==='Hmkg'?0xb67443:0xffeedc,[[-len,.012,.023,.293+f,x*.75],
+        [-len*.81,.059,.069,.315+f,x*.704],[-len*.54,.081,.087,.343+f,x],
+        [-.183,.057,.068,.246+f-.026*Math.abs(j),x]],8);
+      if(j%2===0)g.rod(trim,[x*.832,-len*.772,.321+f],[x*.862,-len*.692,.331+f],.069,.078,9);
+    }
   }
   if(id==='Hblm'){
     for(const s of sides){
@@ -106,39 +119,72 @@ export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,
     g.rod(trim,[-.082,-.222,.42],[.082,-.222,.42],.024);
   }
   g.part(body);
+  if(id==='Nbst'||id==='Edem'){
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      const at=(u:number,v:number):Point=>[.343*Math.sin(a+u*.495),.708+.107*v,-.28*Math.cos(a+u*.495)];
+      g.panel(i%3?0x5b3021:trim,4,1,at,true);
+    }
+    g.gem(trim,[0,id==='Nbst'?1.101:.76,-.302],.152,.112,.051);
+    g.gem(iron,[0,id==='Nbst'?1.101:.76,-.345],.081,.066,.027);
+  }
   if(id==='Obla'){
     // Narrow silk back banner with a bound crosspiece.
     g.rod(iron,[.07,.75,-.224],[.425,2.4,-.565],.033);
     g.rod(trim,[.377,2.292,-.52],[.972,2.281,-.536],.034);
-    g.loft(cloth,[[1.36,.021,.013,-.42,.651],[1.606,.254,.026,-.479,.532],[2.255,.244,.027,-.543,.659]],6);
-    for(const s of sides){
-      g.rod(trim,[.66+.237*s,2.267,-.542],[.529+.246*s,1.605,-.48],.018);
-      g.rod(trim,[.648,2.177,-.575],[.612+s*.149,1.947,-.553],.021);
-      g.rod(trim,[.612+s*.149,1.947,-.553],[.571,1.733,-.528],.021);
-    }
+    banner(g,cloth,trim);
   }else if(id==='Npbm'){
     g.oval(bone,[0,.974,.118],.434,.337,.307);
     g.rod(iron,[-.406,1.284,.212],[.3,.74,.337],.105,.085);
-    g.loft(0x3b7568,[[.539,.201,.202,-.365],[.653,.263,.246,-.37],
-      [.973,.263,.25,-.37],[1.099,.176,.176,-.37],[1.199,.106,.097,-.37]]);
-    for(const y of [.642,.952])g.rod(trim,[0,y,-.37],[0,y+.073,-.37],.278,.273,10);
+    cask(g,trim);
+    for(let i=0;i<3;i++)g.loft(i%2?trim:cloth,[[.697+i*.044,.441,.311,.085],[.744+i*.044,.46,.34,.082]],16);
   }else if(id==='Nplh'){
     g.oval(0x574360,[0,.726,-.433],.47,.435,.709,10);
     g.oval(0xb28e74,[0,.914,.142],.399,.312,.245);
     g.rod(0x754d7a,[0,.791,-.924],[.176,.45,-1.386],.132,.057);
     g.rod(0x754d7a,[.176,.45,-1.386],[.441,.681,-1.539],.077,0);
   }
+  if(id==='H008'){
+    for(const s of sides){
+      g.rod(0x5b3021,[s*.37,1.352,-.208],[s*.213,.759,-.761],.054);
+      for(let j=0;j<3;j++){
+        const x=s*(.076+j*.139);
+        g.loft(0x5b3021,[[.564,.074,.082,-.791,x],[.888,.078,.089,-.716,x]],8);
+        g.rod(trim,[x,.813,-.741],[x,.906,-.725],.082,.072,8);
+        g.rod(iron,[x,.906,-.725],[x,.963,-.717],.061,.007);
+      }
+    }
+  }
+  if(id==='Oshd'){
+    g.loft(0x5b3021,[[.561,.047,.054,-.658],[.884,.272,.106,-.553],[1.209,.318,.135,-.469],[1.32,.137,.098,-.363]],10);
+    g.rod(bone,[0,1.271,-.541],[0,.693,-.741],.05,.022);
+    for(const s of sides){
+      g.rod(bone,[s*.031,.972,-.693],[s*.27,1.114,-.576],.038,.055);
+      g.gem(0x58e799,[s*.121,.937,-.654],.065,.061,.041);
+      g.rod(trim,[s*.24,1.183,-.555],[s*.342,.68,-.617],.026);
+      for(let j=0;j<6;j++)g.gem(j%2?bone:cloth,[s*(.25+j*.018),1.113-.073*j,-.595],.048,.052,.042);
+      g.rod(bone,[s*.34,.72,-.634],[s*.33,.436,-.784],.068,0);
+    }
+  }
   for(const s of sides){
     g.part(body);
-    if(id==='Hvwd'||id==='H009'){
-      // Fletching and a shoulder quiver on the side opposite the bow.
+    if(id==='Hblm'||id==='Ulic'){
+      const dark=id==='Ulic'?iron:cloth;
+      g.loft(dark,[[1.197,.145,.086,-.212,s*.228],[1.497,.153,.099,-.17,s*.326],
+        [1.811,.018,.015,-.249,s*.51]],10);
+      g.rod(trim,[s*.277,1.323,-.286],[s*.515,1.811,-.249],.038,.01);
+    }
+    if(id==='Hvwd'){
       if(s===1){
-        g.rod(0x57302b,[.06,.714,-.429],[.351,1.371,-.31],.09,.131);
-        g.rod(trim,[.323,1.304,-.322],[.364,1.389,-.305],.145,.145);
-        for(let i=0;i<3;i++){
-          const tip:Point=[.425+.077*i,1.642-.067*i,-.29-i*.045];
-          g.rod(iron,[.34,1.292,-.31],tip,.017);
-          g.gem(steel,tip,.039,.085,.029);
+        g.rod(0x5b3021,[-.174,.635,-.549],[.453,1.47,-.459],.116,.161,12);
+        for(const t of [.08,.15,.91,.98]){
+          const at=(v:number):Point=>[-.174+.627*v,.635+.835*v,-.549+.09*v];
+          g.rod(trim,at(t),at(t+.036),.13+t*.048,.13+t*.048,12);
+        }
+        for(let i=0;i<5;i++){
+          const tip:Point=[.52+.084*i,1.914-.062*i,-.44-i*.032];
+          g.rod(iron,[.39,1.399,-.46],tip,.017);
+          g.rod(i%2?steel:0xd05d43,[tip[0]-.1,tip[1]-.123,tip[2]],tip,.024,.055,5);
         }
       }
     }else if(id==='Hpal'){
@@ -149,7 +195,20 @@ export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,
       const p:Point=[s*.608,1.982,-.461];
       g.rod(0x795039,[-s*.31,.722,-.229],p,.128,.177,9);
       for(const t of [.77,.92])g.rod(cloth,[s*(t-.39),.726+1.26*t,-.446],[s*(t-.335),.793+1.26*t,-.451],.186,.191);
-      g.gem(trim,p,.182,.192,.18,6);
+      for(let i=0;i<6;i++){
+        const x=i*.044-.108;
+        g.rod(i%2?0x45231c:0xab6338,[s*(-.205+x),.831,-.389],[s*(.572+x),1.922,-.629],.013,.019,5);
+      }
+      for(const t of [.41,.47,.8,.96]){
+        const at=(u:number):Point=>[s*(-.31+.918*u),.722+1.26*u,-.229-.232*u];
+        g.rod(t<.5?0x5b3021:trim,at(t),at(t+.041),.193,.193,12);
+      }
+      g.loft(0x874321,[[1.828,.168,.196,-.45,s*.491],[2.04,.226,.229,-.476,s*.636],[2.183,.157,.158,-.48,s*.713]],8);
+      for(const d of sides){
+        g.rod(bone,[s*.65,2.017,-.729],[s*.65+d*.155,2.104,-.635],.03,.046);
+        g.gem(0x58e799,[s*.65+d*.077,1.994,-.678],.038,.053,.024);
+      }
+      g.gem(trim,[s*.65,1.939,-.684],.058,.087,.038);
       g.rod(bone,[s*.502,1.846,-.45],[s*.836,1.99,-.45],.134,0);
     }else if(id==='Oshd'){
       g.rod(0x553527,[0,.891,-.183],[s*.57,1.94,-.358],.043);
@@ -170,12 +229,6 @@ export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,
         g.oval(bone,[x,1.209,z],.087,.097,.057);
         for(const d of sides)g.gem(iron,[x+d*.034,1.22,z+side*.048],.022,.029,.015);
       }
-    }else if(id==='Harf'){
-      for(let i=0;i<3;i++){
-        const x=s*(.288+.092*i);
-        g.rod(trim,[x,1.29,.214],[x,1.349,-.208],.119,.11,9);
-        g.rod(0x394153,[x,1.309,.213],[x,1.358,-.211],.109,.106,9);
-      }
     }else if(id==='Nplh'){
       g.part(g.pivots.findIndex(p=>p.name==='thigh'+s));
       const ankle:Point=[s*.353,.205,-.77];
@@ -188,27 +241,17 @@ export function insignia(g:Forge,id:string,body:number,head:number,cloth:number,
       g.rod(trim,[s*.05,1.146,-.366],[s*.346,.894,-.485],.041,.058);
       g.rod(trim,[s*.08,1.106,-.382],[s*.052,.51,-.612],.042,.022);
       g.gem(steel,[s*.198,.251,-.661],.072,.122,.022,4);
-    }else if(id==='Hamg'||id==='Emoo'||id==='H000'){
-      g.rod(trim,[s*.045,1.124,-.359],[s*.351,.909,-.469],.024,.014);
-      g.rod(trim,[s*.344,.92,-.48],[s*.192,.626,-.543],.019,.031);
-      g.rod(trim,[s*.192,.626,-.543],[s*.048,.809,-.512],.032,.014);
-      g.gem(0x5bdbfd,[s*.127,.876,-.506],.039,.089,.021,4);
     }else if(id==='Ewar'){
       let prev:Point=[s*.247,1.145,-.227];
       for(let i=0;i<=9;i++){
         const angle=-1.26+i*.273;
         const next:Point=[s*(.168+.527*Math.cos(angle)),1.641+.631*Math.sin(angle),-.372];
         g.rod(trim,prev,next,.057,.042);
-        g.rod(steel,next,[next[0]-s*.152,next[1]-.07,next[2]],.063,0);
+        g.oval(iron,next,.069,.075,.071,6);
+        g.rod(steel,next,[next[0]-s*(i%3===1?.239:.117),next[1]+(i-4)*.032,next[2]-.042],i%3===1?.08:.052,0);
         prev=next;
       }
       for(let i=0;i<4;i++)g.rod(steel,[s*.339,.982-i*.185,-.409],[s*(.601+i*.042),.633-i*.185,-.612],.099,0);
-    }else if(id==='Udre'||id==='Nplh'){
-      const tip:Point=[s*1.254,1.829,-.482];
-      g.rod(iron,[s*.661,1.57,-.41],tip,.109,.064);
-      g.rod(bone,tip,[s*1.316,2.015,-.463],.067,0);
-      g.rod(iron,tip,[s*1.46,.936,-.524],.075,.01);
-      g.loft(cloth,[[.907,.015,.01,-.529,s*1.41],[1.366,.266,.042,-.502,s*1.114],[1.816,.051,.011,-.479,s*1.218]],6);
     }else if(id==='Ulic'){
       for(let j=0;j<2;j++){
         const x=s*(.4+j*.3);
@@ -235,6 +278,7 @@ export function carapace(g:Forge,hips:number,body:number,pivot:(name:string,pare
     pivot('mantle'+s,body,[s*.107,1.134,-.239]);
     g.loft(0x147e9a,[[.894,.218,.631,-.292,s*.36],[1.214,.291,.663,-.228,s*.319],
       [1.474,.17,.385,-.274,s*.263],[1.611,.036,.07,-.278,s*.094]],9);
+    shell(g,s);
     // A raised rim along each moving elytron, with a row of obsidian spurs.
     g.rod(gold,[s*.093,1.612,-.24],[s*.239,1.438,.186],.035,.047);
     g.rod(gold,[s*.239,1.438,.186],[s*.52,1.211,.289],.047,.031);

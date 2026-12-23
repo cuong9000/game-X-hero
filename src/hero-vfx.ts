@@ -46,6 +46,10 @@ export const transformed:Partial<Record<string,AttackFx>>={
   AHav:{path:'slash',clip:'lightning',size:3.4}
 };
 
+export function attackFx(id:Id,form?:string){
+  return (form&&transformed[form])||attacks[id];
+}
+
 // Rawcodes also cover passive ranks, triggered hits and upgraded Rifleman slots.
 // Geometry is selected independently (e.g. lightning can be a chain or a storm).
 export const skillClip:Record<string,Clip>={

@@ -7,7 +7,8 @@ try{
   const {Battle}=await server.ssrLoadModule('/src/battle.ts');
   const {abilities,roster,upgradedRifle}=await server.ssrLoadModule('/src/hero-skills.ts');
   const {campaignFx}=await server.ssrLoadModule('/src/campaign-fx.ts');
-  const {attacks,skillClip,transformed}=await server.ssrLoadModule('/src/hero-vfx.ts');
+  const {attackFx,attacks,skillClip,transformed}=await server.ssrLoadModule('/src/hero-vfx.ts');
+  const {rosterActor}=await server.ssrLoadModule('/src/roster-model.ts');
   const {atlas}=await server.ssrLoadModule('/src/pixel-atlas.ts');
   const cells=[];
   for(const [clip,[first,count]] of Object.entries(atlas)){
@@ -29,15 +30,15 @@ try{
   }
 
   // Inspect the real draw buffers. Browser QA covers texture decoding and shaders.
-  function exercise(b,label,run){
-    const scene=new THREE.Scene(),muzzle=new THREE.Object3D();
+  function exercise(b,label,run,socket){
+    const scene=new THREE.Scene(),muzzle=socket??new THREE.Object3D();
     const fx=campaignFx(scene);
     const mesh=scene.getObjectByName('Hero • PixelFX');
     assert(mesh?.geometry.isInstancedBufferGeometry,label);
     const geometry=mesh.geometry;
     const {originSize,frameData}=geometry.attributes;
     function frame(time){
-      muzzle.position.set(b.player.x,1.2,b.player.z-.3);
+      if(!socket)muzzle.position.set(b.player.x,1.2,b.player.z-.3);
       fx.update(b,muzzle,time);
       // Match campaign-main: event queues are consumed once, across all substeps.
       b.summonCasts.length=b.casts.length=b.effects.length=0;
@@ -89,11 +90,39 @@ try{
   }
   console.log('PASS',roster.length,'hero attack clips and expiry');
 
+  for(const id of roster){
+    const clip=attacks[id].release;
+    if(!clip)continue;
+    const {b,target}=fixture(id),actor=rosterActor(id);
+    try{
+      const pose={x:2,z:-3,hp:1,yaw:.91,moving:true,attack:1,hurt:0};
+      actor.pose(pose,0,id);
+      const expected=actor.muzzle.getWorldPosition(new THREE.Vector3());
+      assert(b.strike(target),id);
+      exercise(b,id,(frame,geometry)=>{
+        for(const t of [0,.07]){
+          if(t)actor.pose({...pose,x:-3,yaw:-1.8},t,id);
+          assert(frame(t).has(clip),id+' missing release');
+          const {originSize,frameData}=geometry.attributes;
+          const i=Array.from({length:geometry.instanceCount},(_,i)=>i).find(i=>cells[frameData.getX(i)]===clip);
+          assert(i!==undefined&&new THREE.Vector3().fromBufferAttribute(originSize,i).distanceTo(expected)<.0001,id+' detached release');
+          const aim=new THREE.Vector3().fromBufferAttribute(geometry.attributes.shotDirection,i);
+          if(clip==='muzzle'){
+            assert(aim.add(expected).distanceTo(new THREE.Vector3(target.x,1.16,target.z))<.0001,id+' flash direction');
+          }else assert.equal(aim.lengthSq(),0,id+' stale flash direction');
+        }
+      },actor.muzzle);
+    }finally{actor.dispose()}
+  }
+  console.log('PASS ranged releases stay at the firing socket after a turn');
+
   for(const [id,slot] of [['Nbst',5],['O00B',3],['Nklj',2],['Edem',4],['Hmkg',3]]){
     const {b,target}=fixture(id);
     if(slot<5)b.hero.learn(slot);
     b.cast(slot);
     const form=b.hero.form.code;
+    assert.equal(attackFx(id,form).path,['Nklj','Edem'].includes(id)?'bolt':'slash',id+' transformed trail');
+    assert.equal(attackFx(id).path,'slash',id+' normal trail');
     b.casts.length=0;
     assert(b.strike(target),id);
     assert.equal(b.effects[0].basic.form,form);

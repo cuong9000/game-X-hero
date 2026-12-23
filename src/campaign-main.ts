@@ -1,3 +1,4 @@
+import {frameBudget} from './frame-budget.js';
 import {chooseMode} from './online.js';
 import {touchUI} from './campaign-skill-icon.js';
 import {showMobileDisplay} from './mobile-display.js';
@@ -5,7 +6,7 @@ import * as T from 'three';
 import {campaignArt} from './campaign-art.js';
 import {weaponTrail} from './weapon-trail.js';
 import {palette} from './hero-skills.js';
-import {attacks} from './hero-vfx.js';
+import {attackFx} from './hero-vfx.js';
 import {campaignFx} from './campaign-fx.js';
 import {campaignLight} from './campaign-light.js';
 import {enemyHud} from './enemy-hud.js';
@@ -40,6 +41,8 @@ export async function bootCampaign(preview?:CampaignPreview){
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const hall=createField(scene),art=campaignArt(scene),trail=weaponTrail(scene);
   let castingUntil=-1,lastActor='',lastZone=-1;
+  const gunTarget=new T.Vector3();
+  let aiming=false;
   const fxRoot=new T.Group(),fx=campaignFx(fxRoot);
   const light=campaignLight(renderer,scene,camera,fxRoot);
   const lighting=new Map<string,[number,number,number]>([
@@ -100,11 +103,15 @@ export async function bootCampaign(preview?:CampaignPreview){
   };
   $('world-view').onclick=toggleOverview;
   const enemies=enemyHud($('cp'));
+  const budget=frameBudget();
+  function resizeBuffer(){
+    const native=Math.min(devicePixelRatio,1.65,Math.sqrt(2350000/(innerWidth*innerHeight)));
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,native*budget.scale);
+  }
   function resize(){
     if(stick.id!==-1)resetStick();
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2350000/(innerWidth*innerHeight))));
-    renderer.setSize(innerWidth,innerHeight,false);
+    budget.reset();resizeBuffer();
   }
   resize();
   if(preview){
@@ -317,18 +324,26 @@ export async function bootCampaign(preview?:CampaignPreview){
     preview?.frame();
     if(lastActor!==champion.model||lastZone!==g.positionVersion||!champion.alive){
       lastActor=champion.model;lastZone=g.positionVersion;
-      trail.hide();castingUntil=-1;
+      trail.hide();castingUntil=-1;aiming=false;
     }
     const impact=battle.effects.find(e=>e.caster===champion.id&&e.basic);
+    const spell=battle.casts.find(c=>c.caster===champion.id);
     if(impact)castingUntil=-1;
-    else if(battle.casts.some(c=>c.caster===champion.id))castingUntil=time+.46;
+    else if(spell)castingUntil=time+.46;
     const cast=T.MathUtils.smoothstep(castingUntil-time,0,.42);
     const cd=battle.attackCooldown;
     const target=cd>0&&cd<.29&&(attack.attacking||look.firing)?battle.displayTarget():undefined;
     const windup=target&&battle.gap(target)<=battle.weapon.attack+12?T.MathUtils.smoothstep(.29-cd,0,.24):0;
-    art.render({hero:{...h,attack:impact?1:h.attack,cast,windup,yaw:battle.facing+(spinning?time*12:0),veiled:champion.veiled,empowered:!!champion.form},
+    if(champion.id==='H008'||champion.id==='H002'){
+      const point=impact??spell?.to??(windup?target:undefined);
+      if(point){
+        gunTarget.set(point.x,spell&&!impact?1.12:1.16,point.z);
+        aiming=true;
+      }else if(!h.attack&&!cast)aiming=false;
+    }
+    art.render({hero:{...h,...(aiming?{aim:gunTarget}:{}),attack:impact?1:h.attack,cast,windup,yaw:battle.facing+(spinning?time*12:0),veiled:champion.veiled,empowered:!!champion.form},
       active:champion.model,room:g.room,portal:g.portal,gate:battle.portal,units:renderUnits,time,camera:camera.position});
-    if(champion.alive&&!overview&&attacks[champion.id].path==='slash')
+    if(champion.alive&&!overview&&attackFx(champion.id,champion.form?.code).path==='slash')
       trail.update(time,art.muzzle,impact,windup,palette[champion.id]);
     else trail.hide();
     fx.update(battle,art.muzzle,time);
@@ -337,7 +352,7 @@ export async function bootCampaign(preview?:CampaignPreview){
     battle.effects.length=0;
     ui.update();
     battle.casts.length=0;
-    light.begin(overview||reducedMotion.matches);
+    light.begin(overview||reducedMotion.matches||budget.simple);
     renderer.render(scene,camera);
     light.end();
     canvas.dataset.draws=String(renderer.info.render.calls);
@@ -345,8 +360,15 @@ export async function bootCampaign(preview?:CampaignPreview){
     $('loading').hidden=true;
   }
   renderer.setAnimationLoop(now=>{
-    const elapsed=Math.max(0,Math.min(250,now-last));last=now;
-    if((ui.paused&&!online)||document.hidden||online?.room.phase==='result')return;
+    const frameMs=now-last,elapsed=Math.max(0,Math.min(250,frameMs));last=now;
+    if((ui.paused&&!online)||document.hidden||online?.room.phase==='result'){
+      budget.reset();return;
+    }
+    if(!preview&&!overview&&budget.sample(frameMs)){
+      if(budget.simple)light.releasePost();
+      hall.setDynamicShadows(budget.dynamicShadows);
+      resizeBuffer();
+    }
     time+=elapsed/1000;acc+=elapsed;
     zoom=reducedMotion.matches?desiredZoom:T.MathUtils.damp(zoom,desiredZoom,14,elapsed/1000);
     const progress=attack.update(now);

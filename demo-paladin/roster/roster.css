@@ -1,0 +1,32 @@
+@font-face{font-family:Cinzel;src:url(/siege/modes/cinzel.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#080f19;color:#ffe3ab;font:15px Arial,sans-serif;height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+header,footer,.pair,.settings,#pairs{display:flex;align-items:center;gap:8px}
+header,footer{justify-content:space-between;padding:12px 4vw}
+a{color:#edcc8f;text-decoration:none;font-weight:bold}
+h1{font:600 22px Cinzel,serif;letter-spacing:.05em;margin:0}
+main{display:grid;grid-template-rows:auto 1fr auto;min-height:0;background:radial-gradient(ellipse at 50% 55%,var(--ambient,#2d5060),#0a1422 78%);border-block:1px solid #eac98c55}
+canvas{width:100%;height:100%;min-height:0;min-width:0;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button,select{font:600 14px Arial;color:#f9eecd;background:#101f2e;padding:0 15px;border:1px solid #c9b58866;border-radius:5px;min-height:42px;cursor:pointer}
+select{max-width:100%}
+button[aria-pressed=true],button:hover{background:#efca87;color:#231709}
+.pair,.settings{justify-content:center;flex-wrap:wrap;margin:12px auto}
+.pair{width:min(920px,100%);justify-content:space-evenly}
+.pair select{width:36%;text-align:center;font-size:17px;background:#0b1420;color:#fbda97}
+.blind .pair select{visibility:hidden}
+.blind #pairs button{font-size:0}
+.blind #pairs button:after{content:attr(data-index);font-size:14px}
+.gray canvas{filter:grayscale(1)}
+footer{color:#b0c5ce}
+#pairs{flex-wrap:wrap;justify-content:center}
+#pairs button{font-size:12px;min-height:34px;padding:0 12px;background:transparent;color:#b0c5ce}
+#pairs button:hover{color:#ffdc97;border-color:currentColor}
+@media(max-width:850px),(max-height:530px){
+  footer span,h1{display:none}
+  footer{justify-content:center}
+  header,footer{padding:5px 12px;font-size:12px}
+  .pair,.settings{margin:4px auto;gap:4px}
+  button,select,.pair select,#pairs button{font-size:12px;padding:0 6px;min-height:34px}
+  #pairs{gap:3px}
+}
