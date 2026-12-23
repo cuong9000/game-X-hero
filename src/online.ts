@@ -7,6 +7,7 @@ import {escapeText as esc} from './campaign-skill-icon.js';
 import {rosterModel} from './roster-model.js';
 import {createField} from './world-art.js';
 import './online.css';
+import {mountModeSelect} from './mode-select.js';
 
 type Player={name:string,host:boolean,connected:boolean,ready:boolean,picks:Id[],google:boolean};
 type Room={players:Player[],me:number,name:string,code:string,phase:string,difficulty:Difficulty,remaining:number,result?:{goal:string,kills:number[]}};
@@ -159,42 +160,6 @@ export class Online {
       return '<div style="color:'+colors[i]+'">'+esc(user.name)+(user.connected?'':' · AI')+' · Lv '+p.level+'<br>'+Math.ceil(p.hp)+' HP · '+Math.ceil(p.mp)+' MP</div>';
     }).join('');
   }
-}
-
-// Reuse the campaign miniatures in both mode cards without opening a second WebGL context.
-function previewModes(renderer:T.WebGLRenderer){
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-3.5,3.5,1.65,-1.65,.1,40);
-  camera.position.set(0,2.1,9);camera.lookAt(0,1.08,0);
-  const light=new T.DirectionalLight(0xffe7be,2.3);
-  light.position.set(3,6,4);
-  scene.add(light,new T.HemisphereLight(0xe6ffff,0x81729f,1.8));
-  const figures=['Hpal','Obla','Hamg','Hvwd'].map(id=>rosterModel(id));
-  figures.forEach((model,i)=>{
-    model.position.x=[0,-1.7,0,1.7][i]!;
-    model.rotation.y=[.35,.48,.13,-.46][i]!;
-    scene.add(model);
-  });
-  const cards=Array.from(document.querySelectorAll<HTMLCanvasElement>('.net-start canvas'));
-  renderer.setSize(640,300,false);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last=-1000;
-  function paint(time:number){
-    if(time-last<65)return;
-    last=time;
-    figures.forEach((m,i)=>m.rotation.y=[.35,.48,.13,-.46][i]!+.15*Math.sin(time*.001+i));
-    cards.forEach((canvas,i)=>{
-      figures.forEach((m,n)=>{m.visible=(n===0)===(i===0)});
-      renderer.setClearColor(i?0x143e50:0x492e21,1);
-      renderer.render(scene,camera);
-      canvas.getContext('2d')!.drawImage(renderer.domElement,0,0,640,300);
-    });
-  }
-  paint(0);
-  if(!reduced)renderer.setAnimationLoop(paint);
-  return ()=>{
-    renderer.setAnimationLoop(null);renderer.setClearColor(0);
-    for(const m of figures){m.material.dispose();m.geometry.dispose()}
-  };
 }
 
 export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
@@ -388,8 +353,7 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
   }
   if(invite)sessionStorage.removeItem(key);
   if(invite||sessionStorage.getItem(key)){connect();return}
-  root.innerHTML='<section class="net-start"><img src="/siege/emblem.svg" alt=""><h1>X-HERO</h1><small>THỦ THÀNH 3D</small><div><button id="solo"><canvas width="640" height="300"></canvas>Chơi 1 người<span>Chiến dịch cá nhân</span></button><button id="online"><canvas width="640" height="300"></canvas>Chơi Online<span>Phối hợp 2–4 người</span></button></div></section>';
-  const dispose=previewModes(renderer);
+  const dispose=mountModeSelect(root,renderer);
   $('solo').onclick=()=>{dispose();root.remove();resolve(null)};
   $('online').onclick=()=>{dispose();screen('Chơi Online','Đang kết nối…');connect()};
  });

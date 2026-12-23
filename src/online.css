@@ -1,22 +1,11 @@
 ﻿#net{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% 30%,#224c56,#102332 46%,#070e19 85%);font:600 clamp(13px,1.15vw,19px)/1.45 Roboto,sans-serif;color:#f5eacb;padding:3vh 3vw}
-#net:not(.net-draft):before{content:'';position:fixed;inset:12px;pointer-events:none;border:1px solid #dbbf8052;outline:1px solid #caa46230;outline-offset:4px}
+#net:not(.net-draft,.mode-select):before{content:'';position:fixed;inset:12px;pointer-events:none;border:1px solid #dbbf8052;outline:1px solid #caa46230;outline-offset:4px}
 #net button,#net select,#net input,#net-party button{padding:.68em 1em;background:#102837;border:1px solid #b9a27199;color:#f9e8c1;border-radius:5px;font:inherit;touch-action:manipulation}
 #net button:disabled{opacity:.47;cursor:default}
-#net button:hover:enabled,#net-party button:hover{border-color:#fff6b4;background-color:#265260}
+#net:where(:not(.mode-select)) button:hover:enabled,#net-party button:hover{border-color:#fff6b4;background-color:#265260}
 #net input{min-width:0;width:12em;user-select:text;touch-action:auto}
 #net small{color:#ffdc97;letter-spacing:.18em}
-.net-start{text-align:center}
-.net-start img{height:12vh;filter:drop-shadow(0 5px 22px #ffb45455)}
-.net-start h1{font:900 min(14vh,14vw)/1 Georgia,serif;margin:0;letter-spacing:.04em;color:#ffe3a5;text-shadow:0 4px #885126,0 9px 28px #030713}
-.net-start>small{display:block;margin:1.5vh 0 5vh;font-size:clamp(12px,2vh,21px);letter-spacing:.55em!important}
-.net-start>div,.net-grid,.net-row,#net form,#net footer,#net header{display:flex;align-items:center;justify-content:center;gap:1em;flex-wrap:wrap}
-#net .net-start button{width:min(41vw,360px);padding:3vh 1vw;font-size:clamp(16px,3.6vh,32px);font-weight:800;background:linear-gradient(145deg,#633e27,#271e1a);box-shadow:inset 0 0 0 4px #100f1580,0 15px 40px #0006;transition:.2s;border-color:#d59e58}
-#net #online{background:linear-gradient(145deg,#176276,#102535);border-color:#6adbd6}
-#net .net-start button:hover{transform:translateY(-4px);filter:brightness(1.24)}
-.net-start i,.net-start span{display:block;font-style:normal}
-.net-start i{font-size:7vh;color:#ffd588}
-#online i{color:#8df9eb}
-.net-start span{font-size:60%;font-weight:500;opacity:.8;margin-top:.3em}
+.net-grid,.net-row,#net form,#net footer,#net header{display:flex;align-items:center;justify-content:center;gap:1em;flex-wrap:wrap}
 .net-box{width:min(92vw,940px);padding:clamp(14px,3vw,40px);background:#081520e8;border:1px solid #98794c;border-radius:10px;box-shadow:0 25px 70px #0007}
 #net header{justify-content:space-between;margin-bottom:2vh}
 #net h2{margin:0;color:#ffe3a5;overflow-wrap:anywhere}
@@ -61,4 +50,3 @@
 @media(max-width:650px){.net-grid{grid-template-columns:1fr 1fr}#net header small{display:none}#choice{max-width:30vw}}
 @media(max-height:500px){#net-party{font-size:11px}.net-box{padding:12px}#net.net-draft{font-size:11px}}
 .net-ally{position:fixed;pointer-events:none;transform:translate(-50%,-100%);background:#061423d9;border-radius:4px;padding:2px 6px;white-space:nowrap;font:700 12px Roboto,sans-serif}
-.net-start canvas{display:block;margin:0 auto 1vh;width:100%;height:min(21vh,17vw);object-fit:contain;mask-image:radial-gradient(ellipse 50% 56%,#000 65%,transparent)}
