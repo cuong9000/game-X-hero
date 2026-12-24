@@ -1,0 +1,22 @@
+#cp-panel:has(.mq-wrap.arena) h1:before{content:'⚔'}
+.mq-wrap.arena .mq-path{grid-template-columns:repeat(4,1fr)}
+.arena .mq-path i{color:#85f4dd;font-size:17px}
+.arena strong{display:block;color:#ffe199;margin-top:6px;font-size:14px}
+.arena small{color:#88f3df;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.arena aside{padding:13px;border:1px solid #916442;border-radius:6px;background:#402820;color:#ffdcab;font-weight:600}
+.arena section{padding:22px 0;border-bottom:1px solid #354854;line-height:1.5}
+#cp-body .arena section h2{color:#ffdc98;margin:8px 0;font-size:19px}
+.arena .ar-track{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:18px}
+.arena output{color:#89e8df}
+.arena progress{width:100%;height:10px;accent-color:#55e1ce}
+.arena .mq-report button{margin-top:15px;width:100%;min-height:44px}
+#cp .arena .mq-story button:disabled{background:#344451;color:#ced8de}
+@media(max-height:540px),(max-width:640px){
+ .arena section{padding:10px 0}
+ .arena strong{font-size:12px;margin-top:3px}
+ .arena small{font-size:10px}
+ .arena aside{padding:8px}
+ .arena .ar-track{margin-top:9px}
+ .arena .mq-scene{flex-basis:80px}
+}
+@media(max-width:640px){.arena .mq-scene{flex-basis:180px}}

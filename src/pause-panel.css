@@ -1,0 +1,30 @@
+#cp-panel:has(.mq-wrap.rest-panel) h1:before{content:'Ⅱ'}
+.mq-wrap.rest-panel{grid-template-rows:minmax(0,1fr);padding-top:14px;box-sizing:border-box}
+.rest-summary{padding:16px;color:#bed2e0;line-height:1.5}
+.rest-summary small{color:#87f2d8;font-weight:bold;text-transform:uppercase;letter-spacing:.07em}
+.rest-summary b,.rest-summary time{color:#ffdf9b}
+#cp-body .rest-panel h2{font-size:20px;margin:6px 0;color:#ffe1a5}
+.rest-settings{display:flex;gap:12px;align-items:end;padding:14px;background:linear-gradient(#173748,#102431);border:1px solid #375764;border-radius:7px;margin-bottom:20px}
+.rest-settings label{flex:1;min-width:0;font-weight:bold;color:#9ceadc}
+.rest-settings #cp-player-name{box-sizing:border-box;width:100%;display:block;margin:6px 0 0;min-height:44px;font-size:16px}
+.rest-settings #cp-sound{padding:0}
+#cp .rest-settings #sound{min-height:44px}
+#cp .rest-settings #sound[aria-pressed=true]{color:#9ffff0;background:#135049}
+.rest-panel details{border-bottom:1px solid #30495d;padding:4px 0}
+.rest-panel summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:46px;font-size:15px;color:#c7d9e5;font-weight:bold}
+.rest-panel summary:after{content:'+';color:#9be6db;font-size:20px}
+.rest-panel details[open] summary{color:#92f4e3}
+.rest-panel details[open] summary:after{content:'−'}
+#cp-body .rest-panel p{line-height:1.55;margin:0 0 12px}
+.rest-panel .rest-exit summary{color:#ffb79e}
+#cp .rest-exit .cp-btn{background:#592932;color:#ffd8bf;margin:0 0 10px;min-height:44px;box-sizing:border-box}
+@media(max-height:620px),(max-width:940px){
+ .mq-wrap.rest-panel{padding-top:5px}
+ .rest-summary{padding:7px;font-size:13px}
+ #cp-body .rest-panel h2{font-size:16px;margin:2px 0}
+ .rest-settings{gap:6px;padding:6px;margin-bottom:8px}
+ #cp .rest-settings #sound{padding:5px;font-size:12px}
+ .rest-panel summary{min-height:44px;font-size:14px}
+ .rest-panel .mq-scene{flex-basis:95px}
+}
+@media(max-width:640px){.rest-panel .mq-scene{flex-basis:175px}}

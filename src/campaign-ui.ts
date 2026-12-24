@@ -1,15 +1,23 @@
+import {mapTable,paths} from './map-table.js';
+import './map-table.css';
 import {Battle,unitName} from './battle.js';
 import {fieldTools} from './field-tools.js';
 import {holdToAutoSeconds} from './campaign-attack.js';
 import {isMelee} from './range.js';
 import {targetEffects} from './target-effects.js';
-import {challenges,directions,marks,rewards,stamp} from './campaign.js';
+import {challenges,directions,stamp} from './campaign.js';
 import {threshold} from './combat-rules.js';
-import {source} from './campaign-source.js';
+import {arenaPanel} from './arena-panel.js';
+import {missionPanel,route,routeIndex} from './mission-panel.js';
 import {names} from './dual.js';
 import {abilities,heroRows,palette,type Skill} from './hero-skills.js';
 import {desktopHint,escapeText,ink,skillIcon,skillSummary,spellKeys,touchUI} from './campaign-skill-icon.js';
-import {rosterWeapon} from './roster-model.js';
+import {rosterWeapon,rosterModel} from './roster-model.js';
+import {Group} from 'three';
+import {preview} from './mission-preview.js';
+import './hero-panel.css';
+import {citadel} from './map-miniatures.js';
+import './pause-panel.css';
 import {spellArt} from './spell-art.js';
 import {emblem,renderGear} from './gear-ui.js';
 import {sound} from './sound.js';
@@ -50,8 +58,6 @@ const money=(n:number)=>Math.round(n).toLocaleString('vi-VN');
 const stat=money;
 const button=(key:string,text:string,disabled=false)=>`<button class="cp-btn" data-act="${key}" ${disabled?'disabled':''}>${text}</button>`;
 const bar=(key:string)=>`<div class="cp-meter ${key}"><i></i><span></span></div>`;
-const route=['Necropolis','Survival 1','Đợt cuối','Boss 1','Survival 2'];
-const routeIndex={lane:0,open:1,survival:1,wait:2,final:2,boss:3,survival2:4,lost:-1};
 
 export function campaignUI(b:Battle,clear:()=>void){
   const g=b.game;
@@ -166,88 +172,168 @@ export function campaignUI(b:Battle,clear:()=>void){
     const compact=key==='life'||key==='mana';
     set('.'+key+' span',label??(compact?Math.round(n)+'/'+Math.round(total):money(n)+' / '+money(total)));
   }
+  let table:ReturnType<typeof mapTable>|undefined;
+  let mapKey='';
+  function clearTable(){
+    table?.dispose();table=undefined;mapKey='';
+  }
+  panel.addEventListener('close',()=>{if(!panel.open)clearTable()});
+  function laneKey(){
+    return [g.lane,g.stage,g.locked,!!g.side,g.online?.host,g.portal,
+      ...g.lanes.map(l=>[l.active,l.alive,l.gates,l.towers,l.level].join('/'))].join('|');
+  }
   function map(){
-    const [cx,cy]=source.castle;
-    const nodes=source.centers.map(([x,y],i)=>({x:150+(x-cx)/31,y:145-(y-cy)/31,l:g.lanes[i]!,i}));
-    const incoming=g.spawnIn!==null?g.wave-1:g.wave;
-    return `<div class="cp-columns"><div class="cp-map">
-      <svg viewBox="0 0 300 290" aria-label="Tám đường về thành">
-        <circle cx="150" cy="145" r="99" fill="none" stroke="#645e4b" stroke-dasharray="2 9"/>
-        <circle cx="150" cy="145" r="71" fill="#152425" stroke="#675539"/>
-        ${nodes.map(({x,y,l})=>`<path d="M150 145 L${x} ${y}" stroke="${l.active?'#ec8a49':'#625e50'}" stroke-width="${l.active?5:2}"/>`).join('')}
-        <path d="M150 105 188 145 150 185 112 145Z" fill="#132a31" stroke="#c29b60" stroke-width="2"/>
-        ${source.entrances.map(([x,y],i)=>`<text x="${150+(x-cx)/20}" y="${149-(y-cy)/20}" text-anchor="middle" font-size="12" font-weight="bold" fill="${g.field&&incoming<12&&i===incoming%4?'#ffb059':'#a2b2b7'}">${directions[i]}</text>`).join('')}
-        <path d="M133 160V131H140V139H146V131H154V139H160V131H167V160H155V149H145V160Z" fill="#efd699"/>
-      </svg>
-      ${nodes.map(({x,y,l,i})=>`<button class="${g.lane===i?'here':''} ${l.active?'lit':''}" data-act="lane${i}" style="left:${x/3}%;top:${y/2.9}%" ${l.gates&&g.stage==='lane'&&!g.side&&!g.locked?'':'disabled'}>${l.alive?i+1:'✓'}</button>`).join('')}
-    </div><div>
-      <h2>Đường ${g.lane+1} · Cấp ${g.here.level}</h2>
-      <p>${g.here.alive?'Necropolis còn đứng':'Đã phá Necropolis'} · Tháp hồn ${g.here.towers}/3</p>
-      <p>Quân địch xuất hiện trên các đường màu cam. Chọn số để đổi đường. Phá Necropolis trên tất cả các đường đang mở để vào Survival 1.</p>
-      <div class="cp-row">${button('open','Mở đường',g.online?.host===false||!g.lanes.some(l=>!l.active&&l.alive)||!!g.side||g.stage!=='lane')}${button('stop','Đóng đường',g.online?.host===false||!g.lanes.slice(1).some(l=>l.active)||!!g.side||g.stage!=='lane')}</div>
-      ${g.online?'<div class="cp-row">'+button('repair','Sửa 10% · 500 vàng',g.gear.gold<500||b.castle.hp>=b.castle.max)+button('upgrade','+1.000 HP · 2.000 vàng',g.gear.gold<2000)+'</div>':''}
-      <p>Đóng được đường 2–8; đường 1 luôn mở. Cổng đã mở vẫn cho qua.</p>
-      <h2>${g.goal}</h2>
+    const blocked=g.stage!=='lane'||!!g.side||g.locked;
+    const guest=g.online?.host===false;
+    const next=g.lanes.findIndex(l=>!l.active&&l.alive);
+    const stop=g.lanes.reduce((last,l,i)=>i>0&&l.active?i:last,-1);
+    const nodes=paths.map(({left,top},i)=>{
+      const l=g.lanes[i]!,state=!l.alive?'Đã phá':l.active?'Đang sinh quân':l.gates?'Đã ngừng sinh quân':'Chưa mở cổng';
+      const label='Đường '+(i+1)+' · '+state+(i===g.lane?' · Đang chọn':'');
+      return `<button class="${i===g.lane?'here':''} ${l.active?'lit':''}" data-act="lane${i}"
+        aria-label="${label}" title="${label}" style="left:${left}%;top:${top}%" ${l.gates&&!blocked?'':'disabled'}>${i+1}${l.alive?'':'<i>✓</i>'}</button>`;
+    }).join('');
+    return `<div class="mt-room"><div class="mt-board">
+      <div class="cp-map" role="group" aria-label="Tám đường về thành">
+        ${nodes}${directions.map((d,i)=>`<span data-direction="${i}">${d}</span>`).join('')}
+      </div>
+      <div class="mt-legend"><span>Vị trí của bạn</span><span>Sinh quân</span><span>Chưa mở</span></div>
+    </div><div class="mt-info">
+      <div class="mt-hp"><div><b>Thành chính</b><span></span></div><meter min="0" max="1" aria-label="Máu thành"></meter></div>
+      <div class="mt-lane"><h2>Đường ${g.lane+1}</h2><strong>Cấp ${g.here.level}</strong></div>
+      <div class="mt-stat">Necropolis <b>${g.here.alive?'Còn đứng':'Đã phá'}</b></div>
+      <div class="mt-stat">Tháp hồn đã phá <b>${g.here.towers} / 3</b></div>
+      <div class="mt-wave"></div>
+      <div class="mt-objective"><small>MỤC TIÊU</small><div></div></div>
+      <div class="mt-controls">${button('open',next<0?'Đã mở hết':'Mở đường '+(next+1),guest||next<0||blocked)}${button('stop',stop<0?'Đóng đường':'Đóng đường '+(stop+1),guest||stop<0||blocked)}</div>
+      <p class="mt-hint">${blocked?'Tạm thời không thể đổi đường.':guest?'Chọn số để đổi đường. Chỉ chủ phòng được mở hoặc đóng đường.':'Chọn số để đổi đường. Đường 1 luôn mở. Đóng đường chỉ ngừng sinh quân, cổng vẫn đi được.'}</p>
+      ${g.online?'<div class="mt-controls">'+button('repair','Sửa 10% · 500 vàng')+button('upgrade','+1.000 HP · 2.000 vàng')+'</div>':''}
       ${g.portal?button('cross','Đi qua cổng',g.locked):button('back','Trở lại chiến trường')}
     </div></div>`;
   }
-  function missions(){
-    const pos=routeIndex[g.stage];
-    return `<div class="cp-route">${route.map((v,i)=>`<b class="${i===pos?'now':i<pos?'done':''}">${i<pos?'✓ ':''}${v}</b>`).join('')}</div>
-      <h2>${g.goal}</h2>
-      <p>Bảo vệ nhà chính và phá cả hai tháp băng để bắt đầu đếm ngược đến đợt cuối. Khi cổng mở, hãy vào đấu trường, hạ Magtheridon và tiêu diệt toàn bộ quân địch để mở Survival 2.</p>
-      <div class="cp-columns"><div>
-      <h2>Nhịp tấn công</h2>
-      ${g.stage==='lane'?`<p>Đợt quân tiếp theo sau ${stamp(g.laneIn)} · Chu kỳ ${g.rules.laneSeconds} giây</p>`:''}
-      ${g.rules.extreme&&g.field?`<p>${g.stage==='lane'?'Tướng địch sau '+stamp(g.heroIn)+' · ':''}Rồng mỗi 320 giây · Sát thủ mỗi 350 giây · ${g.rules.lightning} lần sét mỗi 240 giây</p>`:''}
-      <p>${g.waveIn?'Đợt đặc biệt sau '+stamp(g.waveIn):'Đã dừng đợt đặc biệt'} · Rune ${g.runes}/5</p>
-      ${source.waves.map((code,i)=>`<div class="cp-line ${g.wave===i+1?'active':''}"><span>${i+1}. ${unitName[code]??'Quân đặc biệt'}</span><span>${directions[i%4]} · ${g.waveSize(i+1)} quân</span></div>`).join('')}
-      </div><div><h2>Chiến tích · ${g.kills} mạng · ${g.waveKills} đặc biệt</h2>
-        <p>${escapeText(playerName)} · ${money(b.monstersKilled)} quái đã hạ</p>
-        <p>Thưởng theo tổng mạng / mạng đợt đặc biệt</p>
-        ${rewards.map((r,i)=>`<div class="cp-line"><span>${marks[0][i]} / ${marks[1][i]}</span><b>+${money(r)} vàng</b></div>`).join('')}
-        <h2>Nhật ký</h2>${g.log.slice(0,9).map(l=>`<p>${escapeText(l)}</p>`).join('')}
-      </div></div>`;
+  function drawTable(){
+    mapKey=laneKey();
+    const target=body.querySelector<HTMLElement>('.cp-map')!;
+    try{
+      table??=mapTable();
+      table.paint(target,g);
+    }catch(error){
+      target.classList.add('mt-flat');
+      console.warn('Map preview unavailable',error);
+    }
+    refreshMap();
   }
-  function side(){
-    return `<h2>${g.side?g.goal:'Đấu trường tự chọn'}</h2>
-      <p>Quân địch vẫn tấn công thành khi bạn tham gia đấu trường tự chọn. Bạn chỉ được vào mỗi đấu trường “Ảnh của ta” và “Tám ảo ảnh” một lần. Mở Trang bị → Đồ rơi để nhặt chiến lợi phẩm.</p>
-      <div class="cp-grid">${[4,5,6,7].map((n,i)=>`<article><h2>${challenges[n as 4|5|6|7]}</h2><p>${['Ảnh gấp 4 lần chỉ số · Hai tướng +100 mỗi chỉ số','Hạ cả tám để nhận dây chuyền kháng phép','Hạ Linh thú để nhận Khiên bất diệt','Hạ Quỷ băng để nhận Chìa khóa tam nguyệt'][i]}</p>${button('side'+n,g.used.has(n as 4)?'Đã tham gia':'Vào đấu trường',!!g.side||!g.field||g.locked||g.used.has(n as 4))}</article>`).join('')}</div>
-      <h2>Thử thách theo thời gian</h2>
-      <p>${g.eventIn&&g.field?'Kế tiếp · '+challenges[g.nextEvent]+' sau '+stamp(g.eventIn):g.goal}</p>
-      <p>Trụ vững trước Muradin trong 120 giây để nhận 50.000 vàng. Đợt săn quái bắt đầu 750 giây sau khi sự kiện kết thúc và kéo dài 180 giây.</p>
-      <h2>Đấu trường theo chiến tích</h2>
-      <p>${g.kills}/2.000 mạng · ${challenges[2]} &nbsp; / &nbsp; ${g.waveKills}/80 quân đặc biệt · ${challenges[3]} và sách Tri thức +100. Mỗi lượt kéo dài 180 giây.</p>`;
+  function refreshMap(){
+    const hp=body.querySelector<HTMLMeterElement>('.mt-hp meter')!;
+    hp.value=b.castle.hp/b.castle.max;
+    set('.mt-hp span',money(b.castle.hp)+' / '+money(b.castle.max));
+    set('.mt-objective div',g.goal);
+    const incoming=g.spawnIn!==null?g.wave-1:g.wave;
+    const wave=g.field&&incoming>=0&&incoming<12;
+    set('.mt-wave',wave?'Đợt '+(incoming+1)+' · '+directions[incoming%4]+' · '+stamp(g.spawnIn??g.waveIn):'');
+    body.querySelectorAll('[data-direction]').forEach((n,i)=>n.classList.toggle('incoming',wave&&i===incoming%4));
+    if(g.online){
+      body.querySelector<HTMLButtonElement>('[data-act=repair]')!.disabled=g.gear.gold<500||b.castle.hp>=b.castle.max;
+      body.querySelector<HTMLButtonElement>('[data-act=upgrade]')!.disabled=g.gear.gold<2000;
+    }
   }
+  let previewPanel:ReturnType<typeof missionPanel>|undefined;
+  function clearPreviewPanel(){previewPanel?.dispose();previewPanel=undefined}
+  panel.addEventListener('close',()=>{if(!panel.open)clearPreviewPanel()});
+
   function stats(){
-    const h=b.hero,p=b.power,row=heroRows[h.id],w=b.weapon;
-    return `<h2>${escapeText(names[h.id])} · Cấp ${h.level}/30 · ${h.points} điểm kỹ năng</h2>
-      <p>Sức mạnh ${stat(p.str)} &nbsp; · &nbsp; Nhanh nhẹn ${stat(p.agi)} &nbsp; · &nbsp; Trí tuệ ${stat(p.int)}</p>
-      <p>Tấn công ${stat(p.damage+row.mindmg1)}–${stat(p.damage+row.maxdmg1)} · Phòng thủ ${stat(p.armor)} · XP ${stat(h.xp)} / ${money(threshold(Math.min(30,h.level+1)))}</p>
-      <p class="cp-weapon-stats">${isMelee(w)?'Cận chiến':'Đánh xa'} (${w.type[0]!.toUpperCase()+w.type.slice(1)}) · Tầm đánh ${w.attack} · Tự nhận mục tiêu ${w.acquire}</p>
-      <div class="cp-grid">${h.skills.map((skill,i)=>{
-        const req=h.required(i);
-        const upgrade=i===5||!Number.isFinite(req)?'':button('learn'+i,h.level<req?'Cần cấp '+req:h.rank(i)?'Nâng bậc':'Học',!h.points||h.level<req);
-        return `<article data-skill="${escapeText(skill.code)}">${skillSummary(skill,i,h.rank(i))}${upgrade}</article>`;
-      }).join('')}</div>
-      <p>Mỗi tướng có điểm học riêng. Kỹ năng cuối mở ở cấp 20. Tướng dự bị ${escapeText(names[g.dual.reserve.id])} đồng bộ cấp, giữ máu và mana riêng.</p>`;
+    body.innerHTML=`<div class="mq-wrap hero-sheet">
+      <div class="mq-story">
+        <div class="mq-scene" data-zone="1"><span>↔ Kéo để xoay</span><div class="hs-name"></div></div>
+        <div class="hs-stats"></div>
+      </div>
+      <div class="mq-report">
+        <div class="hs-head">Kỹ năng <b></b></div>
+        <div class="mq-page" tabindex="0"></div>
+      </div>
+    </div>`;
+    const scene=body.querySelector<HTMLElement>('.mq-scene')!;
+    const page=body.querySelector<HTMLElement>('.mq-page')!;
+    const info=body.querySelector<HTMLElement>('.hs-stats')!;
+    let art:ReturnType<typeof preview>|undefined;
+    try{art=preview(scene,()=>new Group().add(rosterModel(b.hero.id)),1.55)}
+    catch{scene.querySelector('span')!.remove()}
+    let last='',model='',details='';
+    function refresh(){
+      const h=b.hero,p=b.power,row=heroRows[h.id],w=b.weapon;
+      if(model!==h.id){
+        model=h.id;art?.show(0);page.scrollTop=0;
+        scene.querySelector('.hs-name')!.textContent=names[h.id]!;
+      }
+      const key=[model,h.level,h.points,...h.skills.map((s,i)=>s.code+h.rank(i))].join('/');
+      if(key!==last){
+        last=key;
+        body.querySelector('.hs-head b')!.textContent=h.points+' điểm khả dụng';
+        const top=page.scrollTop;
+        page.innerHTML=h.skills.map((skill,i)=>{
+          const req=h.required(i),rank=h.rank(i);
+          const upgrade=i===5||!Number.isFinite(req)?'':button('learn'+i,h.level<req?'Cần cấp '+req:rank?'Nâng bậc':'Học',!h.points||h.level<req);
+          return `<article data-skill="${escapeText(skill.code)}">${skillSummary(skill,i,rank)}${upgrade}</article>`;
+        }).join('')+'<p>Mỗi tướng có điểm học riêng. Kỹ năng cuối mở ở cấp 20.</p>';
+        page.scrollTop=top;
+      }
+      const values=[key,h.xp,p.str,p.agi,p.int,p.damage,p.armor,w.type,w.attack,w.acquire,g.dual.reserve.id].join('/');
+      if(values===details)return;
+      details=values;
+      info.innerHTML=`<div class="hs-level"><b>Cấp ${h.level}/30</b> ${h.level===30?'Tối đa':'XP '+stat(h.xp)+' / '+money(threshold(h.level+1))}</div>
+        <div class="hs-values">${['Sức mạnh','Nhanh nhẹn','Trí tuệ'].map((name,i)=>`<div>${name}<b>${stat([p.str,p.agi,p.int][i]!)}</b></div>`).join('')}</div>
+        <div>Tấn công <b>${stat(p.damage+row.mindmg1)}–${stat(p.damage+row.maxdmg1)}</b> · Phòng thủ <b>${stat(p.armor)}</b></div>
+        <div class="cp-weapon-stats">${isMelee(w)?'Cận chiến':'Đánh xa'} (${w.type[0]!.toUpperCase()+w.type.slice(1)}) · Tầm đánh ${w.attack} · Tự nhận mục tiêu ${w.acquire}</div>
+        <div class="hs-spare">Dự bị · <b>${escapeText(names[g.dual.reserve.id])}</b> · Cùng cấp, máu và mana riêng</div>`;
+    }
+    refresh();
+    return {refresh,dispose(){art?.dispose()}};
   }
   function pause(){
-    return `<h2>Phòng thủ căn cứ · Độ khó ${g.rules.name}</h2>
-      <label>Tên người chơi <input id="cp-player-name" ${g.online?'disabled':''} maxlength="18" autocomplete="nickname" placeholder="${defaultName}" value="${escapeText(playerName)}"></label>
-      <p>${touchUI?'Chạm và kéo trong 1/4 màn hình bên trái để di chuyển. Thả tay để dừng. Kéo ở phần còn lại để xoay góc nhìn hoặc dùng hai ngón để thu phóng. Chạm ⛶ trên bản đồ nhỏ để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p>
-      <p>Giữ ${desktopHint('A hoặc ')}nút vũ khí để áp sát và đánh mục tiêu đã chọn hoặc địch gần nhất. Giữ đủ ${holdToAutoSeconds} giây để bật tự đánh. Bấm lần nữa để tắt.</p>
-      <p>Quân triệu hồi tự dùng kỹ năng khi đủ mana, hết hồi chiêu và có mục tiêu phù hợp. Lệnh Giữ cho phép dùng chiêu tại chỗ.</p>
-      <p>Chọn kẻ địch hoặc thanh máu của chúng để xem lượng máu và đánh một lần nếu mục tiêu ở trong tầm. Kỹ năng sẽ nhắm vào mục tiêu đã chọn.${desktopHint(' Bấm × cạnh thanh máu để bỏ chọn.')} Di chuyển tướng để ngừng áp sát.</p>
-      <p>Khoảng cách tính từ mép va chạm của hai bên. Đòn cận chiến thường có tầm 90–128, tầm ngắn 225–300 và tầm trung 400–500. Vũ khí Normal luôn là cận chiến, kể cả ở tầm 250.</p>
-      <p>Bấm ${desktopHint('Tab hoặc ')}nút đổi tướng để chuyển giữa ${escapeText(names[b.hero.id])} và ${escapeText(names[g.dual.reserve.id])}.${desktopHint(' Dùng Q W E R S D cho kỹ năng.')}</p>
-      <p>Khởi đầu với ${money(g.startingGold)} vàng, +${g.rules.bonus} STR/AGI/INT cho mỗi tướng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p>
-      <p>${desktopHint('Mở bản đồ bằng M, nhiệm vụ bằng J, trang bị bằng B và thử thách bằng C. Đóng bảng bằng Esc. ')}${g.online?'Trận Online vẫn tiếp tục khi mở bảng.':'Trận đấu tạm dừng khi mở bảng.'}</p>
-      <div class="cp-row">${button('back','Tiếp tục')}${g.online?button('quit','Rời trận'):'<a class="cp-btn" href="./">Chơi lại</a>'}</div>`;
+    const audioSlot=el('cp-sound');
+    body.innerHTML=`<div class="mq-wrap rest-panel">
+      <div class="mq-story">
+        <div class="mq-scene" data-zone="4"><span>↔ Kéo để xoay</span></div>
+        <div class="rest-summary">
+          <small>${g.online?'Online · Trận đấu vẫn tiếp diễn':'Chơi đơn · Đã tạm dừng'}</small>
+          <h2>Phòng thủ căn cứ</h2>
+          <div>Độ khó <b>${escapeText(g.rules.name)}</b> · <time></time> · <b class="rest-score"></b> điểm</div>
+        </div>
+        ${button('back',g.online?'Trở lại trận':'Tiếp tục')}
+      </div>
+      <div class="mq-report"><div class="mq-page">
+        <div class="rest-settings">
+          <label>Tên người chơi <input id="cp-player-name" ${g.online?'disabled':''} maxlength="18" autocomplete="nickname" placeholder="${defaultName}" value="${escapeText(playerName)}"></label>
+        </div>
+        <h2>Hướng dẫn chơi</h2>
+        <details open><summary>Di chuyển và góc nhìn</summary><p>${touchUI?'Chạm và kéo trong 1/4 màn hình bên trái để di chuyển. Thả tay để dừng. Kéo ở phần còn lại để xoay góc nhìn hoặc dùng hai ngón để thu phóng. Chạm ⛶ trên bản đồ nhỏ để xem toàn cảnh.':'Di chuyển bằng phím mũi tên. Kéo để xoay, cuộn chuột để thu phóng. Home đặt lại góc nhìn sau vai. Nhấn V để xem toàn cảnh.'}</p></details>
+        <details><summary>Chiến đấu và chọn mục tiêu</summary><p>Giữ ${desktopHint('A hoặc ')}nút vũ khí để áp sát và đánh mục tiêu đã chọn hoặc địch gần nhất. Giữ đủ ${holdToAutoSeconds} giây để bật tự đánh. Bấm lần nữa để tắt.</p><p>Chọn kẻ địch hoặc thanh máu của chúng để xem lượng máu và đánh một lần nếu mục tiêu ở trong tầm. Kỹ năng sẽ nhắm vào mục tiêu đã chọn.${desktopHint(' Bấm × cạnh thanh máu để bỏ chọn.')} Di chuyển tướng để ngừng áp sát.</p><p>Khoảng cách tính từ mép va chạm của hai bên. Đòn cận chiến thường có tầm 90–128, tầm ngắn 225–300 và tầm trung 400–500. Vũ khí Normal luôn là cận chiến, kể cả ở tầm 250.</p></details>
+        <details><summary>Đổi tướng và dùng kỹ năng</summary><p>Bấm ${desktopHint('Tab hoặc ')}nút đổi tướng để chuyển giữa ${escapeText(names[b.hero.id])} và ${escapeText(names[g.dual.reserve.id])}.${desktopHint(' Dùng Q W E R S D cho kỹ năng.')}</p><p>Quân triệu hồi tự dùng kỹ năng khi đủ mana, hết hồi chiêu và có mục tiêu phù hợp. Lệnh Giữ cho phép dùng chiêu tại chỗ.</p></details>
+        <details><summary>Khởi đầu và hồi sinh</summary><p>Khởi đầu với ${money(g.startingGold)} vàng, +${g.rules.bonus} STR/AGI/INT cho mỗi tướng, ba lượt Ankh và một bình máu. Nếu hết Ankh, hồi sinh miễn phí tại thành sau 15 giây.</p></details>
+        ${desktopHint('<details><summary>Phím tắt</summary><p>M · Bản đồ &nbsp; J · Nhiệm vụ &nbsp; B · Trang bị &nbsp; C · Thử thách &nbsp; K · Tướng &nbsp; P · Tạm dừng &nbsp; Esc · Đóng bảng</p></details>')}
+        <details class="rest-exit"><summary>${g.online?'Rời trận':'Chơi lại'}</summary>
+          <p>${g.online?'Bạn muốn rời trận đang diễn ra?':'Tiến trình trận này sẽ mất khi bạn chơi lại.'}</p>
+          ${g.online?button('quit','Xác nhận rời trận'):'<a class="cp-btn" href="./">Xác nhận chơi lại</a>'}
+        </details>
+      </div></div>
+    </div>`;
+    body.querySelector('.rest-settings')!.append(audioSlot);
+    const stage=body.querySelector<HTMLElement>('.mq-scene')!;
+    let art:ReturnType<typeof preview>|undefined;
+    try{art=preview(stage,citadel);art.show(0)}
+    catch{stage.querySelector('span')?.remove()}
+    function refresh(){
+      set('.rest-summary time',stamp(g.time));
+      set('.rest-score',money(g.score));
+    }
+    refresh();
+    return {refresh,dispose(){panel.append(audioSlot);art?.dispose()}};
   }
   function open(i:number){
     upgrading=false;
     clear();audio.quiet();
+    clearPreviewPanel();
+    if(i!==0||g.ended)clearTable();
     current=i;
     set('#cp-panel h1',g.ended?g.goal:tabs[i]!);
     panel.querySelectorAll('nav button').forEach((n,k)=>n.classList.toggle('sel',i===k));
@@ -256,9 +342,14 @@ export function campaignUI(b:Battle,clear:()=>void){
       panel.classList.add('cp-end');
       body.innerHTML=`<h2>${g.stage==='lost'?'Nhà chính đã bị phá hủy':'Magtheridon đã ngã xuống · +750 điểm'}</h2><p>${g.stage==='survival2'?'Cổng Survival 2 đã mở. Chặng chơi này dừng tại đây.':''}</p><p>${stamp(g.time)} · ${g.kills} mạng · ${g.score} điểm</p><div class="cp-row">${g.online?button('quit','Rời trận'):'<a class="cp-btn" href="./">Chơi lại</a>'}</div>`;
     }else if(i===2)renderGear(body,g);
-    else body.innerHTML=[map,missions,()=>'',side,stats,pause][i]!();
+    else if(i===1)previewPanel=missionPanel(body,b,playerName);
+    else if(i===3)previewPanel=arenaPanel(body,g);
+    else if(i===4)previewPanel=stats();
+    else if(i===5)previewPanel=pause();
+    else body.innerHTML=map();
     body.scrollTop=0;
     if(!panel.open)panel.showModal();
+    if(i===0&&!g.ended)drawTable();
   }
   function close(){
     if(g.ended)return;
@@ -280,7 +371,7 @@ export function campaignUI(b:Battle,clear:()=>void){
     if(node.dataset.tab!==undefined){open(+node.dataset.tab);return;}
     const key=node.dataset.act!;
     if(g.online&&['repair','upgrade','quit'].includes(key)){g.online.act(key);close();return}
-    if(key.startsWith('learn')){if(g.online?.act('learn',+key.slice(5))??b.hero.learn(+key.slice(5)))audio.play('counter');open(4);return;}
+    if(key.startsWith('learn')){if(g.online?.act('learn',+key.slice(5))??b.hero.learn(+key.slice(5)))audio.play('counter');previewPanel?.refresh();return;}
     if(key.startsWith('lane'))g.online?g.online.act('travel',+key.slice(4)):g.travel(+key.slice(4));
     if(key.startsWith('side'))g.online?g.online.act('challenge',+key.slice(4)):g.challenge(+key.slice(4) as 4|5|6|7);
     if(key==='cross')g.online?g.online.act('cross'):g.cross();
@@ -382,6 +473,11 @@ export function campaignUI(b:Battle,clear:()=>void){
   }
   function update(){
     tools.update();
+    if(panel.open&&g.online&&!g.ended)previewPanel?.refresh();
+    if(current===0&&panel.open&&g.online&&!g.ended){
+      if(mapKey!==laneKey()){body.innerHTML=map();drawTable()}
+      else refreshMap();
+    }
     const h=b.hero,p=b.power;
     // Rifleman's weapon upgrade replaces his spell list without a hero swap.
     if(hero!==h.id||displayedSkills!==h.skills){

@@ -86,13 +86,13 @@
   display:block;
   width:38px;
   aspect-ratio:1;
-  padding:3px;
-  background:radial-gradient(ellipse at 44% 36%,var(--gr-enamel),#091527 85%);
+  padding:0;
+  background:radial-gradient(ellipse at 50% 52%,var(--gr-enamel),#081322 78%);
   border:1px solid #ad8c56;
   border-radius:4px;
   box-shadow:inset 0 1px #ffffff6b,inset 0 0 5px #040811,0 1px 2px #010308;
 }
-.gr-icon svg {display:block;width:100%;height:auto;filter:drop-shadow(0 1px 1px #070710)}
+.gr-icon::before {content:"";display:block;width:100%;height:100%;background:url('/siege/gear.webp') var(--gear-pos) / 600% 500% no-repeat;filter:drop-shadow(0 2px 1px #030811ab)}
 .gr-slots {
   display:grid;
   grid-template-columns:repeat(6,minmax(0,1fr));
