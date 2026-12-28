@@ -2,6 +2,7 @@ import * as T from 'three';
 import {studio} from './hero-surface.js';
 import {rosterActor} from './roster-model.js';
 import './mode-select.css';
+import {bindLabels,languageButton} from './language.js';
 
 const menu=`
   <div class="mode-title">
@@ -135,6 +136,13 @@ function pedestal(team:boolean,soft:T.Texture,model:string){
 export function mountModeSelect(root:HTMLElement,renderer:T.WebGLRenderer){
   root.className='mode-select';
   root.innerHTML=menu;
+  root.querySelector('.mode-tools')!.prepend(languageButton());
+  const releaseLabels=bindLabels(root,{
+    'THỦ THÀNH 3D':'3D CASTLE DEFENSE',
+    'Chơi 1 người':'Single Player','Chiến dịch cá nhân':'Solo campaign',
+    'Chơi Online':'Play Online','Phối hợp 2–4 người':'2–4 player co-op',
+    'Âm thanh sảnh':'Lobby sound','Chuyển động trong sảnh':'Lobby animation'
+  });
   const audio=root.querySelector<HTMLButtonElement>('#mode-audio')!;
   const motion=root.querySelector<HTMLButtonElement>('#mode-motion')!;
   let context:AudioContext|undefined;
@@ -165,7 +173,7 @@ export function mountModeSelect(root:HTMLElement,renderer:T.WebGLRenderer){
     button.onpointerenter=chime;
     button.onfocus=()=>{if(button.matches(':focus-visible'))chime()};
   }
-  return ()=>{podiums.dispose();void context?.close()};
+  return ()=>{releaseLabels();podiums.dispose();void context?.close()};
 }
 
 let moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;

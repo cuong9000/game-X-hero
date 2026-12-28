@@ -1,3 +1,4 @@
+import {tr} from './language.js';
 import * as T from 'three';
 import {island} from './mission-island.js';
 
@@ -7,7 +8,7 @@ export function preview(target:HTMLElement,build=island,elevation=4){
   const canvas=renderer.domElement;
   target.prepend(canvas);
   canvas.tabIndex=0;
-  canvas.setAttribute('aria-label','Xoay mô hình bằng cách kéo hoặc dùng phím trái, phải');
+  canvas.setAttribute('aria-label',tr('Xoay mô hình bằng cách kéo hoặc dùng phím trái, phải','Drag or use the left and right arrow keys to rotate the model'));
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,150);
   const sun=new T.DirectionalLight(0xffe5bd,2.7),rim=new T.DirectionalLight(0x88d8ff,2.3);
   sun.position.set(-5,7,4);rim.position.set(4,3,-4);

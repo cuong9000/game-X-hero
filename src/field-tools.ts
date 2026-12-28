@@ -1,3 +1,6 @@
+import {language,tr} from './language.js';
+import {gameText} from './game-text.js';
+import {itemLabel} from './descriptions.js';
 import type {Battle} from './battle.js';
 import {items} from './gear.js';
 import {emblem} from './gear-ui.js';
@@ -90,10 +93,10 @@ export function fieldTools(hud:HTMLElement,b:Battle){
   function update(){
     buttons.forEach((btn,i)=>{
       const obj=g.gear.slots[i],cd=Math.ceil(obj?.cooldown??0);
-      const key=[obj?.code,obj?.charges,cd].join('/');
+      const key=[language,obj?.code,obj?.charges,cd].join('/');
       if(btn.dataset.state===key)return;
       btn.dataset.state=key;
-      btn.title=desktopHint((i+1)+' · ')+(obj?items[obj.code]!.label:'Trống');
+      btn.title=desktopHint((i+1)+' · ')+(obj?itemLabel(obj.code):tr('Trống','Empty'));
       btn.setAttribute('aria-label',btn.title);
       btn.setAttribute('aria-keyshortcuts',String(i+1));
       btn.innerHTML=(obj?emblem(obj.code):desktopHint('<kbd>'+(i+1)+'</kbd>'))+
@@ -102,13 +105,14 @@ export function fieldTools(hud:HTMLElement,b:Battle){
     const count=b.squad.length;
     orders.hidden=!count;
     if(count){
-      const text=count+' quân';
+      const text=count+tr(' quân',count===1?' unit':' units');
       if(status.textContent!==text)status.textContent=text;
-      if(cycle.dataset.mode!==b.order){
+      if(cycle.dataset.mode!==b.order||cycle.lang!==language){
+        cycle.lang=language;
         cycle.dataset.mode=b.order;
-        cycle.textContent=labels[b.order]+' ↻';
-        cycle.title='Chuyển sang '+labels[nextMode()];
-        cycle.setAttribute('aria-label','Quân triệu hồi · '+labels[b.order]+'. '+cycle.title);
+        cycle.textContent=gameText(labels[b.order])+' ↻';
+        cycle.title=tr('Chuyển sang ','Switch to ')+gameText(labels[nextMode()]);
+        cycle.setAttribute('aria-label',tr('Quân triệu hồi · ','Summons · ')+gameText(labels[b.order])+'. '+cycle.title);
       }
     }
     ctx.clearRect(0,0,300,300);

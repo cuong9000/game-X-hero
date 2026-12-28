@@ -1,3 +1,4 @@
+import {tr} from './language.js';
 import * as T from 'three';
 import {studio} from './hero-surface.js';
 import {relic,exhibitLight} from './gear-relic.js';
@@ -82,7 +83,7 @@ export function showcase(panel:HTMLElement){
       if(item)release(item);
       item=relic(code,color);scene.add(item);angle=-.32;last=code;
     }
-    canvas.setAttribute('aria-label',label+' · Kéo hoặc dùng phím trái, phải để xoay');
+    canvas.setAttribute('aria-label',label+tr(' · Kéo hoặc dùng phím trái, phải để xoay',' · Drag or use the left and right arrow keys to rotate'));
     target.replaceChildren(canvas);draw();
   };
 }

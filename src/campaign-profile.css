@@ -9,7 +9,7 @@
 }
 .cp-profile #field-bag{position:static;transform:none;display:grid;grid-template-columns:repeat(2,1fr);gap:.22em .38em;
   padding:0 0 0 .46em;border:0;border-left:1px solid #896937;border-radius:0;background:none;box-shadow:none}
-.cp-profile #field-bag:before{content:'Hòm đồ';grid-column:1/-1;color:#ffe29a;text-align:center;font:bold .92em/1 var(--font-ui)}
+.cp-profile #field-bag:before{content:attr(aria-label);grid-column:1/-1;color:#ffe29a;text-align:center;font:bold .92em/1 var(--font-ui)}
 .cp-profile #field-bag button{width:100%;height:2.15em;font:inherit;aspect-ratio:auto;
   background:linear-gradient(145deg,#050609,#191716);border:1px solid #977547;box-shadow:0 1px #050505,inset 0 0 0 1px #0c0906}
 .cp-profile #field-bag .gr-icon{object-fit:contain}

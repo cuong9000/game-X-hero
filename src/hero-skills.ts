@@ -12,7 +12,7 @@ export interface Rank {
 }
 export interface Skill {
   code:string;name:string;kind:Kind;color:number;description:string;passive:boolean;
-  levels:number;reqLevel:number;levelSkip:number;ranks:readonly Rank[];
+  levels:number;reqLevel:number;levelSkip:number;ranks:readonly Rank[];grants?:readonly string[];
 }
 export const palette:Record<Id,number>={
   Hpal:0xffbe4d,Obla:0x5bffc8,Oshd:0x43ebaf,Otch:0xff983e,Emoo:0xaf9cff,Harf:0xffce77,
@@ -135,6 +135,7 @@ function build(id:Id,code:keyof typeof spells,ultimate=false):Skill{
   const ranks=entry.ranks.map(raw=>({Cost:0,Cool:0,...raw}));
   const extra=ultimate?catalog[id].level20.filter(k=>k!==code).map(k=>spells[k].name):[];
   return {code,kind,name:entry.name,color:color??palette[id],passive:passives.has(code),
+    ...(extra.length?{grants:extra}:{}),
     description:description+(extra.length?' Cấp 20 còn có '+extra.join(', ')+'.':''),
     reqLevel:ultimate?20:entry.reqLevel,levelSkip:entry.levelSkip,levels:ranks.length,ranks};
 }

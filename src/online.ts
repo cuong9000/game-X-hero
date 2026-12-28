@@ -1,4 +1,6 @@
-﻿import * as T from 'three';
+﻿import {bindLabels,tr} from './language.js';
+import {gameText} from './game-text.js';
+import * as T from 'three';
 import {Battle} from './battle.js';
 import type {Id,Pair} from './dual.js';
 import type {Difficulty} from './difficulty.js';
@@ -9,7 +11,7 @@ import {createOnlineDraft} from './online-draft.js';
 import {mountModeSelect} from './mode-select.js';
 
 type Player={name:string,host:boolean,connected:boolean,ready:boolean,picks:Id[]};
-export type Room={players:Player[],me:number,name:string,code:string,phase:string,difficulty:Difficulty,remaining:number,result?:{goal:string,kills:number[]}};
+export type Room={players:Player[],me:number,name:string,autoName?:boolean,code:string,phase:string,difficulty:Difficulty,remaining:number,result?:{goal:string,kills:number[]}};
 type Pose=Battle['player']&{code:string,alive:boolean,max:number,mp:number,level:number,kills:number};
 const colors=['#6cbaff','#ff8472','#74edaa','#ffcf62'];
 const signals=['Đánh dấu','Tấn công','Phòng thủ','Cần hỗ trợ','Nguy hiểm','Rút lui','Đánh Boss'];
@@ -60,6 +62,10 @@ export class Online {
       };
       $('net-menu').append(btn);
     });
+    bindLabels(panel,{
+      'Đồng đội':'Team','Chạm bản đồ':'Tap the map','Đánh dấu':'Mark','Tấn công':'Attack',
+      'Phòng thủ':'Defend','Cần hỗ trợ':'Need help','Nguy hiểm':'Danger','Rút lui':'Retreat','Đánh Boss':'Attack boss'
+    });
   }
   act(key:string,value?:unknown){this.send({type:'act',key,value});return true}
   aim(e:PointerEvent,camera:T.Camera){
@@ -71,7 +77,7 @@ export class Online {
     this.aiming=-1;$('net-aim').hidden=true;return true;
   }
   signal(m:any){
-    const label=this.room.players[m.i]!.name+' · '+signals[m.kind];
+    const label=this.room.players[m.i]!.name+' · '+$('net-menu').children[m.kind]!.textContent;
     notice(label);$('net-mark').textContent='◆ '+label;
     this.ping={x:m.x,z:m.z,until:performance.now()+4500};
     const ctx=new AudioContext(),tone=ctx.createOscillator(),gain=ctx.createGain();
@@ -193,7 +199,7 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
     if(!game){game=new Online(r,send);resolve(game)}
     else{
       game.room=r;game.battle.game.online!.host=r.players[r.me]!.host;
-      if(previous)r.players.forEach((p,i)=>{if(p.connected!==previous.players[i]?.connected)notice(p.name+(p.connected?' đã trở lại':' · AI tiếp quản'))});
+      if(previous)r.players.forEach((p,i)=>{if(p.connected!==previous.players[i]?.connected)notice(p.name+(p.connected?tr(' đã trở lại',' reconnected'):tr(' · AI tiếp quản',' · AI in control')))});
     }
   }
   function connect(){
@@ -205,8 +211,8 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
       clearTimeout(timeout);
       if(leaving)return;
       if(e.code===4001){sessionStorage.removeItem(key);location.replace(page);return}
-      if(room)notice('Đang kết nối lại…');
-      else hall.message('Đang kết nối lại…');
+      if(room)notice(tr('Đang kết nối lại…','Reconnecting…'));
+      else hall.message(tr('Đang kết nối lại…','Reconnecting…'));
       setTimeout(connect,1800);
     };
     ws.onmessage=e=>{
@@ -226,7 +232,7 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
           hall.lobby(m.name);
           if(invite){history.replaceState({},'',page);send({type:'join',code:invite})}
           break;
-        case 'error':notice(m.message);break;
+        case 'error':notice(gameText(m.message));break;
         case 'room':state(m);break;
         case 'frame':game?.frame(m);break;
         case 'ping':game?.signal(m);break;
@@ -235,7 +241,7 @@ export function chooseMode(renderer:T.WebGLRenderer):Promise<Online|null>{
     };
   }
   function enterOnline(){
-    hall.message('Đang kết nối…');connect();
+    hall.message(tr('Đang kết nối…','Connecting…'));connect();
   }
   if(invite)sessionStorage.removeItem(key);
   if(invite||sessionStorage.getItem(key)){enterOnline();return}

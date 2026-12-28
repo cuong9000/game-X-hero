@@ -11,7 +11,7 @@
     "prebuild": "node server/build.mjs",
     "dev": "vite --host 127.0.0.1 --port 4194",
     "pretest": "node server/build.mjs",
-    "test": "node tests/gear.mjs && node tests/hero-power.mjs && node tests/campaign.mjs && node tests/battle.mjs && node tests/roster.mjs && node tests/summon-skills.mjs && node tests/hero-fx.mjs && node tests/online.mjs",
+    "test": "node tests/language.mjs && node tests/gear.mjs && node tests/hero-power.mjs && node tests/campaign.mjs && node tests/battle.mjs && node tests/roster.mjs && node tests/summon-skills.mjs && node tests/hero-fx.mjs && node tests/online.mjs",
     "bake:fx": "node scripts/bake-campaign-fx.mjs",
     "bake:portraits": "node scripts/bake-hero-portraits.mjs",
     "typecheck": "tsc --noEmit",

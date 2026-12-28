@@ -18,13 +18,13 @@ export function attach(server,clock=Date.now){
   });
   function list(){
     const data={type:'list',roomCount:rooms.size,roomLimit:ROOM_LIMIT,rooms:[...rooms.values()].filter(r=>r.phase==='wait').map(r=>({
-      code:r.code,name:r.name,count:r.players.length,difficulty:r.difficulty
+      code:r.code,name:r.name,autoName:r.autoName,count:r.players.length,difficulty:r.difficulty
     }))};
     for(const ws of sockets.clients)if(ws.user&&!ws.user.room)send(ws,data);
   }
   function publish(r){
     const players=r.players.map(p=>({name:p.name,ready:p.ready,connected:!!p.ws,picks:p.picks,host:r.host===p}));
-    r.players.forEach((p,me)=>send(p.ws,{type:'room',code:r.code,name:r.name,phase:r.phase,difficulty:r.difficulty,
+    r.players.forEach((p,me)=>send(p.ws,{type:'room',code:r.code,name:r.name,autoName:r.autoName,phase:r.phase,difficulty:r.difficulty,
       players,me,remaining:Math.max(0,r.deadline-clock()),result:r.result}));
   }
   function detach(p,quit){
@@ -94,7 +94,8 @@ export function attach(server,clock=Date.now){
             if(rooms.size>=ROOM_LIMIT)return error(`Đã đủ ${ROOM_LIMIT} phòng. Hãy tham gia phòng có sẵn hoặc chờ một phòng đóng.`);
             let code;
             do{code=randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code));
-            r={name:clean(msg.name)||'Đội '+p.name,host:p,players:[],phase:'wait',code,difficulty:'normal',deadline:0};
+            const name=clean(msg.name);
+            r={name:name||'Đội '+p.name,autoName:!name,host:p,players:[],phase:'wait',code,difficulty:'normal',deadline:0};
             rooms.set(code,r);
           }else if(type==='join'){
             r=rooms.get(msg.code);

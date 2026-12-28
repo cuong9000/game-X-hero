@@ -1,3 +1,6 @@
+import {amount as format,language,tr} from './language.js';
+import {itemDescription,itemLabel} from './descriptions.js';
+import {gameText} from './game-text.js';
 import {castle,goblin,items,type GearHost,type GearChange,type GearItem} from './gear.js';
 import './gear.css';
 import './gear-hall.css';
@@ -19,13 +22,12 @@ export function emblem(code:string){
   const i=order.indexOf(code);
   return `<i class="gr-icon" style="--gr-enamel:${icons[code]};--gear-pos:${i%6*20}% ${Math.floor(i/6)*25}%" aria-hidden="true"></i>`;
 }
-const money = new Intl.NumberFormat('vi-VN');
-const amount=(n:number)=>Number.isFinite(n)?money.format(n):'Chờ';
-const tabs = {castle:'Thành & Chợ',goblin:'Goblin',loot:'Đồ rơi'};
-type Tab=keyof typeof tabs;
-const mode={wear:'Khi mang',use:'Chủ động',pickup:'Dùng khi nhặt',death:'Khi tử trận'};
-
+const amount=(n:number)=>Number.isFinite(n)?format(n):tr('Chờ','Pending');
 export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChange):void{
+  const tabs={castle:tr('Thành & Chợ','Castle & Market'),goblin:'Goblin',loot:tr('Đồ rơi','Loot')};
+  type Tab=keyof typeof tabs;
+  const mode={wear:tr('Khi mang','Equipped'),use:tr('Chủ động','Active'),pickup:tr('Dùng khi nhặt','On pickup'),death:tr('Khi tử trận','On death')};
+  const chargesLabel=(n:number)=>n+tr(' lượt',n===1?' charge':' charges');
   const {gear}=host;
   let tab:Tab=gear.loot.length?'loot':'castle';
   let selected:GearItem|string|null=gear.loot[0]??gear.slots.find(Boolean)??null;
@@ -45,48 +47,48 @@ export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChang
     const cards=list.map((entry,i)=>{
       const id=typeof entry==='string'?entry:entry.code;
       const def=items[id]!;
-      const caption=typeof entry==='string'?amount(def.gold)+' vàng':
-        entry.charges!==null?entry.charges+' lượt':mode[def.mode];
+      const caption=typeof entry==='string'?amount(def.gold)+tr(' vàng',' gold'):
+        entry.charges!==null?chargesLabel(entry.charges):mode[def.mode];
       return `<button type="button" data-gr="entry-${i}" aria-pressed="${entry===selected}">
-        ${emblem(id)}<span>${def.label}<small>${caption}</small></span></button>`;
+        ${emblem(id)}<span>${itemLabel(id)}<small>${caption}</small></span></button>`;
     }).join('');
-    let detail='<p>Chọn một vật phẩm để xem tác dụng.</p>';
+    let detail=tr('<p>Chọn một vật phẩm để xem tác dụng.</p>','<p>Select an item to view its effects.</p>');
     if(code){
       const def=items[code]!;
       const blocked=offer?gear.buyProblem(code):onGround&&full&&def.mode!=='pickup'?'Túi đã đầy.':'';
       const charges=obj?obj.charges:def.uses;
       const cd=obj?.cooldown;
       const main=offer?'buy':onGround?'pick':'use';
-      const verb=offer?(def.mode==='pickup'?'Mua và dùng':'Mua'):onGround?'Nhặt':'Dùng';
-      const cooling=cd?`Hồi ${Math.ceil(cd)} s`:'';
+      const verb=offer?(def.mode==='pickup'?tr('Mua và dùng','Buy & use'):tr('Mua','Buy')):onGround?tr('Nhặt','Pick up'):tr('Dùng','Use');
+      const cooling=cd?`${tr('Hồi ','Cooldown ')}${Math.ceil(cd)} s`:'';
       const [max,regen,start]=def.stock;
       detail=`<div class="gr-info">
-        <div class="gr-title">${emblem(code)}<div><strong>${def.label}</strong><small>${def.name} · ${code}</small></div></div>
-        <p>${def.description}</p>
-        <div class="gr-meta">${mode[def.mode]}${charges===null?'':` · ${charges} lượt`}${def.cool===null?'':` · Hồi ${def.cool} giây`}</div>
-        <details><summary>Dữ liệu gốc</summary>
-          <div>Khả năng ${def.ability}${def.cool===null?' · Thiếu Cool1':''}${charges===null?' · Thiếu uses':''}</div>
-          ${offer?`<div>stockMax ${max} · stockRegen ${regen??'chưa rõ'} · stockStart ${start??'chưa rõ'}</div>`:''}
+        <div class="gr-title">${emblem(code)}<div><strong>${itemLabel(code)}</strong><small>${language==='vi'?def.name+' · ':''}${code}</small></div></div>
+        <p>${itemDescription(code)}</p>
+        <div class="gr-meta">${mode[def.mode]}${charges===null?'':` · ${chargesLabel(charges)}`}${def.cool===null?'':` · ${tr('Hồi ','Cooldown ')}${def.cool}${tr(' giây','s')}`}</div>
+        <details><summary>${tr('Dữ liệu gốc','Source data')}</summary>
+          <div>${tr('Khả năng ','Abilities ')}${def.ability}${def.cool===null?tr(' · Thiếu Cool1',' · Cool1 missing'):''}${charges===null?tr(' · Thiếu uses',' · Uses missing'):''}</div>
+          ${offer?`<div>stockMax ${max} · stockRegen ${regen??tr('chưa rõ','unknown')} · stockStart ${start??tr('chưa rõ','unknown')}</div>`:''}
         </details></div>
         <div class="gr-actions">
-          ${offer?`<b>${amount(def.gold)} vàng</b>`:''}
+          ${offer?`<b>${amount(def.gold)} ${tr('vàng','gold')}</b>`:''}
           ${offer||onGround||def.mode==='use'?`<button type="button" class="gr-primary" data-gr="${main}" ${blocked||cooling&&!onGround?'disabled':''}>${!onGround&&cooling||verb}</button>`:''}
-          ${offer||onGround?'':'<button type="button" data-gr="drop">Đặt xuống</button>'}
-          ${blocked?`<small>${blocked}</small>`:''}
+          ${offer||onGround?'':tr('<button type="button" data-gr="drop">Đặt xuống</button>','<button type="button" data-gr="drop">Drop</button>')}
+          ${blocked?`<small>${gameText(blocked)}</small>`:''}
         </div>`;
     }
-    panel.innerHTML=`<section class="gr-stock"><div class="gr-wallet"><strong>Túi đồ · ${gear.slots.filter(Boolean).length}/6</strong>
-        <span>${amount(gear.gold)} vàng</span><span>${amount(gear.lumber)} gỗ</span></div>
+    panel.innerHTML=`<section class="gr-stock"><div class="gr-wallet"><strong>${tr('Túi đồ · ','Inventory · ')}${gear.slots.filter(Boolean).length}/6</strong>
+        <span>${amount(gear.gold)} ${tr('vàng','gold')}</span><span>${amount(gear.lumber)}${tr(' gỗ',' lumber')}</span></div>
       <div class="gr-slots">${gear.slots.map((entry,i)=>entry?
-        `<button type="button" data-gr="slot-${i}" aria-pressed="${entry===selected}" aria-label="Ô ${i+1} · ${items[entry.code]!.label}">
+        `<button type="button" data-gr="slot-${i}" aria-pressed="${entry===selected}" aria-label="${tr('Ô ','Slot ')}${i+1} · ${itemLabel(entry.code)}">
           ${emblem(entry.code)}${entry.charges===null?'':`<b>${entry.charges}</b>`}${entry.cooldown?`<span>${Math.ceil(entry.cooldown)}s</span>`:''}</button>`:
-        `<div aria-label="Ô trống ${i+1}">${desktopHint(String(i+1))}</div>`).join('')}</div>
+        `<div aria-label="${tr('Ô trống ','Empty slot ')}${i+1}">${desktopHint(String(i+1))}</div>`).join('')}</div>
       <div class="gr-tabs">${(Object.keys(tabs) as Tab[]).map(key=>
         `<button type="button" data-gr="tab-${key}" aria-pressed="${tab===key}">${tabs[key]}${key==='loot'?` (${gear.loot.length})`:''}</button>`).join('')}</div>
-      <div class="gr-grid">${cards||'<p>Chưa có vật phẩm trên mặt đất.</p>'}</div>
-      <p class="gr-note">${tab==='loot'?'Chọn đồ rơi để nhặt vào túi.':'Chọn vật phẩm để xem chi tiết trước khi mua.'}</p></section>
-      <section class="gr-detail" aria-label="Chi tiết vật phẩm" tabindex="-1">
-        ${code?`<div class="gr-stage"><div class="gr-model">${emblem(code)}</div><span>↔ Kéo để xoay</span></div>`:''}
+      <div class="gr-grid">${cards||tr('<p>Chưa có vật phẩm trên mặt đất.</p>','<p>There are no items on the ground.</p>')}</div>
+      <p class="gr-note">${tab==='loot'?tr('Chọn đồ rơi để nhặt vào túi.','Select a drop to collect it.'):tr('Chọn vật phẩm để xem chi tiết trước khi mua.','Select an item to inspect it before buying.')}</p></section>
+      <section class="gr-detail" aria-label="${tr('Chi tiết vật phẩm','Item details')}" tabindex="-1">
+        ${code?`<div class="gr-stage"><div class="gr-model">${emblem(code)}</div><span>${tr('↔ Kéo để xoay','↔ Drag to rotate')}</span></div>`:''}
         ${detail}<div class="gr-feedback" role="status"></div>
       </section>`;
     const grid=panel.querySelector<HTMLElement>('.gr-grid')!;
@@ -95,7 +97,7 @@ export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChang
       const color=icons[code]!;
       try{
         show??=showcase(panel);
-        show(panel.querySelector('.gr-model')!,code,items[code]!.label,color);
+        show(panel.querySelector('.gr-model')!,code,itemLabel(code),color);
       }catch(error){
         panel.querySelector('.gr-stage span')?.remove();
         console.warn('3D item preview unavailable',error);
@@ -129,7 +131,7 @@ export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChang
       if(host.online){
         host.online.act(command!,command==='buy'?code:command==='pick'&&obj?gear.loot.indexOf(obj):slot);
         selected=null;
-        paint('Đã gửi yêu cầu.',key);
+        paint(tr('Đã gửi yêu cầu.','Request sent.'),key);
         host.online.onGear=()=>{if(panel.isConnected)paint('',key)};
         return;
       }
@@ -141,7 +143,7 @@ export function renderGear(root:HTMLElement,host:GearHost,afterChange?:GearChang
       const verbs={buy:'Đã mua',pick:'Đã nhặt',drop:'Đã đặt xuống',use:'Đã dùng'};
       const action=command as keyof typeof verbs;
       const message=ok?verbs[action]+' '+items[code]!.label+'.':'Thao tác chưa thực hiện được. Vật phẩm và vàng được giữ nguyên.';
-      paint(message,key);
+      paint(gameText(message),key);
       host.notice(message);
       if(ok){
         if(afterChange)afterChange(action,code);

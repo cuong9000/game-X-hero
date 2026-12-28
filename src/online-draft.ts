@@ -1,3 +1,4 @@
+import {tr} from './language.js';
 import * as T from 'three';
 import {studio} from './hero-surface.js';
 import type {Room} from './online.js';
@@ -15,15 +16,15 @@ export function createOnlineDraft(root:HTMLElement,renderer:T.WebGLRenderer,send
   root.className='net-draft';
   root.innerHTML=`
     <header>
-      <button id="net-back" aria-label="Rời phòng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5 7 12 14 19M7 12H22"/></svg><span>Rời phòng</span></button>
+      <button id="net-back" aria-label="${tr('Rời phòng','Leave room')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5 7 12 14 19M7 12H22"/></svg><span>${tr('Rời phòng','Leave room')}</span></button>
       <div class="draft-clock"><img src="/siege/emblem.svg" alt=""><h2></h2><strong id="timer" role="timer"></strong></div>
       <span class="draft-difficulty"></span>
     </header>
-    <div id="court" role="group" aria-label="Đội hình tướng"></div>
+    <div id="court" role="group" aria-label="${tr('Đội hình tướng','Hero lineup')}"></div>
     <footer>
       <div id="picks"></div>
       <div id="choice" aria-live="polite"><strong></strong><small></small></div>
-      <button class="net-cta gold" id="pick" disabled>Chọn tướng</button>
+      <button class="net-cta gold" id="pick" disabled>${tr('Chọn tướng','Pick Hero')}</button>
     </footer>`;
   const court=root.querySelector<HTMLElement>('#court')!;
   const timer=root.querySelector<HTMLElement>('#timer')!;
@@ -82,10 +83,10 @@ export function createOnlineDraft(root:HTMLElement,renderer:T.WebGLRenderer,send
       hint.textContent=abilities[selected].slice(0,2).map(s=>s.name).join(' · ');
     }else if(mine.length===2){
       choice.textContent=mine.map(id=>names[id]).join(' + ');
-      hint.textContent=room.phase==='count'?'Đội hình đã sẵn sàng':'Đang chờ đồng đội';
+      hint.textContent=room.phase==='count'?tr('Đội hình đã sẵn sàng','Team ready'):tr('Đang chờ đồng đội','Waiting for teammates');
     }else{
-      choice.textContent=mine.length?'Chọn tướng dự bị':'Chọn tướng chính';
-      hint.textContent=mine.length?'Tướng chính · '+names[mine[0]!]:'Chọn một tướng trên bệ để xem kỹ năng';
+      choice.textContent=mine.length?tr('Chọn tướng dự bị','Pick a reserve hero'):tr('Chọn tướng chính','Pick a main hero');
+      hint.textContent=mine.length?tr('Tướng chính · ','Main hero · ')+names[mine[0]!]:tr('Chọn một tướng trên bệ để xem kỹ năng','Select a hero on a pedestal to see their skills');
     }
   }
   pick.onclick=()=>{if(selected)send({type:'pick',id:selected})};
@@ -138,7 +139,7 @@ export function createOnlineDraft(root:HTMLElement,renderer:T.WebGLRenderer,send
   function update(r:Room){
     room=r;deadline=Date.now()+r.remaining;
     const mine=r.players[r.me]!;
-    title.textContent=r.phase==='load'?'Đang tải':r.phase==='count'?'Vào trận':'Chọn 2 tướng';
+    title.textContent=r.phase==='load'?tr('Đang tải','Loading'):r.phase==='count'?tr('Vào trận','Start Battle'):tr('Chọn 2 tướng','Pick 2 heroes');
     root.querySelector('.draft-difficulty')!.textContent=difficultyRules(r.difficulty).name;
     root.querySelector('#picks')!.innerHTML=r.players.map((p,i)=>
       `<div style="color:${colors[i]}"><b>P${i+1}</b><span>${esc(p.name)}</span><b>${p.picks.length}/2</b></div>`).join('');

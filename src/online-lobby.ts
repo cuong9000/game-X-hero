@@ -1,3 +1,5 @@
+import {tr,bindLabels,languageButton} from './language.js';
+import {gameText} from './game-text.js';
 import type {WebGLRenderer} from 'three';
 import type {Room} from './online.js';
 import {difficulties,difficultyRules,type Difficulty} from './difficulty.js';
@@ -6,7 +8,10 @@ import {heroIcon} from './hero-icon.js';
 import {mountPodiums} from './mode-select.js';
 import './online-lobby.css';
 
-type Listing={roomCount:number,roomLimit:number,rooms:{code:string,name:string,count:number,difficulty:Difficulty}[]};
+type Listing={roomCount:number,roomLimit:number,rooms:{code:string,name:string,autoName?:boolean,count:number,difficulty:Difficulty}[]};
+function roomName(room:{name:string,autoName?:boolean}){
+  return room.autoName?tr(room.name,'Team '+room.name.slice('Đội '.length)):room.name;
+}
 const paths={
   back:'M12 5 5 12 12 19M5 12H21',
   enter:'M3 12H16M11 7L16 12 11 17M14 3H21V21H14',
@@ -34,7 +39,7 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
     seats='';
     podiums?.dispose();podiums=undefined;
   }
-  function show(view:string,title:string,content:string,back='Trở về'){
+  function show(view:string,title:string,content:string,back=tr('Trở về','Back')){
     clear();
     root.hidden=false;
     root.className='net-hall net-'+view;
@@ -50,7 +55,7 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
     if(root.querySelector('[data-podium]'))podiums=mountPodiums(root,renderer);
   }
   function message(title:string){
-    show('status',title,'<div class="hall-spinner" role="status" aria-label="Đang kết nối"></div>');
+    show('status',title,`<div class="hall-spinner" role="status" aria-label="${tr('Đang kết nối','Connecting')}"></div>`);
   }
   function entry(code?:string){
     show('entry','Chơi Online',`
@@ -59,29 +64,37 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
         <label class="hall-input">${icon('person')}<input aria-label="Tên người chơi" maxlength="24" placeholder="Nhập tên người chơi" required autocomplete="nickname"></label>
         ${action('enter-hall',code?'Vào phòng':'Vào sảnh','enter')}
       </form>
-      <small class="entry-note">${code?'Lời mời vào phòng '+esc(code):'Phối hợp 2–4 người'}</small>`);
+      <small class="entry-note">${code?'Lời mời vào phòng '+esc(code):'Phối hợp 2–4 người'}</small>`, 'Trở về');
+    const layout=root.querySelector('.hall-layout')!;
+    layout.append(languageButton());
+    bindLabels(layout,{
+      'Trở về':'Back','Chơi Online':'Play Online','Tên người chơi':'Player name',
+      'Nhập tên người chơi':'Enter your player name','Vào phòng':'Join room','Vào sảnh':'Enter Lobby',
+      'Phối hợp 2–4 người':'2–4 player co-op',
+      ...(code?{['Lời mời vào phòng '+code]:'Invitation to room '+code}:{})
+    });
     text('guest').onsubmit=e=>{
       e.preventDefault();
       const input=text('guest').querySelector('input')!;
-      if(!input.value.trim()){notice('Hãy nhập tên người chơi.');input.focus();return}
+      if(!input.value.trim()){notice(gameText('Hãy nhập tên người chơi.'));input.focus();return}
       send({type:'login',name:input.value.trim()});
     };
   }
   function lobby(user:string){
-    show('lobby','Sảnh Online',`
+    show('lobby',tr('Sảnh Online','Online Lobby'),`
       <div class="hall-player">${icon('person')}<b>${esc(user)}</b></div>
       <div class="lobby-split">
         <form id="create" class="hall-form">
           <div data-podium="party"></div>
-          <label class="hall-input">${icon('shield')}<input aria-label="Tên phòng" maxlength="24" placeholder="Tên phòng (tùy chọn)" autocomplete="off"></label>
-          ${action('create-room','Tạo phòng','plus',true)}
+          <label class="hall-input">${icon('shield')}<input aria-label="${tr('Tên phòng','Room name')}" maxlength="24" placeholder="${tr('Tên phòng (tùy chọn)','Room name (optional)')}" autocomplete="off"></label>
+          ${action('create-room',tr('Tạo phòng','Create Room'),'plus',true)}
         </form>
         <section class="hall-board">
-          <div class="board-title">${icon('castle')}<h2>Phòng đang chờ</h2><span id="room-count" role="status"></span></div>
+          <div class="board-title">${icon('castle')}<h2>${tr('Phòng đang chờ','Open rooms')}</h2><span id="room-count" role="status"></span></div>
           <div id="rooms"></div>
           <form id="join">
-            <label class="hall-input">${icon('link')}<input aria-label="Mã phòng" maxlength="6" placeholder="Mã phòng" autocapitalize="characters" autocomplete="off" required></label>
-            ${action('join-room','Tham gia','enter')}
+            <label class="hall-input">${icon('link')}<input aria-label="${tr('Mã phòng','Room code')}" maxlength="6" placeholder="${tr('Mã phòng','Room code')}" autocapitalize="characters" autocomplete="off" required></label>
+            ${action('join-room',tr('Tham gia','Join'),'enter')}
           </form>
         </section>
       </div>`);
@@ -92,12 +105,12 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
     const rooms=text('rooms');
     if(!rooms)return;
     const full=m.roomCount>=m.roomLimit;
-    text('room-count').textContent=m.roomCount+'/'+m.roomLimit+' phòng';
+    text('room-count').textContent=m.roomCount+'/'+m.roomLimit+tr(' phòng',' rooms');
     const create=text('create-room') as HTMLButtonElement;
     create.disabled=full;
-    create.innerHTML=full?'Đã đủ phòng':icon('plus')+'Tạo phòng';
+    create.innerHTML=full?tr('Đã đủ phòng','Room limit reached'):icon('plus')+tr('Tạo phòng','Create Room');
     if(!m.rooms.length){
-      rooms.innerHTML=`<div class="empty-hall">${icon('shield')}<span>${m.roomCount?'Chưa có phòng nào đang chờ.':'Hãy tạo phòng đầu tiên.'}</span></div>`;
+      rooms.innerHTML=`<div class="empty-hall">${icon('shield')}<span>${m.roomCount?tr('Chưa có phòng nào đang chờ.','No open rooms yet.'):tr('Hãy tạo phòng đầu tiên.','Create the first room.')}</span></div>`;
       return;
     }
     const active=document.activeElement;
@@ -106,8 +119,8 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
       const btn=document.createElement('button');
       btn.dataset.room=item.code;
       btn.disabled=item.count>=4;
-      btn.innerHTML=`${icon('shield')}<span><b>${esc(item.name)}</b><small>${difficultyRules(item.difficulty).name}</small></span>
-        <span class="room-size">${icon('person')}${item.count}/4</span>${btn.disabled?'Đầy':icon('enter')}`;
+      btn.innerHTML=`${icon('shield')}<span><b>${esc(roomName(item))}</b><small>${difficultyRules(item.difficulty).name}</small></span>
+        <span class="room-size">${icon('person')}${item.count}/4</span>${btn.disabled?tr('Đầy','Full'):icon('enter')}`;
       btn.onclick=()=>send({type:'join',code:item.code});
       if(focused===item.code)queueMicrotask(()=>btn.focus({preventScroll:true}));
       return btn;
@@ -118,24 +131,24 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
     const signature=JSON.stringify([r.code,r.me,r.players.map(p=>[p.name,p.host])]);
     // Preserve the animated party, keyboard focus and typed custom level on ready updates.
     if(seats!==signature){
-      show('wait',r.name,`
+      show('wait',roomName(r),`
         <div class="hall-settings">
-          <button id="copy" title="Sao chép link mời" aria-label="Sao chép link mời phòng ${r.code}"><span>Mã phòng</span><b>${r.code}</b>${icon('link')}</button>
-          <label class="hall-difficulty">${icon('swords')}<span>Độ khó</span>
-            <select id="diff" aria-label="Độ khó" ${me.host?'':'disabled'}>
+          <button id="copy" title="${tr('Sao chép link mời','Copy invite link')}" aria-label="${tr('Sao chép link mời phòng ','Copy invite link for room ')}${r.code}"><span>${tr('Mã phòng','Room code')}</span><b>${r.code}</b>${icon('link')}</button>
+          <label class="hall-difficulty">${icon('swords')}<span>${tr('Độ khó','Difficulty')}</span>
+            <select id="diff" aria-label="${tr('Độ khó','Difficulty')}" ${me.host?'':'disabled'}>
               ${Object.entries(difficulties).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}
               <option value="custom">Extreme 5–999</option>
             </select>
           </label>
-          <form id="level" hidden><input aria-label="Cấp Extreme" type="number" required min="5" max="999"><button>Áp dụng</button></form>
+          <form id="level" hidden><input aria-label="${tr('Cấp Extreme','Extreme level')}" type="number" required min="5" max="999"><button>${tr('Áp dụng','Apply')}</button></form>
         </div>
         <div class="hall-seats">
           ${avatars.map((id,i)=>{
             const p=r.players[i];
-            if(!p)return `<button class="seat empty-seat" aria-label="Sao chép link mời vào vị trí ${i+1}">
-              <span class="empty-portal">${icon('plus')}</span><b>Mời bạn</b><small>Vị trí ${i+1}</small></button>`;
+            if(!p)return `<button class="seat empty-seat" aria-label="${tr('Sao chép link mời vào vị trí ','Copy invite link for slot ')}${i+1}">
+              <span class="empty-portal">${icon('plus')}</span><b>${tr('Mời bạn','Invite')}</b><small>${tr('Vị trí ','Slot ')}${i+1}</small></button>`;
             return `<section class="seat${p.host?' host-seat':''}">
-              <span class="seat-role">${p.host?icon('crown')+'Chủ phòng':'P'+(i+1)}${i===r.me?' · Bạn':''}</span>
+              <span class="seat-role">${p.host?icon('crown')+tr('Chủ phòng','Host'):'P'+(i+1)}${i===r.me?tr(' · Bạn',' · You'):''}</span>
               <div data-podium="${id}" ${p.host?'data-gold':''}></div>
               <b title="${esc(p.name)}">${esc(p.name)}</b>
               <small id="seat-${i}" aria-live="polite"></small>
@@ -143,14 +156,14 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
           }).join('')}
         </div>
         <footer class="hall-actions">
-          ${action('ready','Sẵn sàng','check')}
-          ${me.host?action('begin','Bắt đầu','play',true):''}
+          ${action('ready',tr('Sẵn sàng','Ready'),'check')}
+          ${me.host?action('begin',tr('Bắt đầu','Start'),'play',true):''}
         </footer>
-        <div class="hall-hint" role="status"></div>`, 'Rời phòng');
+        <div class="hall-hint" role="status"></div>`, tr('Rời phòng','Leave room'));
       seats=signature;
       async function copy(){
         const link=location.origin+location.pathname+'?room='+r.code;
-        try{await navigator.clipboard.writeText(link);notice('Đã sao chép link mời')}catch{prompt('Link mời',link)}
+        try{await navigator.clipboard.writeText(link);notice(tr('Đã sao chép link mời','Invite link copied'))}catch{prompt(tr('Link mời','Invite link'),link)}
       }
       text('copy').onclick=copy;
       root.querySelectorAll<HTMLButtonElement>('.empty-seat').forEach(b=>b.onclick=copy);
@@ -174,19 +187,19 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
     r.players.forEach((p,i)=>{
       const label=text('seat-'+i);
       label.classList.toggle('is-ready',p.ready&&p.connected);
-      label.innerHTML=!p.connected?'Mất kết nối':p.ready?icon('check')+'Sẵn sàng':'Chưa sẵn sàng';
+      label.innerHTML=!p.connected?tr('Mất kết nối','Disconnected'):p.ready?icon('check')+tr('Sẵn sàng','Ready'):tr('Chưa sẵn sàng','Not ready');
     });
     const ready=r.players.filter(p=>p.ready&&p.connected).length;
     const canStart=r.players.length>=2&&ready===r.players.length;
-    text('ready').innerHTML=me.ready?'Hủy sẵn sàng':icon('check')+'Sẵn sàng';
+    text('ready').innerHTML=me.ready?tr('Hủy sẵn sàng','Unready'):icon('check')+tr('Sẵn sàng','Ready');
     function updateActions(){
       const pending=me.host&&(diff.value==='custom'
         ?text('level').querySelector('input')!.valueAsNumber!==r.difficulty
         :diff.value!==r.difficulty);
       if(me.host)(text('begin') as HTMLButtonElement).disabled=pending||!canStart;
-      root.querySelector('.hall-hint')!.textContent=pending?'Áp dụng độ khó trước khi bắt đầu':
-        r.players.length<2?'Cần ít nhất 2 người để bắt đầu':
-        canStart?(me.host?'Đội hình đã sẵn sàng':'Đang chờ chủ phòng bắt đầu'):ready+'/'+r.players.length+' người sẵn sàng';
+      root.querySelector('.hall-hint')!.textContent=pending?tr('Áp dụng độ khó trước khi bắt đầu','Apply difficulty before starting'):
+        r.players.length<2?tr('Cần ít nhất 2 người để bắt đầu','At least 2 players needed to start'):
+        canStart?(me.host?tr('Đội hình đã sẵn sàng','Team ready'):tr('Đang chờ chủ phòng bắt đầu','Waiting for the host to start')):ready+'/'+r.players.length+tr(' người sẵn sàng',' players ready');
     }
     diff.onchange=()=>{
       const level=text('level');
@@ -200,14 +213,14 @@ export function createHall(root:HTMLElement,renderer:WebGLRenderer,send:(msg:obj
   }
   function results(r:Room){
     const result=r.result!;
-    show('result',result.goal,`
+    show('result',gameText(result.goal),`
       <section class="hall-board">
-        <div class="board-title">${icon('swords')}<h2>Đội hình</h2><span>Hạ gục</span></div>
+        <div class="board-title">${icon('swords')}<h2>${tr('Đội hình','Team')}</h2><span>${tr('Hạ gục','Kills')}</span></div>
         ${r.players.map((p,i)=>`<div class="score-line">
-          ${p.picks.map(heroIcon).join('')}<span>${esc(p.name)}${i===r.me?' · Bạn':''}</span><b>${result.kills[i]??0}</b>
+          ${p.picks.map(heroIcon).join('')}<span>${esc(p.name)}${i===r.me?tr(' · Bạn',' · You'):''}</span><b>${result.kills[i]??0}</b>
         </div>`).join('')}
       </section>
-      ${r.players[r.me]!.host?action('again','Về phòng chờ','back',true):'<p>Đang chờ chủ phòng</p>'}`);
+      ${r.players[r.me]!.host?action('again',tr('Về phòng chờ','Return to room'),'back',true):tr('<p>Đang chờ chủ phòng</p>','<p>Waiting for the host</p>')}`);
     if(text('again'))text('again').onclick=()=>send({type:'again'});
   }
   return {clear,message,entry,lobby,list,waiting,results};

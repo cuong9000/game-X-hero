@@ -1,3 +1,4 @@
+import {amount,tr} from './language.js';
 import {Vector3,type Camera} from 'three';
 import type {Battle} from './battle.js';
 import './castle-health.css';
@@ -8,7 +9,6 @@ const summonLabels:Record<string,string>={
   A00D:'Blink',Awrs:'War Stomp',ACif:'Inner Fire',ACd2:'Abolish Magic',ACff:'Faerie Fire',
   Ambd:'Mana Burn',Avng:'Spirit of Vengeance',Abu2:'Burrow',Abu3:'Burrow',A01Q:'Burrow'
 };
-const damageText=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0});
 // World-space anchors above the models, including small ground summons and
 // the three differently scaled ranks of Water Elemental.
 const summonHeights:Record<string,number>={
@@ -151,7 +151,7 @@ export function enemyHud(root:HTMLElement){
       if(!project(hit.unit))continue;
       const node=document.createElement('b');
       node.className='cp-pop'+(hit.spell?' magic':'');
-      node.textContent=hit.amount<.05?'<0,1':damageText.format(hit.amount);
+      node.textContent=hit.amount<.05?tr('<0,1','<0.1'):amount(Math.round(hit.amount));
       const width=(node.textContent.length*.6+.35)*size;
       const center=Math.max(width/2,Math.min(innerWidth-width/2,point.x));
       const top=(center>panelBounds.left-width/2&&center<panelBounds.right+width/2?panelBounds.bottom:0)+size*.7;

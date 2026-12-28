@@ -12,6 +12,15 @@
   <main id="hud" hidden></main>
   <div id="portrait">Xoay ngang để phòng thủ cổng thành</div>
   <div id="loading">Đang mở cổng thành…</div>
+  <script>
+    try {
+      if (localStorage.getItem('xhero.language') === 'en') {
+        document.documentElement.lang = 'en';
+        document.getElementById('loading').textContent = 'Opening the castle gates…';
+        document.getElementById('portrait').textContent = 'Rotate to landscape to defend the castle gates';
+      }
+    } catch {}
+  </script>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

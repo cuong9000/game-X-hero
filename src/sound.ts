@@ -1,4 +1,5 @@
-﻿type Cue='swing'|'hit'|'counter'|'break'|'wave';
+﻿import {onLanguage,tr} from './language.js';
+type Cue='swing'|'hit'|'counter'|'break'|'wave';
 
 // Procedural one-shots. Keep synthesis independent of the combat random stream.
 export function sound(hud:HTMLElement){
@@ -16,10 +17,15 @@ export function sound(hud:HTMLElement){
     enabled=mode==='on';
     button.dataset.state=mode;
     button.setAttribute('aria-pressed',String(enabled));
-    button.textContent=enabled?'Âm thanh bật':mode==='muted'?'Âm thanh tắt':'Không có âm thanh';
+    updateLabel();
     button.disabled=mode==='unavailable';
   }
   state('muted');
+  function updateLabel(){
+    button.textContent=enabled?tr('Âm thanh bật','Sound on'):button.dataset.state==='muted'?
+      tr('Âm thanh tắt','Sound off'):tr('Không có âm thanh','No audio');
+  }
+  onLanguage(button,updateLabel);
 
   function synth(ctx:AudioContext,cue:Cue){
     const seconds={swing:.21,hit:.28,counter:.35,break:.85,wave:.72}[cue];

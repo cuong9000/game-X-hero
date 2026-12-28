@@ -1,3 +1,5 @@
+import {skillDescription} from './descriptions.js';
+import {tr} from './language.js';
 import type {Kind,Skill} from './hero-skills.js';
 
 export const spellKeys=['Q','W','E','R','S','D'];
@@ -95,7 +97,7 @@ export function skillIcon(skill:Pick<Skill,'code'|'color'|'kind'>){
 
 export function skillSummary(skill:Skill,slot:number,rank?:number){
   const v=skill.ranks[Math.max(0,(rank??0)-1)]!;
-  const cost=skill.passive?'Nội tại':v.Cost+' mana · Hồi '+v.Cool+' giây';
+  const cost=skill.passive?tr('Nội tại','Passive'):v.Cost+tr(' mana · Hồi ',' mana · Cooldown ')+v.Cool+tr(' giây','s');
   const badge=rank===undefined?'':`<span>${rank}/${skill.levels}</span>`;
   const trio=skill.code==='A01F'?`<div class="partition-team">
     <span>${symbol(glyph.bolt,'#67cbff')}Storm</span>
@@ -104,5 +106,5 @@ export function skillSummary(skill:Skill,slot:number,rank?:number){
   </div>`:'';
   return `<div class="skill-heading">${skillIcon(skill)}
     <div><strong>${desktopHint(spellKeys[slot]+' · ')}${escapeText(skill.name)}</strong> ${badge}
-    <div>Cấp ${skill.reqLevel} · ${cost}</div></div></div><p>${escapeText(skill.description)}</p>${trio}`;
+    <div>${tr('Cấp','Level')} ${skill.reqLevel} · ${cost}</div></div></div><p>${escapeText(skillDescription(skill))}</p>${trio}`;
 }

@@ -1,3 +1,4 @@
+import {bindLabels,languageButton} from './language.js';
 type LandscapeScreen = ScreenOrientation & {lock?:(mode:'landscape')=>Promise<void>};
 type WebkitRoot = HTMLElement & {webkitRequestFullscreen?:()=>void|Promise<void>};
 
@@ -66,12 +67,23 @@ export function showMobileDisplay(){
   hint.id='display-tip';
   hint.setAttribute('role','status');
   hint.innerHTML='<span>Bật tính năng tự động xoay rồi xoay ngang thiết bị.</span> <span>Thử bật chế độ toàn màn hình trong menu trình duyệt.</span>';
+  intro.append(languageButton());
+  bindLabels(intro,{
+    'Sẵn sàng vào trận':'Ready for battle',
+    'Để chơi X-Hero thoải mái hơn, hãy':'For the best X-Hero experience, rotate to',
+    'xoay ngang':'landscape','thiết bị và bật chế độ':'and enable','toàn màn hình':'fullscreen',
+    'Tiếp tục':'Continue'
+  });
   document.body.append(intro);
   function proceed(){
     intro.close();
     intro.remove();
   }
-  intro.querySelector('button')!.onclick=()=>{
+  intro.querySelector<HTMLButtonElement>('#display-continue')!.onclick=()=>{
+    bindLabels(hint,{
+      'Bật tính năng tự động xoay rồi xoay ngang thiết bị.':'Enable auto-rotate and turn your device sideways.',
+      'Thử bật chế độ toàn màn hình trong menu trình duyệt.':'Try enabling fullscreen in your browser menu.'
+    });
     document.body.append(hint);
     window.setTimeout(()=>hint.remove(),6500);
     void enterLandscape(hint);
